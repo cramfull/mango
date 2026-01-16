@@ -1,5 +1,6 @@
 package com.mango.core.user.entity;
 
+import com.mango.core.common.entity.BaseTime;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import lombok.*;
@@ -17,7 +18,7 @@ import lombok.*;
                 @UniqueConstraint(name = "uk_user_phone_number", columnNames = {"phone_number"})
         }
 )
-public class User {
+public class User extends BaseTime {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
