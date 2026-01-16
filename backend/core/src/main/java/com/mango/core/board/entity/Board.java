@@ -1,5 +1,6 @@
 package com.mango.core.board.entity;
 
+import com.mango.core.category.entity.Category;
 import com.mango.core.common.entity.BaseTime;
 import com.mango.core.user.entity.User;
 import jakarta.persistence.*;
