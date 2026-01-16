@@ -1,5 +1,6 @@
 package com.mango.core.board.entity;
 
+import com.mango.core.common.entity.BaseTime;
 import com.mango.core.user.entity.User;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
