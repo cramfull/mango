@@ -47,7 +47,9 @@
   --color-background-default: #ffffff;
 
   --color-pros-color: #47bcff;
-  --color-cons-color: #ff639c;
+  --color-pros-press: #0097e6;
+  --color-cons-color: #ff6e7f;
+  --color-cons-press: #e66373;
 
   --color-alert-success: #7cc703;
   --color-alert-notice: #c49df7;
