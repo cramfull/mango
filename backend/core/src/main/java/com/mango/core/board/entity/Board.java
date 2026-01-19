@@ -1,5 +1,6 @@
 package com.mango.core.board.entity;
 
+import com.mango.core.board.dto.request.CreatePostRequestDto;
 import com.mango.core.category.entity.Category;
 import com.mango.core.common.entity.BaseTime;
 import com.mango.core.user.entity.User;
@@ -63,4 +64,15 @@ public class Board extends BaseTime {
     @NotNull
     @Enumerated(EnumType.STRING)
     private BoardType type;
+
+    public static Board of(CreatePostRequestDto dto, User user, Category category) {
+        return Board.builder()
+            .title(dto.title())
+            .content(dto.content())
+            .type(dto.type())
+            .user(user)
+            .category(category)
+            .endAt(dto.endAt())
+            .build();
+    }
 }
