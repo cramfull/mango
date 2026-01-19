@@ -9,7 +9,7 @@ const router = createBrowserRouter([
     children: [
       // index : true는 부모 경로와 완전히 동일한 URL. 별도의 path 없음
       // 한 부모당 하나의 index
-      { index: true, element: <MainPage /> },
+      { path: "home", element: <MainPage /> },
     ],
   },
 ]);
