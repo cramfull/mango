@@ -12,4 +12,6 @@ public interface BoardService {
 
     UpdatePostResponseDto updatePost(Long boardId, Long userId,
         UpdatePostRequestDto updatePostRequestDto);
+
+    void deletePost(Long boardId, Long userId);
 }

@@ -10,6 +10,7 @@ import jakarta.validation.Valid;
 import java.net.URI;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -32,7 +33,7 @@ public class BoardController {
         @RequestBody @Valid CreatePostRequestDto createPostRequestDto) {
 
         CreatePostResponseDto createPostResponseDto = boardService.savePost(createPostRequestDto,
-            1L); // TODO. Auth 개발시 추후 수정해야 함.
+            1L); // TODO. 이런 거 Auth 개발시 추후 수정해야 함.
 
         URI location = ServletUriComponentsBuilder
             .fromCurrentRequest()
@@ -50,8 +51,16 @@ public class BoardController {
     UpdatePostRequestDto updatePostRequestDto) {
 
         UpdatePostResponseDto updatePostResponseDto = boardService.updatePost(boardId, 1L,
-            updatePostRequestDto);
+            updatePostRequestDto); // TODO. 권한
 
         return ResponseEntity.ok(BaseResponse.success("게시글 수정에 성공했습니다.", updatePostResponseDto));
+    }
+
+    @DeleteMapping("/{boardId}")
+    public BaseResponse<?> deletePost(@PathVariable Long boardId) {
+
+        boardService.deletePost(boardId, 1L);
+
+        return BaseResponse.success("게시글이 삭제되었습니다.");
     }
 }

@@ -104,6 +104,8 @@ public class Board extends BaseTime {
     }
 
     public void updateImages(List<Image> images) {
+        this.itemImages.clear();
+
         if (images != null) {
             images.forEach(image -> {
                 ItemImage itemImage = ItemImage.builder()

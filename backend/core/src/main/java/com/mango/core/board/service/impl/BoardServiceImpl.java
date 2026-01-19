@@ -9,6 +9,7 @@ import com.mango.core.board.repository.BoardRepository;
 import com.mango.core.board.service.BoardService;
 import com.mango.core.category.entity.Category;
 import com.mango.core.category.repository.CategoryRepository;
+import com.mango.core.comment.repository.CommentRepository;
 import com.mango.core.common.exception.CustomException;
 import com.mango.core.common.exception.ErrorCode;
 import com.mango.core.image.entity.Image;
@@ -32,6 +33,7 @@ public class BoardServiceImpl implements BoardService {
     private final UserRepository userRepository;
     private final CategoryRepository categoryRepository;
     private final ImageRepository imageRepository;
+    private final CommentRepository commentRepository;
 
     @Transactional
     @Override
@@ -82,6 +84,18 @@ public class BoardServiceImpl implements BoardService {
         }
 
         return new UpdatePostResponseDto(boardId);
+    }
+
+    @Transactional
+    @Override
+    public void deletePost(Long boardId, Long userId) {
+
+        Board board = boardRepository.findById(boardId)
+            .orElseThrow(() -> new CustomException(ErrorCode.POST_NOT_FOUND, "게시글을 찾을 수 없습니다."));
+
+        validateWriter(board, userId);
+
+        boardRepository.delete(board);
     }
 
     private void validateWriter(Board board, Long userId) {
