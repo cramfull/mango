@@ -32,11 +32,11 @@ const getVoteButtonStyle = (variant: VoteVariant, state: VoteState) => {
 
   if (state === "selected") {
     // 선택됨: 배경 흰색, border와 아이콘 해당 색상
-    return `${base} bg-white ${palette.borderColor} ${palette.press} cursor-not-allowed`;
+    return `${base} bg-white ${palette.borderColor} ${palette.press} pointer-events-none`;
   }
 
   // 선택되지 않은 쪽: border와 아이콘 회색
-  return `${base} bg-white border-grayscale-light cursor-not-allowed`;
+  return `${base} bg-white border-grayscale-light pointer-events-none`;
 };
 
 const VoteButtons = () => {
