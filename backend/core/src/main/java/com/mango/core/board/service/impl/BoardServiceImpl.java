@@ -1,6 +1,7 @@
 package com.mango.core.board.service.impl;
 
 import com.mango.core.board.dto.request.CreatePostRequestDto;
+import com.mango.core.board.dto.response.CreatePostResponseDto;
 import com.mango.core.board.entity.Board;
 import com.mango.core.board.repository.BoardRepository;
 import com.mango.core.board.service.BoardService;
@@ -27,7 +28,7 @@ public class BoardServiceImpl implements BoardService {
 
     @Transactional
     @Override
-    public Long savePost(CreatePostRequestDto createPostRequestDto, Long userId) {
+    public CreatePostResponseDto savePost(CreatePostRequestDto createPostRequestDto, Long userId) {
 
         User user = userRepository.findById(userId)
             .orElseThrow(() -> new CustomException(ErrorCode.MEMBER_NOT_FOUND, "회원을 찾을 수 없습니다."));
@@ -38,6 +39,6 @@ public class BoardServiceImpl implements BoardService {
 
         Board board = boardRepository.save(Board.of(createPostRequestDto, user, category));
 
-        return board.getId();
+        return new CreatePostResponseDto(board.getId());
     }
 }
