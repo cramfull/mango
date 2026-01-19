@@ -1,9 +1,13 @@
 package com.mango.core.board.entity;
 
 import com.mango.core.board.dto.request.CreatePostRequestDto;
+import com.mango.core.board.dto.request.UpdatePostRequestDto;
 import com.mango.core.category.entity.Category;
 import com.mango.core.common.entity.BaseTime;
+import com.mango.core.image.entity.Image;
+import com.mango.core.image.entity.ItemImage;
 import com.mango.core.user.entity.User;
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -15,9 +19,12 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Lob;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -65,6 +72,10 @@ public class Board extends BaseTime {
     @Enumerated(EnumType.STRING)
     private BoardType type;
 
+    @Builder.Default
+    @OneToMany(mappedBy = "board", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<ItemImage> itemImages = new ArrayList<>();
+
     public static Board of(CreatePostRequestDto dto, User user, Category category) {
         return Board.builder()
             .title(dto.title())
@@ -74,5 +85,33 @@ public class Board extends BaseTime {
             .category(category)
             .endAt(dto.endAt())
             .build();
+    }
+
+    public void update(UpdatePostRequestDto dto) {
+        if (dto.title() != null) {
+            this.title = dto.title();
+        }
+        if (dto.content() != null) {
+            this.content = dto.content();
+        }
+        if (dto.endAt() != null) {
+            this.endAt = dto.endAt();
+        }
+    }
+
+    public void updateCategory(Category category) {
+        this.category = category;
+    }
+
+    public void updateImages(List<Image> images) {
+        if (images != null) {
+            images.forEach(image -> {
+                ItemImage itemImage = ItemImage.builder()
+                    .board(this)
+                    .path(image.getPath())
+                    .build();
+                this.itemImages.add(itemImage);
+            });
+        }
     }
 }

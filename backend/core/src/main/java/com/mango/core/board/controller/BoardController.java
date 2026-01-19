@@ -1,13 +1,18 @@
 package com.mango.core.board.controller;
 
 import com.mango.core.board.dto.request.CreatePostRequestDto;
+import com.mango.core.board.dto.request.UpdatePostRequestDto;
 import com.mango.core.board.dto.response.CreatePostResponseDto;
+import com.mango.core.board.dto.response.UpdatePostResponseDto;
 import com.mango.core.board.service.BoardService;
 import com.mango.core.common.dto.BaseResponse;
+import jakarta.validation.Valid;
 import java.net.URI;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -24,19 +29,29 @@ public class BoardController {
 
     @PostMapping
     public ResponseEntity<BaseResponse<CreatePostResponseDto>> savePost(
-        @RequestBody CreatePostRequestDto createPostRequestDto) {
+        @RequestBody @Valid CreatePostRequestDto createPostRequestDto) {
 
         CreatePostResponseDto createPostResponseDto = boardService.savePost(createPostRequestDto,
             1L); // TODO. Auth 개발시 추후 수정해야 함.
 
         URI location = ServletUriComponentsBuilder
-            .fromCurrentRequest()        // 현재 요청 주소 (http://localhost:8080/api/v1/posts)
-            .path("/{id}")               // 경로 추가
-            .buildAndExpand(createPostResponseDto.boardId()) 
+            .fromCurrentRequest()
+            .path("/{id}")
+            .buildAndExpand(createPostResponseDto.boardId())
             .toUri();
 
         return ResponseEntity.created(location)
             .body(BaseResponse.success("게시글 작성에 성공했습니다.", createPostResponseDto));
     }
 
+    @PatchMapping("/{boardId}")
+    public ResponseEntity<BaseResponse<UpdatePostResponseDto>> updatePost(
+        @PathVariable long boardId, @RequestBody @Valid
+    UpdatePostRequestDto updatePostRequestDto) {
+
+        UpdatePostResponseDto updatePostResponseDto = boardService.updatePost(boardId, 1L,
+            updatePostRequestDto);
+
+        return ResponseEntity.ok(BaseResponse.success("게시글 수정에 성공했습니다.", updatePostResponseDto));
+    }
 }
