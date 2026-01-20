@@ -1,14 +1,12 @@
 package com.mango.core.board.service.impl;
 
-import com.mango.core.board.dto.request.CreatePostRequestDto;
-import com.mango.core.board.dto.request.UpdatePostRequestDto;
-import com.mango.core.board.dto.response.CreatePostResponseDto;
-import com.mango.core.board.dto.response.PostDetailResponseDto;
-import com.mango.core.board.dto.response.RecentPostResponseDto;
-import com.mango.core.board.dto.response.UpdatePostResponseDto;
+import com.mango.core.board.dto.request.CreateBoardRequestDto;
+import com.mango.core.board.dto.request.UpdateBoardRequestDto;
+import com.mango.core.board.dto.response.CreateBoardResponseDto;
+import com.mango.core.board.dto.response.BoardDetailResponseDto;
+import com.mango.core.board.dto.response.UpdateBoardResponseDto;
 import com.mango.core.board.dto.response.VoteDetailResponseDto;
 import com.mango.core.board.entity.Board;
-import com.mango.core.board.entity.RecentBoard;
 import com.mango.core.board.entity.UserVote;
 import com.mango.core.board.entity.Vote;
 import com.mango.core.board.repository.BoardRepository;
@@ -30,9 +28,6 @@ import com.mango.core.image.repository.ImageRepository;
 import com.mango.core.user.dto.response.PostWriterResponseDto;
 import com.mango.core.user.entity.User;
 import com.mango.core.user.repository.UserRepository;
-import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
@@ -58,60 +53,63 @@ public class BoardServiceImpl implements BoardService {
 
     @Transactional
     @Override
-    public CreatePostResponseDto savePost(CreatePostRequestDto createPostRequestDto, Long userId) {
+    public CreateBoardResponseDto saveBoard(CreateBoardRequestDto createBoardRequestDto,
+        Long userId) {
 
         User user = userRepository.findById(userId)
             .orElseThrow(() -> new CustomException(ErrorCode.MEMBER_NOT_FOUND, "회원을 찾을 수 없습니다."));
 
-        Category category = categoryRepository.findById(createPostRequestDto.categoryId())
+        Category category = categoryRepository.findById(createBoardRequestDto.categoryId())
             .orElseThrow(
                 () -> new CustomException(ErrorCode.CATEGORY_NOT_FOUND, "카테고리를 찾을 수 없습니다."));
 
-        Board board = Board.of(createPostRequestDto, user, category);
+        Board board = Board.of(createBoardRequestDto.title(), createBoardRequestDto.content(),
+            createBoardRequestDto.type(), user, category);
         Vote vote = Vote.builder().board(board).build();
 
-        if (createPostRequestDto.imageIds() != null && !createPostRequestDto.imageIds().isEmpty()) {
-            List<Image> images = imageRepository.findAllById(createPostRequestDto.imageIds());
+        if (createBoardRequestDto.imageIds() != null && !createBoardRequestDto.imageIds()
+            .isEmpty()) {
+            List<Image> images = imageRepository.findAllById(createBoardRequestDto.imageIds());
             board.updateImages(images);
         }
 
         voteRepository.save(vote);
         board = boardRepository.save(board);
 
-        return new CreatePostResponseDto(board.getId());
+        return new CreateBoardResponseDto(board.getId());
     }
 
     @Transactional
     @Override
-    public UpdatePostResponseDto updatePost(Long boardId, Long userId,
-        UpdatePostRequestDto updatePostRequestDto) {
+    public UpdateBoardResponseDto updateBoard(Long boardId, Long userId,
+        UpdateBoardRequestDto updateBoardRequestDto) {
 
         Board board = boardRepository.findById(boardId)
             .orElseThrow(() -> new CustomException(ErrorCode.POST_NOT_FOUND, "게시글을 찾을 수 없습니다."));
 
         validateWriter(board, userId);
 
-        board.update(updatePostRequestDto);
+        board.update(updateBoardRequestDto.title(), updateBoardRequestDto.content());
 
-        if (!Objects.equals(board.getCategory().getId(), updatePostRequestDto.categoryId())) {
-            Category category = categoryRepository.findById(updatePostRequestDto.categoryId())
+        if (!Objects.equals(board.getCategory().getId(), updateBoardRequestDto.categoryId())) {
+            Category category = categoryRepository.findById(updateBoardRequestDto.categoryId())
                 .orElseThrow(
                     () -> new CustomException(ErrorCode.CATEGORY_NOT_FOUND, "카테고리를 찾을 수 없습니다."));
 
             board.updateCategory(category);
         }
 
-        if (updatePostRequestDto.imageIds() != null) {
-            List<Image> images = imageRepository.findAllById(updatePostRequestDto.imageIds());
+        if (updateBoardRequestDto.imageIds() != null) {
+            List<Image> images = imageRepository.findAllById(updateBoardRequestDto.imageIds());
             board.updateImages(images);
         }
 
-        return new UpdatePostResponseDto(boardId);
+        return new UpdateBoardResponseDto(boardId);
     }
 
     @Transactional
     @Override
-    public void deletePost(Long boardId, Long userId) {
+    public void deleteBoard(Long boardId, Long userId) {
 
         Board board = boardRepository.findById(boardId)
             .orElseThrow(() -> new CustomException(ErrorCode.POST_NOT_FOUND, "게시글을 찾을 수 없습니다."));
@@ -122,11 +120,12 @@ public class BoardServiceImpl implements BoardService {
     }
 
     @Override
-    public PostDetailResponseDto getPostDetail(Long boardId, Long userId) {
+    public BoardDetailResponseDto getBoardDetail(Long boardId, Long userId) {
         Board board = boardRepository.findDetailById(boardId)
             .orElseThrow(() -> new CustomException(ErrorCode.POST_NOT_FOUND, "게시글을 찾을 수 없습니다."));
 
-        Long currentViewCount = redisViewCountService.incrementAndViewCount(boardId, board.getViewCount());
+        Long currentViewCount = redisViewCountService.incrementAndViewCount(boardId,
+            board.getViewCount());
         redisRecentBoardService.addRecentBoardView(userId, boardId);
 
         Vote vote = voteRepository.findByBoardId(boardId).orElse(null);
@@ -157,7 +156,7 @@ public class BoardServiceImpl implements BoardService {
                 .toList()
         );
 
-        return new PostDetailResponseDto(
+        return new BoardDetailResponseDto(
             board.getId(),
             new CategoryResponseDto(board.getCategory().getId(), board.getCategory().getName()),
             new PostWriterResponseDto(board.getUser().getId(), board.getUser().getNickname(),
@@ -172,6 +171,7 @@ public class BoardServiceImpl implements BoardService {
             board.getModifiedAt()
         );
     }
+
     private void validateWriter(Board board, Long userId) {
         if (!board.getUser().getId().equals(userId)) {
             throw new CustomException(ErrorCode.FORBIDDEN, "해당 게시글에 대한 권한이 없습니다.");

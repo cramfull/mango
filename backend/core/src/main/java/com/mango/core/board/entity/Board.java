@@ -1,7 +1,7 @@
 package com.mango.core.board.entity;
 
-import com.mango.core.board.dto.request.CreatePostRequestDto;
-import com.mango.core.board.dto.request.UpdatePostRequestDto;
+import com.mango.core.board.dto.request.CreateBoardRequestDto;
+import com.mango.core.board.dto.request.UpdateBoardRequestDto;
 import com.mango.core.category.entity.Category;
 import com.mango.core.common.entity.BaseTime;
 import com.mango.core.image.entity.Image;
@@ -17,12 +17,10 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
-import jakarta.persistence.Lob;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.AccessLevel;
@@ -73,22 +71,22 @@ public class Board extends BaseTime {
     @OneToMany(mappedBy = "board", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ItemImage> itemImages = new ArrayList<>();
 
-    public static Board of(CreatePostRequestDto dto, User user, Category category) {
+    public static Board of(String title, String content, BoardType type, User user, Category category) {
         return Board.builder()
-            .title(dto.title())
-            .content(dto.content())
-            .type(dto.type())
+            .title(title)
+            .content(content)
+            .type(type)
             .user(user)
             .category(category)
             .build();
     }
 
-    public void update(UpdatePostRequestDto dto) {
-        if (dto.title() != null) {
-            this.title = dto.title();
+    public void update(String title, String content) {
+        if (title != null) {
+            this.title = title;
         }
-        if (dto.content() != null) {
-            this.content = dto.content();
+        if (content != null) {
+            this.content = content;
         }
     }
 
