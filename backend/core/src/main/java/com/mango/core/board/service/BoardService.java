@@ -3,6 +3,7 @@ package com.mango.core.board.service;
 import com.mango.core.board.dto.request.CreatePostRequestDto;
 import com.mango.core.board.dto.request.UpdatePostRequestDto;
 import com.mango.core.board.dto.response.CreatePostResponseDto;
+import com.mango.core.board.dto.response.PostDetailResponseDto;
 import com.mango.core.board.dto.response.UpdatePostResponseDto;
 
 public interface BoardService {
@@ -13,4 +14,6 @@ public interface BoardService {
         UpdatePostRequestDto updatePostRequestDto);
 
     void deletePost(Long boardId, Long userId);
+
+    PostDetailResponseDto getPostDetail(Long boardId, Long userId);
 }

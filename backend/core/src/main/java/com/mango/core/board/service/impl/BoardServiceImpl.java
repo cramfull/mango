@@ -3,16 +3,27 @@ package com.mango.core.board.service.impl;
 import com.mango.core.board.dto.request.CreatePostRequestDto;
 import com.mango.core.board.dto.request.UpdatePostRequestDto;
 import com.mango.core.board.dto.response.CreatePostResponseDto;
+import com.mango.core.board.dto.response.PostDetailResponseDto;
 import com.mango.core.board.dto.response.UpdatePostResponseDto;
+import com.mango.core.board.dto.response.VoteDetailResponseDto;
 import com.mango.core.board.entity.Board;
+import com.mango.core.board.entity.UserVote;
+import com.mango.core.board.entity.Vote;
 import com.mango.core.board.repository.BoardRepository;
+import com.mango.core.board.repository.UserVoteRepository;
+import com.mango.core.board.repository.VoteRepository;
 import com.mango.core.board.service.BoardService;
+import com.mango.core.board.service.RedisRecentBoardService;
+import com.mango.core.category.dto.response.CategoryResponseDto;
 import com.mango.core.category.entity.Category;
 import com.mango.core.category.repository.CategoryRepository;
+import com.mango.core.common.dto.ListResponseDto;
 import com.mango.core.common.exception.CustomException;
 import com.mango.core.common.exception.ErrorCode;
+import com.mango.core.image.dto.response.PostItemImageResponseDto;
 import com.mango.core.image.entity.Image;
 import com.mango.core.image.repository.ImageRepository;
+import com.mango.core.user.dto.response.PostWriterResponseDto;
 import com.mango.core.user.entity.User;
 import com.mango.core.user.repository.UserRepository;
 import java.util.List;
@@ -32,6 +43,9 @@ public class BoardServiceImpl implements BoardService {
     private final UserRepository userRepository;
     private final CategoryRepository categoryRepository;
     private final ImageRepository imageRepository;
+    private final VoteRepository voteRepository;
+    private final UserVoteRepository userVoteRepository;
+    private final RedisRecentBoardService redisRecentBoardService;
 
     @Transactional
     @Override
@@ -94,6 +108,58 @@ public class BoardServiceImpl implements BoardService {
         validateWriter(board, userId);
 
         boardRepository.delete(board);
+    }
+
+    // TODO. 조회수 로직 추가해야 함.
+    @Override
+    public PostDetailResponseDto getPostDetail(Long boardId, Long userId) {
+        Board board = boardRepository.findDetailById(boardId)
+            .orElseThrow(() -> new CustomException(ErrorCode.POST_NOT_FOUND, "게시글을 찾을 수 없습니다."));
+
+        redisRecentBoardService.addRecentBoardView(userId, boardId);
+
+        Vote vote = voteRepository.findByBoardId(boardId).orElse(null);
+
+        VoteDetailResponseDto voteDetailResponseDto = null;
+
+        if (vote != null) {
+            Boolean myChoice = userVoteRepository.findByUserIdAndVoteId(userId, vote.getId())
+                .map(UserVote::isChoice)
+                .orElse(null);
+
+            long totalCount = userVoteRepository.countByVoteId(vote.getId());
+            long agreeCount = userVoteRepository.countByVoteIdAndChoice(vote.getId(), true);
+            long disagreeCount = totalCount - agreeCount;
+
+            voteDetailResponseDto = new VoteDetailResponseDto(
+                vote.getId(),
+                totalCount,
+                agreeCount,
+                disagreeCount,
+                myChoice
+            );
+        }
+
+        ListResponseDto<PostItemImageResponseDto> imageListResponseDto = ListResponseDto.from(
+            board.getItemImages().stream()
+                .map(img -> new PostItemImageResponseDto(img.getId(), img.getPath()))
+                .toList()
+        );
+
+        return new PostDetailResponseDto(
+            board.getId(),
+            new CategoryResponseDto(board.getCategory().getId(), board.getCategory().getName()),
+            new PostWriterResponseDto(board.getUser().getId(), board.getUser().getNickname(),
+                board.getUser().getProfileImage()),
+            board.getTitle(),
+            board.getContent(),
+            board.getType(),
+            board.getViewCount(),
+            imageListResponseDto,
+            voteDetailResponseDto,
+            board.getCreatedAt(),
+            board.getModifiedAt()
+        );
     }
 
     private void validateWriter(Board board, Long userId) {
