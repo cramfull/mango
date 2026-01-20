@@ -32,10 +32,10 @@ public class VoteController {
     }
 
     @DeleteMapping("/{boardId}/votes")
-    public BaseResponse<?> cancelVote(@PathVariable Long boardId) {
+    public ResponseEntity<BaseResponse<Void>> cancelVote(@PathVariable Long boardId) {
 
         voteService.cancelVote(1L, boardId);
-        return BaseResponse.success("투표가 취소됐습니다.");
+        return ResponseEntity.ok(BaseResponse.success("투표가 취소됐습니다."));
     }
 
     @PatchMapping("/{boardId}/votes")

@@ -68,12 +68,14 @@ public class BoardServiceImpl implements BoardService {
                 () -> new CustomException(ErrorCode.CATEGORY_NOT_FOUND, "카테고리를 찾을 수 없습니다."));
 
         Board board = Board.of(createPostRequestDto, user, category);
+        Vote vote = Vote.builder().board(board).build();
 
         if (createPostRequestDto.imageIds() != null && !createPostRequestDto.imageIds().isEmpty()) {
             List<Image> images = imageRepository.findAllById(createPostRequestDto.imageIds());
             board.updateImages(images);
         }
 
+        voteRepository.save(vote);
         board = boardRepository.save(board);
 
         return new CreatePostResponseDto(board.getId());

@@ -60,11 +60,11 @@ public class BoardController {
     }
 
     @DeleteMapping("/{boardId}")
-    public BaseResponse<?> deletePost(@PathVariable Long boardId) {
+    public ResponseEntity<BaseResponse<Void>> deletePost(@PathVariable Long boardId) {
 
         boardService.deletePost(boardId, 1L);
 
-        return BaseResponse.success("게시글이 삭제되었습니다.");
+        return ResponseEntity.ok(BaseResponse.success("게시글 삭제에 성공했습니다."));
     }
 
     @GetMapping("/{boardId}")
