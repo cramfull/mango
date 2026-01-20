@@ -40,7 +40,7 @@ public class UserVote {
     private boolean choice; // TRUE: 찬성, FALSE: 반대
 
     @NotNull
-    @ManyToOne
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "vote_id")
     private Vote vote;
 
@@ -48,4 +48,8 @@ public class UserVote {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id")
     private User user;
+
+    public void updateChoice(boolean newChoice) {
+        this.choice = newChoice;
+    }
 }
