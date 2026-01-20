@@ -1,14 +1,12 @@
 package com.mango.core.board.controller;
 
-import com.mango.core.board.dto.request.CreatePostRequestDto;
-import com.mango.core.board.dto.request.UpdatePostRequestDto;
-import com.mango.core.board.dto.response.CreatePostResponseDto;
-import com.mango.core.board.dto.response.PostDetailResponseDto;
-import com.mango.core.board.dto.response.RecentPostResponseDto;
-import com.mango.core.board.dto.response.UpdatePostResponseDto;
+import com.mango.core.board.dto.request.CreateBoardRequestDto;
+import com.mango.core.board.dto.request.UpdateBoardRequestDto;
+import com.mango.core.board.dto.response.CreateBoardResponseDto;
+import com.mango.core.board.dto.response.BoardDetailResponseDto;
+import com.mango.core.board.dto.response.UpdateBoardResponseDto;
 import com.mango.core.board.service.BoardService;
 import com.mango.core.common.dto.BaseResponse;
-import com.mango.core.common.dto.ListResponseDto;
 import jakarta.validation.Valid;
 import java.net.URI;
 import lombok.RequiredArgsConstructor;
@@ -32,46 +30,46 @@ public class BoardController {
     private final BoardService boardService;
 
     @PostMapping
-    public ResponseEntity<BaseResponse<CreatePostResponseDto>> savePost(
-        @RequestBody @Valid CreatePostRequestDto createPostRequestDto) {
+    public ResponseEntity<BaseResponse<CreateBoardResponseDto>> saveBoard(
+        @RequestBody @Valid CreateBoardRequestDto createBoardRequestDto) {
 
-        CreatePostResponseDto createPostResponseDto = boardService.savePost(createPostRequestDto,
+        CreateBoardResponseDto createBoardResponseDto = boardService.saveBoard(createBoardRequestDto,
             1L); // TODO. 이런 거 Auth 개발시 추후 수정해야 함.
 
         URI location = ServletUriComponentsBuilder
             .fromCurrentRequest()
             .path("/{id}")
-            .buildAndExpand(createPostResponseDto.boardId())
+            .buildAndExpand(createBoardResponseDto.boardId())
             .toUri();
 
         return ResponseEntity.created(location)
-            .body(BaseResponse.success("게시글 작성에 성공했습니다.", createPostResponseDto));
+            .body(BaseResponse.success("게시글 작성에 성공했습니다.", createBoardResponseDto));
     }
 
     @PatchMapping("/{boardId}")
-    public ResponseEntity<BaseResponse<UpdatePostResponseDto>> updatePost(
+    public ResponseEntity<BaseResponse<UpdateBoardResponseDto>> updateBoard(
         @PathVariable long boardId, @RequestBody @Valid
-    UpdatePostRequestDto updatePostRequestDto) {
+    UpdateBoardRequestDto updateBoardRequestDto) {
 
-        UpdatePostResponseDto updatePostResponseDto = boardService.updatePost(boardId, 1L,
-            updatePostRequestDto); // TODO. 권한
+        UpdateBoardResponseDto updateBoardResponseDto = boardService.updateBoard(boardId, 1L,
+            updateBoardRequestDto); // TODO. 권한
 
-        return ResponseEntity.ok(BaseResponse.success("게시글 수정에 성공했습니다.", updatePostResponseDto));
+        return ResponseEntity.ok(BaseResponse.success("게시글 수정에 성공했습니다.", updateBoardResponseDto));
     }
 
     @DeleteMapping("/{boardId}")
-    public ResponseEntity<BaseResponse<Void>> deletePost(@PathVariable Long boardId) {
+    public ResponseEntity<BaseResponse<Void>> deleteBoard(@PathVariable Long boardId) {
 
-        boardService.deletePost(boardId, 1L);
+        boardService.deleteBoard(boardId, 1L);
 
         return ResponseEntity.ok(BaseResponse.success("게시글 삭제에 성공했습니다."));
     }
 
     @GetMapping("/{boardId}")
-    public ResponseEntity<BaseResponse<PostDetailResponseDto>> getPostDetail(@PathVariable Long boardId){
-        PostDetailResponseDto postDetailResponseDto = boardService.getPostDetail(boardId, 1L);
+    public ResponseEntity<BaseResponse<BoardDetailResponseDto>> getBoardDetail(@PathVariable Long boardId){
+        BoardDetailResponseDto boardDetailResponseDto = boardService.getBoardDetail(boardId, 1L);
 
-        return ResponseEntity.ok(BaseResponse.success("게시글 조회에 성공했습니다.", postDetailResponseDto));
+        return ResponseEntity.ok(BaseResponse.success("게시글 조회에 성공했습니다.", boardDetailResponseDto));
     }
 
 }

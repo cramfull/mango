@@ -1,22 +1,19 @@
 package com.mango.core.board.service;
 
-import com.mango.core.board.dto.request.CreatePostRequestDto;
-import com.mango.core.board.dto.request.UpdatePostRequestDto;
-import com.mango.core.board.dto.response.CreatePostResponseDto;
-import com.mango.core.board.dto.response.PostDetailResponseDto;
-import com.mango.core.board.dto.response.RecentPostResponseDto;
-import com.mango.core.board.dto.response.UpdatePostResponseDto;
-import com.mango.core.common.dto.ListResponseDto;
-import java.util.List;
+import com.mango.core.board.dto.request.CreateBoardRequestDto;
+import com.mango.core.board.dto.request.UpdateBoardRequestDto;
+import com.mango.core.board.dto.response.CreateBoardResponseDto;
+import com.mango.core.board.dto.response.BoardDetailResponseDto;
+import com.mango.core.board.dto.response.UpdateBoardResponseDto;
 
 public interface BoardService {
 
-    CreatePostResponseDto savePost(CreatePostRequestDto createPostRequestDto, Long userId);
+    CreateBoardResponseDto saveBoard(CreateBoardRequestDto createBoardRequestDto, Long userId);
 
-    UpdatePostResponseDto updatePost(Long boardId, Long userId,
-        UpdatePostRequestDto updatePostRequestDto);
+    UpdateBoardResponseDto updateBoard(Long boardId, Long userId,
+        UpdateBoardRequestDto updateBoardRequestDto);
 
-    void deletePost(Long boardId, Long userId);
+    void deleteBoard(Long boardId, Long userId);
 
-    PostDetailResponseDto getPostDetail(Long boardId, Long userId);
+    BoardDetailResponseDto getBoardDetail(Long boardId, Long userId);
 }

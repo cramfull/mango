@@ -1,6 +1,6 @@
 package com.mango.core.board.dto.response;
 
-public record CreatePostResponseDto(
+public record UpdateBoardResponseDto(
     Long boardId
 ) {
 

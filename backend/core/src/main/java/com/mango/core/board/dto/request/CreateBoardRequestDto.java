@@ -1,14 +1,12 @@
 package com.mango.core.board.dto.request;
 
 import com.mango.core.board.entity.BoardType;
-import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-import java.time.LocalDateTime;
 import java.util.List;
 
-public record CreatePostRequestDto(
+public record CreateBoardRequestDto(
     @NotBlank(message = "제목은 필수입니다.")
     @Size(max = 255, message = "제목은 255자 이내여야 합니다.")
     String title,

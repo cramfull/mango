@@ -6,9 +6,8 @@ import com.mango.core.common.dto.ListResponseDto;
 import com.mango.core.image.dto.response.PostItemImageResponseDto;
 import com.mango.core.user.dto.response.PostWriterResponseDto;
 import java.time.LocalDateTime;
-import java.util.List;
 
-public record PostDetailResponseDto(
+public record BoardDetailResponseDto(
     Long boardId,
     CategoryResponseDto category,
     PostWriterResponseDto writer,
