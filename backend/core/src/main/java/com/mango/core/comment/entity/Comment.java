@@ -50,4 +50,8 @@ public class Comment extends BaseTime {
     @Builder.Default
     @OneToMany(mappedBy = "parent", cascade = CascadeType.ALL)
     private List<Comment> children = new ArrayList<>();
+
+    public void updateContent(String content) {
+        this.content = content;
+    }
 }
