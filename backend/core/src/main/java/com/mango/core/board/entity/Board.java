@@ -60,9 +60,6 @@ public class Board extends BaseTime {
     @Column(columnDefinition = "TEXT")
     private String content;
 
-    @Column(name = "end_at")
-    private LocalDateTime endAt;
-
     @NotNull
     @Builder.Default
     @Column(name = "view_count")
@@ -83,7 +80,6 @@ public class Board extends BaseTime {
             .type(dto.type())
             .user(user)
             .category(category)
-            .endAt(dto.endAt())
             .build();
     }
 
@@ -93,9 +89,6 @@ public class Board extends BaseTime {
         }
         if (dto.content() != null) {
             this.content = dto.content();
-        }
-        if (dto.endAt() != null) {
-            this.endAt = dto.endAt();
         }
     }
 

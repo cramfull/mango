@@ -16,10 +16,8 @@ public record UpdatePostRequestDto(
 
     Long categoryId,
 
-    List<Long> imageIds,
+    List<Long> imageIds
 
-    @Future(message = "종료일은 미래 날짜여야 합니다.")
-    LocalDateTime endAt
 ) {
 
 }
