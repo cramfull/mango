@@ -2,14 +2,14 @@ import { NavLink } from "react-router-dom";
 
 import HomeIcon from "../../assets/bottomNav/HomeIcon";
 import QuestionIcon from "../../assets/bottomNav/QuestionIcon";
-import AuctionIcon from "../../assets/bottomNav/AuctionIcon";
 import AroundIcon from "../../assets/bottomNav/AroundIcon";
+import AuctionIcon from "../../assets/bottomNav/AuctionIcon";
 import MyIcon from "../../assets/bottomNav/MyIcon";
 
 const BottomNav = () => {
   return (
-    <nav className="fixed inset-x-0 bottom-0 lg:invisible">
-      <div className="p-4 border border-transparent border-t-grayscale-border">
+    <nav className="fixed inset-x-0 bottom-0 lg:hidden">
+      <div className="px-4 py-1.5 bg-background-default border border-transparent border-t-grayscale-border">
         <ul className="flex justify-between">
           <li className="flex flex-col items-center">
             <NavLink
