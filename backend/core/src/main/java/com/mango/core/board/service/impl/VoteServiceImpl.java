@@ -52,6 +52,7 @@ public class VoteServiceImpl implements VoteService {
         return getVoteResponseDto(vote.getId());
     }
 
+    @Transactional
     @Override
     public void cancelVote(Long userId, Long boardId) {
         checkExistPost(boardId);
@@ -65,6 +66,7 @@ public class VoteServiceImpl implements VoteService {
         userVoteRepository.delete(userVote);
     }
 
+    @Transactional
     @Override
     public VoteResponseDto changeVote(Long userId, Long boardId, VoteRequestDto voteRequestDto) {
         checkExistPost(boardId);
