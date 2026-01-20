@@ -1,0 +1,75 @@
+package com.mango.core.board.controller;
+
+import com.mango.core.board.dto.request.CreateBoardRequestDto;
+import com.mango.core.board.dto.request.UpdateBoardRequestDto;
+import com.mango.core.board.dto.response.CreateBoardResponseDto;
+import com.mango.core.board.dto.response.BoardDetailResponseDto;
+import com.mango.core.board.dto.response.UpdateBoardResponseDto;
+import com.mango.core.board.service.BoardService;
+import com.mango.core.common.dto.BaseResponse;
+import jakarta.validation.Valid;
+import java.net.URI;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+
+//TODO. 인증 개발 시 권한 처리하기
+@RestController
+@RequestMapping("/api/v1/boards")
+@RequiredArgsConstructor
+public class BoardController {
+
+    private final BoardService boardService;
+
+    @PostMapping
+    public ResponseEntity<BaseResponse<CreateBoardResponseDto>> saveBoard(
+        @RequestBody @Valid CreateBoardRequestDto createBoardRequestDto) {
+
+        CreateBoardResponseDto createBoardResponseDto = boardService.saveBoard(createBoardRequestDto,
+            1L); // TODO. 이런 거 Auth 개발시 추후 수정해야 함.
+
+        URI location = ServletUriComponentsBuilder
+            .fromCurrentRequest()
+            .path("/{id}")
+            .buildAndExpand(createBoardResponseDto.boardId())
+            .toUri();
+
+        return ResponseEntity.created(location)
+            .body(BaseResponse.success("게시글 작성에 성공했습니다.", createBoardResponseDto));
+    }
+
+    @PatchMapping("/{boardId}")
+    public ResponseEntity<BaseResponse<UpdateBoardResponseDto>> updateBoard(
+        @PathVariable long boardId, @RequestBody @Valid
+    UpdateBoardRequestDto updateBoardRequestDto) {
+
+        UpdateBoardResponseDto updateBoardResponseDto = boardService.updateBoard(boardId, 1L,
+            updateBoardRequestDto); // TODO. 권한
+
+        return ResponseEntity.ok(BaseResponse.success("게시글 수정에 성공했습니다.", updateBoardResponseDto));
+    }
+
+    @DeleteMapping("/{boardId}")
+    public ResponseEntity<BaseResponse<Void>> deleteBoard(@PathVariable Long boardId) {
+
+        boardService.deleteBoard(boardId, 1L);
+
+        return ResponseEntity.ok(BaseResponse.success("게시글 삭제에 성공했습니다."));
+    }
+
+    @GetMapping("/{boardId}")
+    public ResponseEntity<BaseResponse<BoardDetailResponseDto>> getBoardDetail(@PathVariable Long boardId){
+        BoardDetailResponseDto boardDetailResponseDto = boardService.getBoardDetail(boardId, 1L);
+
+        return ResponseEntity.ok(BaseResponse.success("게시글 조회에 성공했습니다.", boardDetailResponseDto));
+    }
+
+}
