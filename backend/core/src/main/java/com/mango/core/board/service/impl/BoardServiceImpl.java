@@ -4,16 +4,20 @@ import com.mango.core.board.dto.request.CreatePostRequestDto;
 import com.mango.core.board.dto.request.UpdatePostRequestDto;
 import com.mango.core.board.dto.response.CreatePostResponseDto;
 import com.mango.core.board.dto.response.PostDetailResponseDto;
+import com.mango.core.board.dto.response.RecentPostResponseDto;
 import com.mango.core.board.dto.response.UpdatePostResponseDto;
 import com.mango.core.board.dto.response.VoteDetailResponseDto;
 import com.mango.core.board.entity.Board;
+import com.mango.core.board.entity.RecentBoard;
 import com.mango.core.board.entity.UserVote;
 import com.mango.core.board.entity.Vote;
 import com.mango.core.board.repository.BoardRepository;
+import com.mango.core.board.repository.RecentBoardRepository;
 import com.mango.core.board.repository.UserVoteRepository;
 import com.mango.core.board.repository.VoteRepository;
 import com.mango.core.board.service.BoardService;
 import com.mango.core.board.service.RedisRecentBoardService;
+import com.mango.core.board.service.RedisViewCountService;
 import com.mango.core.category.dto.response.CategoryResponseDto;
 import com.mango.core.category.entity.Category;
 import com.mango.core.category.repository.CategoryRepository;
@@ -26,6 +30,9 @@ import com.mango.core.image.repository.ImageRepository;
 import com.mango.core.user.dto.response.PostWriterResponseDto;
 import com.mango.core.user.entity.User;
 import com.mango.core.user.repository.UserRepository;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
@@ -46,6 +53,8 @@ public class BoardServiceImpl implements BoardService {
     private final VoteRepository voteRepository;
     private final UserVoteRepository userVoteRepository;
     private final RedisRecentBoardService redisRecentBoardService;
+    private final RecentBoardRepository recentBoardRepository;
+    private final RedisViewCountService redisViewCountService;
 
     @Transactional
     @Override
@@ -110,12 +119,12 @@ public class BoardServiceImpl implements BoardService {
         boardRepository.delete(board);
     }
 
-    // TODO. 조회수 로직 추가해야 함.
     @Override
     public PostDetailResponseDto getPostDetail(Long boardId, Long userId) {
         Board board = boardRepository.findDetailById(boardId)
             .orElseThrow(() -> new CustomException(ErrorCode.POST_NOT_FOUND, "게시글을 찾을 수 없습니다."));
 
+        Long currentViewCount = redisViewCountService.incrementAndViewCount(boardId, board.getViewCount());
         redisRecentBoardService.addRecentBoardView(userId, boardId);
 
         Vote vote = voteRepository.findByBoardId(boardId).orElse(null);
@@ -154,14 +163,13 @@ public class BoardServiceImpl implements BoardService {
             board.getTitle(),
             board.getContent(),
             board.getType(),
-            board.getViewCount(),
+            currentViewCount,
             imageListResponseDto,
             voteDetailResponseDto,
             board.getCreatedAt(),
             board.getModifiedAt()
         );
     }
-
     private void validateWriter(Board board, Long userId) {
         if (!board.getUser().getId().equals(userId)) {
             throw new CustomException(ErrorCode.FORBIDDEN, "해당 게시글에 대한 권한이 없습니다.");
