@@ -15,8 +15,10 @@ import com.mango.core.user.entity.User;
 import com.mango.core.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@Transactional
 @RequiredArgsConstructor
 public class AuctionServiceImpl implements AuctionService {
 
@@ -48,6 +50,7 @@ public class AuctionServiceImpl implements AuctionService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public AuctionResponseDto getAuction(Long auctionId) {
         Auction auction = auctionRepository.findById(auctionId)
             .orElseThrow(() -> new CustomException(ErrorCode.AUCTION_NOT_FOUND, "경매 조회 실패"));
@@ -70,9 +73,7 @@ public class AuctionServiceImpl implements AuctionService {
         Category category = categoryRepository.findById(auctionUpdateRequestDto.categoryId())
             .orElseThrow(() -> new CustomException(ErrorCode.CATEGORY_NOT_FOUND, "카테고리 조회 실패"));
 
-        if (!user.getId().equals(auction.getUser().getId())) {
-            throw new CustomException(ErrorCode.FORBIDDEN, "해당 경매를 등록한 유저가 아닙니다.");
-        }
+        validateOwner(auction, user);
 
         auction.update(category, auctionUpdateRequestDto.title(),
             auctionUpdateRequestDto.description(), auctionUpdateRequestDto.startPrice(),
@@ -90,14 +91,18 @@ public class AuctionServiceImpl implements AuctionService {
         Auction auction = auctionRepository.findById(auctionId)
             .orElseThrow(() -> new CustomException(ErrorCode.AUCTION_NOT_FOUND, "경매 조회 실패"));
 
-        if (!user.getId().equals(auction.getUser().getId())) {
-            throw new CustomException(ErrorCode.FORBIDDEN, "해당 경매를 등록한 유저가 아닙니다.");
-        }
+        validateOwner(auction, user);
 
         if (!auction.getAuctionStatus().equals(AuctionStatus.READY)) {
             throw new CustomException(ErrorCode.AUCTION_IN_PROGRESS, "이미 진행중인 경매입니다.");
         }
 
         auctionRepository.delete(auction);
+    }
+
+    private void validateOwner(Auction auction, User user) {
+        if (!user.getId().equals(auction.getUser().getId())) {
+            throw new CustomException(ErrorCode.FORBIDDEN, "해당 경매를 등록한 유저가 아닙니다.");
+        }
     }
 }

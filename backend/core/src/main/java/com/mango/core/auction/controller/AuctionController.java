@@ -5,6 +5,7 @@ import com.mango.core.auction.dto.request.AuctionUpdateRequestDto;
 import com.mango.core.auction.dto.response.AuctionResponseDto;
 import com.mango.core.auction.service.AuctionService;
 import com.mango.core.common.dto.BaseResponse;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.net.URI;
 import lombok.RequiredArgsConstructor;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -30,7 +32,7 @@ public class AuctionController {
     @PostMapping
     public ResponseEntity<BaseResponse<AuctionResponseDto>> createAuction(
 //        @AuthenticationPrincipal CustomUserDetails customUserDetails,
-        Long userId, AuctionCreateRequestDto auctionCreateRequestDto
+        Long userId, @RequestBody @Valid AuctionCreateRequestDto auctionCreateRequestDto
     ){
         AuctionResponseDto auctionResponseDto = auctionService.createAuction(1L, auctionCreateRequestDto);
 
@@ -57,7 +59,7 @@ public class AuctionController {
         //        @AuthenticationPrincipal CustomUserDetails customUserDetails,
         Long userId,
         @NotNull @PathVariable Long auctionId,
-        AuctionUpdateRequestDto auctionUpdateRequestDto
+        @RequestBody @Valid AuctionUpdateRequestDto auctionUpdateRequestDto
     ){
         AuctionResponseDto auctionResponseDto = auctionService.updateAuction(1L, auctionId,
             auctionUpdateRequestDto);

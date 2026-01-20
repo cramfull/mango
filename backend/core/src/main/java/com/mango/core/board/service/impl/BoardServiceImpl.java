@@ -57,7 +57,7 @@ public class BoardServiceImpl implements BoardService {
         Long userId) {
 
         User user = userRepository.findById(userId)
-            .orElseThrow(() -> new CustomException(ErrorCode.MEMBER_NOT_FOUND, "회원을 찾을 수 없습니다."));
+            .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND, "회원을 찾을 수 없습니다."));
 
         Category category = categoryRepository.findById(createBoardRequestDto.categoryId())
             .orElseThrow(
