@@ -5,6 +5,7 @@ import com.mango.core.auth.dto.response.CheckCodeResponseDto;
 import com.mango.core.auth.dto.response.RefreshServiceResponseDto;
 import com.mango.core.auth.dto.response.SocialCompletionServiceResponseDto;
 import com.mango.core.auth.dto.response.SocialInfoResponseDto;
+import com.mango.core.user.entity.User;
 
 public interface AuthService {
 
@@ -18,4 +19,6 @@ public interface AuthService {
     void sendCode(String phone, String sessionId);
 
     CheckCodeResponseDto checkCode(String phone, String code, String sessionId);
+
+    void unlinkSocialAccount(User user);
 }

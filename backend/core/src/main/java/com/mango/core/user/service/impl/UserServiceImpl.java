@@ -1,5 +1,8 @@
 package com.mango.core.user.service.impl;
 
+import com.mango.core.common.exception.CustomException;
+import com.mango.core.common.exception.ErrorCode;
+import com.mango.core.user.entity.User;
 import com.mango.core.user.repository.UserRepository;
 import com.mango.core.user.service.UserService;
 import lombok.RequiredArgsConstructor;
@@ -12,9 +15,24 @@ import org.springframework.transaction.annotation.Transactional;
 public class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
+    private final com.mango.core.auth.service.AuthService authService;
 
     @Override
     public boolean isNicknameAvailable(String nickname) {
         return !userRepository.existsByNickname(nickname);
+    }
+
+    @Override
+    public void deleteUser(Long userId) {
+        // 1. 유저 조회
+        User user = userRepository.findById(userId)
+            .orElseThrow(() -> new CustomException(
+                ErrorCode.USER_NOT_FOUND));
+
+        // 2. 소셜 언링크 및 리프레시 토큰 삭제
+        authService.unlinkSocialAccount(user);
+
+        // 3. 유저 HARD DELETE -> 이거 바꿔야할 것 같음.
+        userRepository.delete(user);
     }
 }
