@@ -54,7 +54,7 @@ public enum ErrorCode {
     // ============================================================
     // 3. MEMBER (회원 및 휴대폰 인증)
     // ============================================================
-    MEMBER_NOT_FOUND(HttpStatus.NOT_FOUND, "사용자를 찾을 수 없습니다."),
+    USER_NOT_FOUND(HttpStatus.NOT_FOUND, "사용자를 찾을 수 없습니다."),
     NICKNAME_ALREADY_EXISTS(HttpStatus.CONFLICT, "이미 사용 중인 닉네임입니다."),
     PHONE_ALREADY_EXISTS(HttpStatus.CONFLICT, "이미 등록된 휴대폰 번호입니다."),
 
@@ -82,10 +82,12 @@ public enum ErrorCode {
     // 6. AUCTION (경매)
     // ============================================================
     AUCTION_NOT_FOUND(HttpStatus.NOT_FOUND, "경매 정보를 찾을 수 없습니다."),
-    AUCTION_ALREADY_FINISHED(HttpStatus.BAD_REQUEST, "이미 종료된 경매입니다."),
+    AUCTION_IN_PROGRESS(HttpStatus.BAD_REQUEST, "이미 진행된 경매입니다."),
     CANNOT_BID_OWN_AUCTION(HttpStatus.BAD_REQUEST, "본인의 경매물품에는 입찰할 수 없습니다."),
     BID_PRICE_TOO_LOW(HttpStatus.BAD_REQUEST, "현재가보다 높은 금액으로 입찰해야 합니다."),
     ALREADY_APPLIED_NOTIFICATION(HttpStatus.CONFLICT, "이미 알림 신청이 완료된 경매입니다."),
+    ALREADY_AUCTION_LIKED(HttpStatus.CONFLICT, "이미 좋아요한 경매입니다."),
+    AUCTION_LIKED_NOT_FOUND(HttpStatus.NOT_FOUND, "존재하지 않는 찜한 경매입니다."),
 
     // ============================================================
     // 7. WINNING & DELIVERY (낙찰 및 배송)

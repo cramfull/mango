@@ -1,0 +1,25 @@
+package com.mango.core.auction.service;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.stereotype.Service;
+
+@Service
+@RequiredArgsConstructor
+public class AuctionRedisService {
+
+    private final StringRedisTemplate redisTemplate;
+
+    private final String AUCTION_VIEW_COUNT_PREFIX = "auction:view_count:";
+
+    public void incrementViewCount(Long auctionId) {
+        String key = AUCTION_VIEW_COUNT_PREFIX + auctionId;
+        redisTemplate.opsForValue().increment(key);
+    }
+
+    public Long getViewCountIncrement(Long auctionId) {
+        String key = AUCTION_VIEW_COUNT_PREFIX + auctionId;
+        String value = redisTemplate.opsForValue().get(key);
+        return (value.isBlank()) ? 0L : Long.parseLong(value);
+    }
+}
