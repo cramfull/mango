@@ -22,10 +22,10 @@ import com.mango.core.category.repository.CategoryRepository;
 import com.mango.core.common.dto.ListResponseDto;
 import com.mango.core.common.exception.CustomException;
 import com.mango.core.common.exception.ErrorCode;
-import com.mango.core.image.dto.response.PostItemImageResponseDto;
+import com.mango.core.image.dto.response.BoardItemImageResponseDto;
 import com.mango.core.image.entity.Image;
 import com.mango.core.image.repository.ImageRepository;
-import com.mango.core.user.dto.response.PostWriterResponseDto;
+import com.mango.core.user.dto.response.BoardWriterResponseDto;
 import com.mango.core.user.entity.User;
 import com.mango.core.user.repository.UserRepository;
 import java.util.List;
@@ -150,16 +150,16 @@ public class BoardServiceImpl implements BoardService {
             );
         }
 
-        ListResponseDto<PostItemImageResponseDto> imageListResponseDto = ListResponseDto.from(
+        ListResponseDto<BoardItemImageResponseDto> imageListResponseDto = ListResponseDto.from(
             board.getItemImages().stream()
-                .map(img -> new PostItemImageResponseDto(img.getId(), img.getPath()))
+                .map(img -> new BoardItemImageResponseDto(img.getId(), img.getPath()))
                 .toList()
         );
 
         return new BoardDetailResponseDto(
             board.getId(),
             new CategoryResponseDto(board.getCategory().getId(), board.getCategory().getName()),
-            new PostWriterResponseDto(board.getUser().getId(), board.getUser().getNickname(),
+            new BoardWriterResponseDto(board.getUser().getId(), board.getUser().getNickname(),
                 board.getUser().getProfileImage()),
             board.getTitle(),
             board.getContent(),
