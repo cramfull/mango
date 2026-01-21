@@ -4,9 +4,12 @@ import com.mango.core.board.entity.Board;
 import com.mango.core.board.repository.BoardRepository;
 import com.mango.core.comment.dto.request.CreateCommentRequestDto;
 import com.mango.core.comment.dto.request.UpdateCommentRequestDto;
+import com.mango.core.comment.dto.response.CommentLikeResponseDto;
 import com.mango.core.comment.dto.response.CreateCommentResponseDto;
 import com.mango.core.comment.dto.response.UpdateCommentResponseDto;
 import com.mango.core.comment.entity.Comment;
+import com.mango.core.comment.entity.CommentLike;
+import com.mango.core.comment.repository.CommentLikeRepository;
 import com.mango.core.comment.repository.CommentRepository;
 import com.mango.core.comment.service.CommentService;
 import com.mango.core.common.exception.CustomException;
@@ -26,6 +29,7 @@ public class CommentServiceImpl implements CommentService {
     private final CommentRepository commentRepository;
     private final BoardRepository boardRepository;
     private final UserRepository userRepository;
+    private final CommentLikeRepository commentLikeRepository;
 
     @Transactional
     @Override
@@ -74,7 +78,7 @@ public class CommentServiceImpl implements CommentService {
         Comment comment = commentRepository.findById(commentId)
             .orElseThrow(() -> new CustomException(ErrorCode.COMMENT_NOT_FOUND, "댓글을 찾을 수 없습니다."));
 
-        if (!Objects.equals(comment.getUser().getId(), userId)){
+        if (!Objects.equals(comment.getUser().getId(), userId)) {
             throw new CustomException(ErrorCode.FORBIDDEN, "댓글 작성자가 아닙니다.");
         }
         comment.updateContent(updateCommentRequestDto.content());
@@ -84,11 +88,52 @@ public class CommentServiceImpl implements CommentService {
 
     @Transactional
     @Override
+    public CommentLikeResponseDto likeComment(Long commentId, Long userId) {
+        Comment comment = commentRepository.findById(commentId)
+            .orElseThrow(() -> new CustomException(ErrorCode.COMMENT_NOT_FOUND, "댓글을 찾을 수 없습니다."));
+
+        if (commentLikeRepository.existsByCommentIdAndUserId(commentId, userId)) {
+            throw new CustomException(ErrorCode.ALREADY_LIKED, "이미 좋아요 한 댓글입니다.");
+        }
+
+        User user = userRepository.getReferenceById(userId);
+
+        CommentLike commentLike = CommentLike.builder()
+            .comment(comment)
+            .user(user)
+            .build();
+
+        commentLikeRepository.save(commentLike);
+
+        Long countCommentLike = commentLikeRepository.countByCommentId(comment.getId());
+
+        return new CommentLikeResponseDto(countCommentLike);
+    }
+
+    @Transactional
+    @Override
+    public CommentLikeResponseDto deleteLikeComment(Long commentId, Long userId) {
+        if (!commentRepository.existsById(commentId)) {
+            throw new CustomException(ErrorCode.COMMENT_NOT_FOUND, "댓글을 찾을 수 없습니다.");
+        }
+
+        CommentLike commentLike = commentLikeRepository.findByCommentIdAnduserId(commentId, userId)
+            .orElseThrow(() -> new CustomException(ErrorCode.NOT_FOUND, "좋아요 한 기록을 찾을 수 없습니다."));
+
+        commentLikeRepository.delete(commentLike);
+
+        Long countCommentLike = commentLikeRepository.countByCommentId(commentId);
+
+        return new CommentLikeResponseDto(countCommentLike);
+    }
+
+    @Transactional
+    @Override
     public void deleteComment(Long commentId, Long userId) {
         Comment comment = commentRepository.findById(commentId)
             .orElseThrow(() -> new CustomException(ErrorCode.COMMENT_NOT_FOUND, "댓글을 찾을 수 없습니다."));
 
-        if (!Objects.equals(comment.getUser().getId(), userId)){
+        if (!Objects.equals(comment.getUser().getId(), userId)) {
             throw new CustomException(ErrorCode.FORBIDDEN, "댓글 작성자가 아닙니다.");
         }
 

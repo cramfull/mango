@@ -2,6 +2,7 @@ package com.mango.core.comment.controller;
 
 import com.mango.core.comment.dto.request.CreateCommentRequestDto;
 import com.mango.core.comment.dto.request.UpdateCommentRequestDto;
+import com.mango.core.comment.dto.response.CommentLikeResponseDto;
 import com.mango.core.comment.dto.response.CreateCommentResponseDto;
 import com.mango.core.comment.dto.response.UpdateCommentResponseDto;
 import com.mango.core.comment.repository.CommentRepository;
@@ -54,5 +55,26 @@ public class CommentController {
         commentService.deleteComment(commentId, 1L);
 
         return ResponseEntity.ok(BaseResponse.success("댓글 삭제에 성공했습니다."));
+    }
+
+    @PostMapping("/{commentId}/likes")
+    public ResponseEntity<BaseResponse<CommentLikeResponseDto>> likeComment(
+        @PathVariable Long commentId) {
+
+        CommentLikeResponseDto commentLikeResponseDto = commentService.likeComment(commentId, 1L);
+
+        return ResponseEntity.ok(
+            BaseResponse.success("댓글 좋아요가 성공적으로 반영됐습니다.", commentLikeResponseDto));
+    }
+
+    @DeleteMapping("/{commentId}/likes")
+    public ResponseEntity<BaseResponse<CommentLikeResponseDto>> deleteLikeComment(
+        @PathVariable Long commentId) {
+
+        CommentLikeResponseDto commentLikeResponseDto = commentService.deleteLikeComment(commentId,
+            1L);
+
+        return ResponseEntity.ok(BaseResponse.success("댓글 좋아요가 취소됐습니다.", commentLikeResponseDto));
+
     }
 }
