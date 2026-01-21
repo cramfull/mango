@@ -2,6 +2,9 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
 import Router from "./routes/router";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+
+const queryClient = new QueryClient();
 
 if (import.meta.env.DEV) {
   // Vite 엔트리에서 development 환경에서 MSW 실행
@@ -15,7 +18,9 @@ if (import.meta.env.DEV) {
     .then(() => {
       createRoot(document.getElementById("root")!).render(
         <StrictMode>
-          <Router />
+          <QueryClientProvider client={queryClient}>
+            <Router />
+          </QueryClientProvider>
         </StrictMode>,
       );
     });
@@ -23,7 +28,9 @@ if (import.meta.env.DEV) {
   // production 환경에서 워커 없이 실행
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
-      <Router />
+      <QueryClientProvider client={queryClient}>
+        <Router />
+      </QueryClientProvider>
     </StrictMode>,
   );
 }

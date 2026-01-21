@@ -57,10 +57,19 @@
   --color-alert-error: #f25c54;
 }
 
+/* input number type의 양옆 화살표 없앰 */
+@layer utilities {
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+}
+
 #root {
   font-family: "pretendard", system-ui, sans-serif;
   font-weight: 400;
-  max-width: 1280px;
+  /* max-width: 1280px; */
   margin: 0 auto;
   /* padding: 1rem; */
   text-align: center;

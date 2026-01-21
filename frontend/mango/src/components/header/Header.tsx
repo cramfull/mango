@@ -1,14 +1,24 @@
-const Header = () => {
+import { useNavigate } from "react-router-dom";
+import useAuthStore from "../../store/auth/useAuthStore";
+
+const Header = ({ title }: { title?: string }) => {
+  const { userType } = useAuthStore();
+  const navigate = useNavigate();
+
   return (
-    <header className="flex p-4 justify-between bg-background-default lg:hidden">
-      <img src="\icons\header\searchIcon.svg" alt="" />
+    <header className="flex p-4 justify-between bg-background-default md:hidden">
+      <button onClick={() => navigate(-1)}>
+        <img src="\icons\header\leftArrowIcon.svg" alt="left arrow" />
+      </button>
       <div className="absolute h-7.5 flex items-center left-1/2 -translate-x-1/2 text-base font-medium">
-        주문내역확인
+        {title}
       </div>
-      <div className="ml-auto flex items-center md:gap-2">
-        <img src="\icons\header\bellIcon.svg" alt="" />
-        <img src="\icons\header\searchIcon.svg" alt="" />
-      </div>
+      {userType !== null && (
+        <div className="ml-auto flex items-center md:gap-2">
+          <img src="\icons\header\bellIcon.svg" alt="alarm" />
+          <img src="\icons\header\searchIcon.svg" alt="search" />
+        </div>
+      )}
     </header>
   );
 };
