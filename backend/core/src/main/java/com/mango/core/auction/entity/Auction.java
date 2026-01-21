@@ -21,6 +21,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.springframework.util.StringUtils;
 
 @Getter
 @Builder
@@ -61,8 +62,13 @@ public class Auction extends BaseTime {
     private Long minPrice;
 
     @NotNull
-    @Column(name = "price_drop_unit", columnDefinition = "INT UNSIGNED")
-    private Long priceDropUnit;
+    @Column(name = "freshness")
+    private Integer freshness;
+
+    @NotNull
+    @Builder.Default
+    @Column(name = "view_count", columnDefinition = "INT UNSIGNED")
+    private Long viewCount = 0L;
 
     @NotNull
     @Column(name = "open_at")
@@ -77,11 +83,52 @@ public class Auction extends BaseTime {
     private LocalDateTime endAt;
 
     @NotNull
-    @Column(name = "freshness")
-    private Integer freshness;
-
-    @NotNull
+    @Builder.Default
     @Enumerated(value = EnumType.STRING)
     @Column(name = "auction_status")
-    private AuctionStatus auctionStatus;
+    private AuctionStatus auctionStatus = AuctionStatus.READY;
+
+    public static Auction create(User user, Category category, String title, String description,
+        Long startPrice, Long minPrice, Integer freshness, LocalDateTime startAt) {
+
+        return Auction.builder()
+            .user(user)
+            .category(category)
+            .title(title)
+            .description(description)
+            .startPrice(startPrice)
+            .minPrice(minPrice)
+            .freshness(freshness)
+            .openAt(startAt.minusMinutes(10L))
+            .startAt(startAt)
+            .endAt(startAt.plusMinutes(10L))
+            .build();
+    }
+
+    public void update(Category category, String title, String description, Long startPrice,
+        Long minPrice, Integer freshness, LocalDateTime startAt) {
+        if (category != null) {
+            this.category = category;
+        }
+        if (StringUtils.hasText(title)) {
+            this.title = title;
+        }
+        if (StringUtils.hasText(description)) {
+            this.description = description;
+        }
+        if (startPrice != null) {
+            this.startPrice = startPrice;
+        }
+        if (minPrice != null) {
+            this.minPrice = minPrice;
+        }
+        if (freshness != null) {
+            this.freshness = freshness;
+        }
+        if (startAt != null) {
+            this.startAt = startAt;
+            this.openAt = startAt.minusMinutes(10L);
+            this.endAt = startAt.plusMinutes(10L);
+        }
+    }
 }
