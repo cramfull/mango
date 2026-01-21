@@ -10,5 +10,7 @@ public interface CommentService {
     CreateCommentResponseDto saveComment(CreateCommentRequestDto createCommentRequestDto,
         Long userId);
 
-    UpdateCommentResponseDto updateComment(Long commentId, UpdateCommentRequestDto updateCommentRequestDto);
+    UpdateCommentResponseDto updateComment(Long commentId, UpdateCommentRequestDto updateCommentRequestDto, Long userId);
+
+    void deleteComment(Long commentId, Long userId);
 }

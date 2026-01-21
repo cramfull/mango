@@ -13,6 +13,7 @@ import com.mango.core.common.exception.CustomException;
 import com.mango.core.common.exception.ErrorCode;
 import com.mango.core.user.entity.User;
 import com.mango.core.user.repository.UserRepository;
+import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -68,13 +69,29 @@ public class CommentServiceImpl implements CommentService {
     @Transactional
     @Override
     public UpdateCommentResponseDto updateComment(Long commentId,
-        UpdateCommentRequestDto updateCommentRequestDto) {
+        UpdateCommentRequestDto updateCommentRequestDto, Long userId) {
 
         Comment comment = commentRepository.findById(commentId)
             .orElseThrow(() -> new CustomException(ErrorCode.COMMENT_NOT_FOUND, "댓글을 찾을 수 없습니다."));
 
+        if (!Objects.equals(comment.getUser().getId(), userId)){
+            throw new CustomException(ErrorCode.FORBIDDEN, "댓글 작성자가 아닙니다.");
+        }
         comment.updateContent(updateCommentRequestDto.content());
 
         return new UpdateCommentResponseDto(comment.getId());
+    }
+
+    @Transactional
+    @Override
+    public void deleteComment(Long commentId, Long userId) {
+        Comment comment = commentRepository.findById(commentId)
+            .orElseThrow(() -> new CustomException(ErrorCode.COMMENT_NOT_FOUND, "댓글을 찾을 수 없습니다."));
+
+        if (!Objects.equals(comment.getUser().getId(), userId)){
+            throw new CustomException(ErrorCode.FORBIDDEN, "댓글 작성자가 아닙니다.");
+        }
+
+        commentRepository.delete(comment);
     }
 }

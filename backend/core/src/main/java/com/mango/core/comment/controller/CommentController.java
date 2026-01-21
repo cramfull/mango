@@ -10,6 +10,7 @@ import com.mango.core.common.dto.BaseResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -38,13 +39,20 @@ public class CommentController {
 
     @PatchMapping("/{commentId}")
     public ResponseEntity<BaseResponse<UpdateCommentResponseDto>> updateComment(
-        @PathVariable Long commentId, @RequestBody @Valid
-    UpdateCommentRequestDto updateCommentRequestDto) {
+        @PathVariable Long commentId,
+        @RequestBody @Valid UpdateCommentRequestDto updateCommentRequestDto) {
 
         UpdateCommentResponseDto updateCommentResponseDto = commentService.updateComment(commentId,
-            updateCommentRequestDto);
+            updateCommentRequestDto, 1L);
 
         return ResponseEntity.ok(BaseResponse.success("댓글 수정에 성공했습니다.", updateCommentResponseDto));
     }
 
+    @DeleteMapping("/{commentId}")
+    public ResponseEntity<BaseResponse<Void>> deleteComment(@PathVariable Long commentId) {
+
+        commentService.deleteComment(commentId, 1L);
+
+        return ResponseEntity.ok(BaseResponse.success("댓글 삭제에 성공했습니다."));
+    }
 }
