@@ -65,7 +65,7 @@ const ProfileSetupPage = () => {
       <div className="flex flex-col gap-14 md:min-w-100">
         <div className="flex flex-col text-left gap-1 md:text-center">
           <h1 className="text-2xl font-bold">기본 정보 입력</h1>
-          <p>원활한 서비스 이용을 위해 기본 정보를 해주세요</p>
+          <p>원활한 서비스 이용을 위해 기본 정보를 입력해주세요</p>
         </div>
 
         <div>
@@ -112,7 +112,7 @@ const ProfileSetupPage = () => {
                   value={secCode}
                   onChange={(e) => setSecCode(e.currentTarget.value)}
                 />
-                <button className="absolute top-2 right-4">인증하기</button>
+                <button className="absolute top-2 right-4">확인</button>
               </div>
             </div>
           </div>
