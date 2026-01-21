@@ -33,6 +33,7 @@ interface ButtonProps {
   icon?: ReactNode;
   disabled?: boolean;
   className?: string;
+  onClick: () => void;
   children: ReactNode;
 }
 
@@ -42,6 +43,7 @@ const Button = ({
   icon,
   className = "",
   disabled = false,
+  onClick,
   children,
   ...rest
 }: ButtonProps) => {
@@ -49,6 +51,7 @@ const Button = ({
   const sizeStyle = getSizeStyle(size);
   return (
     <button
+      onClick={onClick}
       className={`w-full rounded-lg ${sizeStyle} ${btnStyle} ${className}`}
       disabled={disabled}
       {...rest}
