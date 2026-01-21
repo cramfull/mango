@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import ArrowButton from "./buttons/ArrowButton";
 
 type HeroSlide = {
   id: string;
@@ -13,7 +14,7 @@ export default function HeroBanner() {
     () => [
       {
         id: "h1",
-        img: "https://images.unsplash.com/photo-1582582621959-48d27397dc73?auto=format&fit=crop&w=1600&q=60",
+        img: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=1600&q=60",
         titleTop: "진행 예정인",
         titleMain: "HOT한 경매",
         emoji: "🔥",
@@ -21,133 +22,140 @@ export default function HeroBanner() {
       {
         id: "h2",
         img: "https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?auto=format&fit=crop&w=1600&q=60",
-        titleTop: "지금 바로",
-        titleMain: "득템 찬스",
-        emoji: "✨",
+        titleTop: "이 물건,",
+        titleMain: "살까 말까?",
+        emoji: "🤔",
       },
       {
         id: "h3",
         img: "https://images.unsplash.com/photo-1512436991641-6745cdb1723f?auto=format&fit=crop&w=1600&q=60",
-        titleTop: "오늘의",
-        titleMain: "추천 아이템",
-        emoji: "🛍️",
+        titleTop: "버리기 전에",
+        titleMain: "한 번 물어보기",
+        emoji: "👥💬",
       },
     ],
     [],
   );
 
+  const SLIDE_W = 60;
+  const PEEK_W = 20;
+  const GAP = 16;
+  const INTERVAL_MS = 4500;
+  const DURATION_MS = 600;
+
   const n = slides.length;
 
-  const SLIDE_W = 80; // %
-  const GAP = 24; // px
-  const INTERVAL_MS = 4500;
-  const DURATION_MS = 500;
-
-  // [last, ...real, first]
-  const loopSlides = useMemo(() => {
-    if (n === 0) return [];
-    return [slides[n - 1], ...slides, slides[0]];
-  }, [slides, n]);
-
-  // pos: 1..n (real), 0(last clone), n+1(first clone)
-  const [pos, setPos] = useState(1);
-  const [anim, setAnim] = useState(true);
+  // 무한 루프를 위한 클론 추가 [마지막, ...원본, 첫번째]
+  const [loopSlides, setLoopSlides] = useState([
+    slides[n - 1],
+    ...slides,
+    slides[0],
+  ]);
+  const [currentIndex, setCurrentIndex] = useState(1); // 실제 첫 슬라이드에서 시작
+  const [isAnimating, setIsAnimating] = useState(true);
   const timerRef = useRef<number | null>(null);
 
-  const peek = (100 - SLIDE_W) / 2;
+  const next = () => {
+    setIsAnimating(true);
+    setCurrentIndex((prev) => prev + 1);
+  };
 
-  const next = () => setPos((p) => p + 1);
-  const prev = () => setPos((p) => p - 1);
+  const prev = () => {
+    setIsAnimating(true);
+    setCurrentIndex((prev) => prev - 1);
+  };
 
   // 자동 슬라이드
   useEffect(() => {
-    if (timerRef.current) window.clearInterval(timerRef.current);
+    if (timerRef.current) clearInterval(timerRef.current);
 
     timerRef.current = window.setInterval(() => {
-      setPos((p) => p + 1);
+      next();
     }, INTERVAL_MS);
 
     return () => {
-      if (timerRef.current) window.clearInterval(timerRef.current);
+      if (timerRef.current) clearInterval(timerRef.current);
     };
   }, []);
 
-  // clone → real 점프 처리 (transition 끝났을 때)
-  const onEnd = () => {
-    if (n === 0) return;
-
-    if (pos === n + 1) {
-      setAnim(false);
-      setPos(1);
-      requestAnimationFrame(() => requestAnimationFrame(() => setAnim(true)));
+  // 클론 위치에서 실제 위치로 점프
+  useEffect(() => {
+    // 첫 번째 클론(맨 끝)에 도달
+    if (currentIndex === n + 1) {
+      setTimeout(() => {
+        setIsAnimating(false);
+        setCurrentIndex(1);
+        setLoopSlides([slides[n - 1], ...slides, slides[0]]);
+      }, DURATION_MS);
     }
-
-    if (pos === 0) {
-      setAnim(false);
-      setPos(n);
-      requestAnimationFrame(() => requestAnimationFrame(() => setAnim(true)));
+    // 마지막 클론(맨 앞)에 도달
+    else if (currentIndex === 0) {
+      setTimeout(() => {
+        setIsAnimating(false);
+        setCurrentIndex(n);
+        setLoopSlides([slides[n - 1], ...slides, slides[0]]);
+      }, DURATION_MS);
     }
-  };
+  }, [currentIndex, n, slides]);
 
-  const trackTransform = `translateX(calc(-${pos * SLIDE_W}% - ${pos * GAP}px))`;
+  // transform 계산
+  const offsetPercent = PEEK_W;
+  const trackTransform = `translateX(calc(-${currentIndex * SLIDE_W}% - ${currentIndex * GAP}px + ${offsetPercent}%))`;
 
   return (
-    <div className="relative">
+    <div className="relative w-full">
       <div className="overflow-hidden">
         <div
-          className={`flex ${anim ? `transition-transform ease-in-out` : ""}`}
+          className={
+            isAnimating ? "flex transition-transform ease-in-out" : "flex"
+          }
           style={{
             transform: trackTransform,
             gap: `${GAP}px`,
-            paddingLeft: `${peek}%`,
-            paddingRight: `${peek}%`,
-            transitionDuration: anim ? `${DURATION_MS}ms` : undefined,
+            transitionDuration: isAnimating ? `${DURATION_MS}ms` : "0ms",
           }}
-          onTransitionEnd={onEnd}
         >
-          {loopSlides.map((s, i) => {
-            const dist = Math.abs(i - pos);
-            const isCenter = dist === 0;
+          {loopSlides.map((slide, index) => {
+            const isCenter = index === currentIndex;
 
             return (
               <div
-                key={`${s.id}-${i}`}
+                key={`${slide.id}-${index}`}
                 className={[
-                  "relative shrink-0 overflow-hidden rounded-md",
-                  "transition-all duration-500 ease-in-out",
-                  isCenter
-                    ? "opacity-100 scale-100"
-                    : "opacity-55 scale-[0.92]",
+                  "relative shrink-0 overflow-hidden rounded-sm",
                 ].join(" ")}
-                style={{ width: `${SLIDE_W}%` }}
+                style={{
+                  width: `${SLIDE_W}%`,
+                }}
               >
-                <div className="aspect-16/7 w-full">
+                <div className="aspect-16/8 w-full">
                   <img
-                    src={s.img}
+                    src={slide.img}
                     alt="hero"
                     className="h-full w-full object-cover"
                     draggable={false}
                   />
                 </div>
 
-                <div className="absolute inset-0 bg-black/10" />
+                <div className="absolute inset-0 bg-linear-to-t from-black/30 to-transparent" />
 
-                {/* 텍스트는 중앙만 표시 */}
                 {isCenter && (
-                  <div className="absolute left-8 top-8 text-white drop-shadow">
-                    <div className="text-2xl md:text-3xl font-extrabold leading-tight">
-                      {s.titleTop}
-                      <br />
-                      {s.titleMain} {s.emoji ?? ""}
+                  <>
+                    <div className="absolute left-3 top-3 md:left-6 md:top-6 text-white">
+                      <div className="text-lg md:text-3xl font-semibold leading-tight text-left">
+                        {slide.titleTop}
+                        <br />
+                        {slide.titleMain} {slide.emoji ?? ""}
+                      </div>
                     </div>
-                  </div>
-                )}
 
-                {/* 페이지 표시도 중앙만 */}
-                {isCenter && (
-                  <div className="absolute right-6 bottom-4 rounded-full bg-black/45 px-3 py-1 text-xs text-white">
-                    {((pos - 1 + n) % n) + 1} / {n}
-                  </div>
+                    <div className="absolute right-2 bottom-2 md:right-4 md:bottom-4 rounded-full bg-black/50 backdrop-blur-sm px-3 py-1.5 text-xs text-white">
+                      <span className="font-bold">
+                        {((currentIndex - 1 + n) % n) + 1}
+                      </span>
+                      <span className="opacity-60 font-normal"> / {n}</span>
+                    </div>
+                  </>
                 )}
               </div>
             );
@@ -156,23 +164,8 @@ export default function HeroBanner() {
       </div>
 
       {/* 좌우 버튼 */}
-      <button
-        type="button"
-        onClick={prev}
-        className="hidden md:flex absolute left-4 top-1/2 -translate-y-1/2 h-12 w-12 items-center justify-center rounded-full bg-white shadow"
-        aria-label="prev"
-      >
-        ‹
-      </button>
-
-      <button
-        type="button"
-        onClick={next}
-        className="hidden md:flex absolute right-4 top-1/2 -translate-y-1/2 h-12 w-12 items-center justify-center rounded-full bg-white shadow"
-        aria-label="next"
-      >
-        ›
-      </button>
+      <ArrowButton dir="left" onClick={prev} />
+      <ArrowButton dir="right" onClick={next} />
     </div>
   );
 }

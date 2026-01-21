@@ -173,7 +173,7 @@ const MainPage = () => {
         </div>
       </div>
 
-      <main className="mx-auto max-w-6xl px-4 md:px-12 lg:px-24">
+      <main className="mx-auto max-w-5xl px-4 md:px-12 lg:px-24">
         {/* Hero */}
         <section className="mt-6">
           <HeroBanner />
@@ -309,7 +309,7 @@ const PromoCard = ({
         <div className="bg-white p-3 md:p-5">
           <div className="font-extrabold leading-snug">{title}</div>
           <div className="p-4 mt-4">
-            <Button variant="default" size="md">
+            <Button onClick={() => {}} variant="default" size="md">
               {buttonText} →
             </Button>
           </div>
