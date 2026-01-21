@@ -9,6 +9,8 @@ import SignupPage from "../pages/auth/SignupPage";
 import SigninPage from "../pages/auth/SigninPage";
 import AuthLayout from "../pages/layout/AuthLayout";
 import ProfileSetupPage from "../pages/auth/ProfileSetupPage";
+import AuctionUploadPage from "../pages/auction/AutionUploadPage";
+import AuctionLayout from "../pages/layout/AuctionLayout";
 
 const router = createBrowserRouter([
   {
@@ -22,13 +24,18 @@ const router = createBrowserRouter([
     ],
   },
   {
-    path: "/auth",
+    path: "auth",
     element: <AuthLayout />,
     children: [
       { path: "signin", element: <SigninPage /> },
       { path: "signup", element: <SignupPage /> },
       { path: "profileSetup", element: <ProfileSetupPage /> },
     ],
+  },
+  {
+    path: "auction",
+    element: <AuctionLayout />,
+    children: [{ path: "upload", element: <AuctionUploadPage /> }],
   },
 ]);
 
