@@ -1,18 +1,22 @@
 package com.mango.core.comment.controller;
 
+import com.mango.core.comment.dto.request.CommentReplyRequestDto;
 import com.mango.core.comment.dto.request.CreateCommentRequestDto;
 import com.mango.core.comment.dto.request.UpdateCommentRequestDto;
 import com.mango.core.comment.dto.response.CommentLikeResponseDto;
+import com.mango.core.comment.dto.response.CommentReplyResponseDto;
 import com.mango.core.comment.dto.response.CreateCommentResponseDto;
 import com.mango.core.comment.dto.response.UpdateCommentResponseDto;
 import com.mango.core.comment.repository.CommentRepository;
 import com.mango.core.comment.service.CommentService;
 import com.mango.core.common.dto.BaseResponse;
+import com.mango.core.common.dto.CursorPageResponseDto;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -76,5 +80,15 @@ public class CommentController {
 
         return ResponseEntity.ok(BaseResponse.success("댓글 좋아요가 취소됐습니다.", commentLikeResponseDto));
 
+    }
+
+    @GetMapping("/{commentId}/replies")
+    public ResponseEntity<BaseResponse<CursorPageResponseDto<CommentReplyResponseDto>>> getReplies(
+        @PathVariable Long commentId,
+        @ModelAttribute CommentReplyRequestDto commentReplyRequestDto) {
+        CursorPageResponseDto<CommentReplyResponseDto> cursorPageResponseDto = commentService.getReplies(
+            commentId, commentReplyRequestDto);
+
+        return ResponseEntity.ok(BaseResponse.success("답글 목록 조회에 성공했습니다.", cursorPageResponseDto));
     }
 }
