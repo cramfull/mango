@@ -87,7 +87,7 @@ public class VoteServiceImpl implements VoteService {
 
     private void checkExistPost(Long boardId){
         if (!boardRepository.existsById(boardId)) {
-            throw new CustomException(ErrorCode.POST_NOT_FOUND, "게시글이 존재하지 않습니다.");
+            throw new CustomException(ErrorCode.BOARD_NOT_FOUND, "게시글이 존재하지 않습니다.");
         }
     }
     private VoteResponseDto getVoteResponseDto(long voteId) {

@@ -1,8 +1,9 @@
 package com.mango.core.comment.repository.query;
 
-import com.mango.core.comment.entity.Comment;
-import org.springframework.data.domain.Slice;
+import com.mango.core.comment.dto.request.BoardCommentRequestDto;
+import com.mango.core.comment.dto.response.BoardCommentResponseDto;
+import java.util.List;
 
 public interface CommentQueryRepository {
-
+    List<BoardCommentResponseDto> findAllByBoardIdWithCursor(Long boardId, BoardCommentRequestDto request);
 }

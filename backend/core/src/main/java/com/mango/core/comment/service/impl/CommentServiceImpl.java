@@ -2,8 +2,11 @@ package com.mango.core.comment.service.impl;
 
 import com.mango.core.board.entity.Board;
 import com.mango.core.board.repository.BoardRepository;
+import com.mango.core.comment.constant.CommentSortType;
+import com.mango.core.comment.dto.request.BoardCommentRequestDto;
 import com.mango.core.comment.dto.request.CreateCommentRequestDto;
 import com.mango.core.comment.dto.request.UpdateCommentRequestDto;
+import com.mango.core.comment.dto.response.BoardCommentResponseDto;
 import com.mango.core.comment.dto.response.CommentLikeResponseDto;
 import com.mango.core.comment.dto.response.CreateCommentResponseDto;
 import com.mango.core.comment.dto.response.UpdateCommentResponseDto;
@@ -12,10 +15,14 @@ import com.mango.core.comment.entity.CommentLike;
 import com.mango.core.comment.repository.CommentLikeRepository;
 import com.mango.core.comment.repository.CommentRepository;
 import com.mango.core.comment.service.CommentService;
+import com.mango.core.common.dto.CursorInfo;
+import com.mango.core.common.dto.CursorPageResponseDto;
+import com.mango.core.common.dto.SortInfo;
 import com.mango.core.common.exception.CustomException;
 import com.mango.core.common.exception.ErrorCode;
 import com.mango.core.user.entity.User;
 import com.mango.core.user.repository.UserRepository;
+import java.util.List;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -38,7 +45,7 @@ public class CommentServiceImpl implements CommentService {
 
         Board board = boardRepository.findById(createCommentRequestDto.boardId())
             .orElseThrow(() -> new CustomException(
-                ErrorCode.POST_NOT_FOUND, "게시글이 존재하지 않습니다."));
+                ErrorCode.BOARD_NOT_FOUND));
 
         User user = userRepository.getReferenceById(userId);
 
@@ -46,8 +53,7 @@ public class CommentServiceImpl implements CommentService {
 
         if (createCommentRequestDto.parentId() != null) {
             parentComment = commentRepository.findById(createCommentRequestDto.parentId())
-                .orElseThrow(() -> new CustomException(ErrorCode.COMMENT_NOT_FOUND,
-                    "댓글이 존재하지 않습니다."));
+                .orElseThrow(() -> new CustomException(ErrorCode.COMMENT_NOT_FOUND));
 
             if (parentComment.getParent() != null) {
                 throw new CustomException(ErrorCode.BAD_REQUEST, "대댓글에는 답글을 작성할 수 없습니다.");
@@ -76,7 +82,7 @@ public class CommentServiceImpl implements CommentService {
         UpdateCommentRequestDto updateCommentRequestDto, Long userId) {
 
         Comment comment = commentRepository.findById(commentId)
-            .orElseThrow(() -> new CustomException(ErrorCode.COMMENT_NOT_FOUND, "댓글을 찾을 수 없습니다."));
+            .orElseThrow(() -> new CustomException(ErrorCode.COMMENT_NOT_FOUND));
 
         if (!Objects.equals(comment.getUser().getId(), userId)) {
             throw new CustomException(ErrorCode.FORBIDDEN, "댓글 작성자가 아닙니다.");
@@ -90,7 +96,7 @@ public class CommentServiceImpl implements CommentService {
     @Override
     public CommentLikeResponseDto likeComment(Long commentId, Long userId) {
         Comment comment = commentRepository.findById(commentId)
-            .orElseThrow(() -> new CustomException(ErrorCode.COMMENT_NOT_FOUND, "댓글을 찾을 수 없습니다."));
+            .orElseThrow(() -> new CustomException(ErrorCode.COMMENT_NOT_FOUND));
 
         if (commentLikeRepository.existsByCommentIdAndUserId(commentId, userId)) {
             throw new CustomException(ErrorCode.ALREADY_LIKED, "이미 좋아요 한 댓글입니다.");
@@ -114,10 +120,10 @@ public class CommentServiceImpl implements CommentService {
     @Override
     public CommentLikeResponseDto deleteLikeComment(Long commentId, Long userId) {
         if (!commentRepository.existsById(commentId)) {
-            throw new CustomException(ErrorCode.COMMENT_NOT_FOUND, "댓글을 찾을 수 없습니다.");
+            throw new CustomException(ErrorCode.COMMENT_NOT_FOUND);
         }
 
-        CommentLike commentLike = commentLikeRepository.findByCommentIdAnduserId(commentId, userId)
+        CommentLike commentLike = commentLikeRepository.findByCommentIdAndUserId(commentId, userId)
             .orElseThrow(() -> new CustomException(ErrorCode.NOT_FOUND, "좋아요 한 기록을 찾을 수 없습니다."));
 
         commentLikeRepository.delete(commentLike);
@@ -127,11 +133,45 @@ public class CommentServiceImpl implements CommentService {
         return new CommentLikeResponseDto(countCommentLike);
     }
 
+    @Override
+    public CursorPageResponseDto<BoardCommentResponseDto> getComments(Long boardId,
+        BoardCommentRequestDto boardCommentRequestDto) {
+
+        if (!boardRepository.existsById(boardId)) {
+            throw new CustomException(ErrorCode.BOARD_NOT_FOUND);
+        }
+        List<BoardCommentResponseDto> contents = commentRepository.findAllByBoardIdWithCursor(
+            boardId, boardCommentRequestDto);
+
+        boolean hasNext = contents.size() > boardCommentRequestDto.size();
+        if (hasNext) {
+            contents.remove(boardCommentRequestDto.size().intValue());
+        }
+
+        Long nextCursorId = null;
+        Long nextCursorValue = null;
+
+        if (hasNext && !contents.isEmpty()) {
+            BoardCommentResponseDto lastItem = contents.get(contents.size() - 1);
+            nextCursorId = lastItem.commentId();
+
+            if (boardCommentRequestDto.by() == CommentSortType.LIKE) {
+                nextCursorValue = lastItem.likeCount();
+            }
+        }
+
+        return CursorPageResponseDto.of(
+            CursorInfo.of(hasNext, nextCursorId, nextCursorValue),
+            new SortInfo(boardCommentRequestDto.by().name(), "SERVER_DEFAULT"),
+            contents
+        );
+    }
+
     @Transactional
     @Override
     public void deleteComment(Long commentId, Long userId) {
         Comment comment = commentRepository.findById(commentId)
-            .orElseThrow(() -> new CustomException(ErrorCode.COMMENT_NOT_FOUND, "댓글을 찾을 수 없습니다."));
+            .orElseThrow(() -> new CustomException(ErrorCode.COMMENT_NOT_FOUND));
 
         if (!Objects.equals(comment.getUser().getId(), userId)) {
             throw new CustomException(ErrorCode.FORBIDDEN, "댓글 작성자가 아닙니다.");
