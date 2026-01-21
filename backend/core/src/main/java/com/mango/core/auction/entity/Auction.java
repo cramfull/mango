@@ -66,6 +66,11 @@ public class Auction extends BaseTime {
     private Integer freshness;
 
     @NotNull
+    @Builder.Default
+    @Column(name = "view_count", columnDefinition = "INT UNSIGNED")
+    private Long viewCount = 0L;
+
+    @NotNull
     @Column(name = "open_at")
     private LocalDateTime openAt;
 

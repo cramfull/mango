@@ -32,7 +32,7 @@ public class AuctionController {
     @PostMapping
     public ResponseEntity<BaseResponse<AuctionResponseDto>> createAuction(
 //        @AuthenticationPrincipal CustomUserDetails customUserDetails,
-        Long userId, @RequestBody @Valid AuctionCreateRequestDto auctionCreateRequestDto
+        @RequestBody @Valid AuctionCreateRequestDto auctionCreateRequestDto
     ){
         AuctionResponseDto auctionResponseDto = auctionService.createAuction(1L, auctionCreateRequestDto);
 
@@ -46,10 +46,11 @@ public class AuctionController {
     }
 
     @GetMapping("/{auctionId}")
-    public ResponseEntity<BaseResponse<AuctionResponseDto>> getAuction(
+    public ResponseEntity<BaseResponse<AuctionResponseDto>> getAuctionDetail(
+//        @AuthenticationPrincipal CustomUserDetails customUserDetails,
         @NotNull @PathVariable Long auctionId
     ) {
-        AuctionResponseDto auctionResponseDto = auctionService.getAuction(auctionId);
+        AuctionResponseDto auctionResponseDto = auctionService.getAuction(1L, auctionId);
 
         return ResponseEntity.ok(BaseResponse.success("경매 조회 성공", auctionResponseDto));
     }
@@ -57,25 +58,43 @@ public class AuctionController {
     @PatchMapping("/{auctionId}")
     public ResponseEntity<BaseResponse<AuctionResponseDto>> updateAuction(
         //        @AuthenticationPrincipal CustomUserDetails customUserDetails,
-        Long userId,
         @NotNull @PathVariable Long auctionId,
         @RequestBody @Valid AuctionUpdateRequestDto auctionUpdateRequestDto
     ){
         AuctionResponseDto auctionResponseDto = auctionService.updateAuction(1L, auctionId,
             auctionUpdateRequestDto);
 
-        return null;
+        return ResponseEntity.ok(BaseResponse.success("경매 수정 성공", auctionResponseDto));
     }
 
 
     @DeleteMapping("/{auctionId}")
     public ResponseEntity<BaseResponse<Void>> deleteAuction(
 //        @AuthenticationPrincipal CustomUserDetails customUserDetails,
-        Long userId,
         @NotNull @PathVariable Long auctionId
     ){
-        auctionService.deleteAuction(userId, auctionId);
+        auctionService.deleteAuction(1L, auctionId);
         
         return ResponseEntity.ok(BaseResponse.success("경매 삭제 성공"));
+    }
+
+    @PostMapping("/{auctionId}/likes")
+    public ResponseEntity<BaseResponse<Void>> addAuctionLikes(
+//        @AuthenticationPrincipal CustomUserDetails customUserDetails,
+        @NotNull @PathVariable Long auctionId
+    ) {
+        auctionService.addAuctionLikes(1L, auctionId);
+
+        return ResponseEntity.ok(BaseResponse.success("경매 찜 성공"));
+    }
+
+    @DeleteMapping("/{auctionId}/likes")
+    public ResponseEntity<BaseResponse<Void>> deleteAuctionLikes(
+//        @AuthenticationPrincipal CustomUserDetails customUserDetails,
+        @NotNull @PathVariable Long auctionId
+    ) {
+        auctionService.deleteAuctionLikes(1L, auctionId);
+
+        return ResponseEntity.ok(BaseResponse.success("경매 찜 해제 성공"));
     }
 }

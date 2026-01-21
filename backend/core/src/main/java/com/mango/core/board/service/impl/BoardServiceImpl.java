@@ -57,11 +57,11 @@ public class BoardServiceImpl implements BoardService {
         Long userId) {
 
         User user = userRepository.findById(userId)
-            .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND, "회원을 찾을 수 없습니다."));
+            .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
 
         Category category = categoryRepository.findById(createBoardRequestDto.categoryId())
             .orElseThrow(
-                () -> new CustomException(ErrorCode.CATEGORY_NOT_FOUND, "카테고리를 찾을 수 없습니다."));
+                () -> new CustomException(ErrorCode.CATEGORY_NOT_FOUND));
 
         Board board = Board.of(createBoardRequestDto.title(), createBoardRequestDto.content(),
             createBoardRequestDto.type(), user, category);
@@ -85,7 +85,7 @@ public class BoardServiceImpl implements BoardService {
         UpdateBoardRequestDto updateBoardRequestDto) {
 
         Board board = boardRepository.findById(boardId)
-            .orElseThrow(() -> new CustomException(ErrorCode.POST_NOT_FOUND, "게시글을 찾을 수 없습니다."));
+            .orElseThrow(() -> new CustomException(ErrorCode.POST_NOT_FOUND));
 
         validateWriter(board, userId);
 
@@ -94,7 +94,7 @@ public class BoardServiceImpl implements BoardService {
         if (!Objects.equals(board.getCategory().getId(), updateBoardRequestDto.categoryId())) {
             Category category = categoryRepository.findById(updateBoardRequestDto.categoryId())
                 .orElseThrow(
-                    () -> new CustomException(ErrorCode.CATEGORY_NOT_FOUND, "카테고리를 찾을 수 없습니다."));
+                    () -> new CustomException(ErrorCode.CATEGORY_NOT_FOUND));
 
             board.updateCategory(category);
         }
@@ -112,7 +112,7 @@ public class BoardServiceImpl implements BoardService {
     public void deleteBoard(Long boardId, Long userId) {
 
         Board board = boardRepository.findById(boardId)
-            .orElseThrow(() -> new CustomException(ErrorCode.POST_NOT_FOUND, "게시글을 찾을 수 없습니다."));
+            .orElseThrow(() -> new CustomException(ErrorCode.POST_NOT_FOUND));
 
         validateWriter(board, userId);
 
@@ -122,7 +122,7 @@ public class BoardServiceImpl implements BoardService {
     @Override
     public BoardDetailResponseDto getBoardDetail(Long boardId, Long userId) {
         Board board = boardRepository.findDetailById(boardId)
-            .orElseThrow(() -> new CustomException(ErrorCode.POST_NOT_FOUND, "게시글을 찾을 수 없습니다."));
+            .orElseThrow(() -> new CustomException(ErrorCode.POST_NOT_FOUND));
 
         Long currentViewCount = redisViewCountService.incrementAndViewCount(boardId,
             board.getViewCount());
