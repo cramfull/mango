@@ -38,7 +38,7 @@ public class Delivery {
     private String name;
 
     @NotNull
-    @Column(name = "phone_number")
+    @Column(name = "phone_number", length = 11)
     private String phoneNumber;
 
     @NotNull
@@ -52,6 +52,6 @@ public class Delivery {
     @Column(name = "courier")
     private String courier;
 
-    @Column(name="tracking_number")
+    @Column(name = "tracking_number")
     private String trackingNumber;
 }
