@@ -7,9 +7,11 @@ import com.solapi.sdk.message.model.Message;
 import com.solapi.sdk.message.service.DefaultMessageService;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class SmsUtil {
@@ -36,12 +38,13 @@ public class SmsUtil {
         message.setFrom(senderPhone);
         message.setTo(to);
         message.setText("[MANGO]\n인증번호: [" + verificationCode + "]\n타인에게는 절대 알려주지 마세요!");
+        log.info("[SMS] 인증번호 발송: {}", verificationCode);
 
+        // TODO: 서비스할 때 주석 해제!
         try {
             messageService.send(message);
         } catch (Exception e) {
-            throw new CustomException(ErrorCode.AUTH_CODE_SEND_FAILED,
-                ErrorCode.AUTH_CODE_SEND_FAILED.getMessage());
+            throw new CustomException(ErrorCode.AUTH_CODE_SEND_FAILED);
         }
     }
 

@@ -11,7 +11,8 @@ public record OAuth2ResponseDto(
     String email,
     String phoneNumber,
     SocialProvider socialProvider,
-    String socialId) {
+    String socialId,
+    String refreshToken) {
 
     public static OAuth2ResponseDto from(String registrationId,
         Map<String, Object> attributes) {
@@ -32,7 +33,8 @@ public record OAuth2ResponseDto(
             (String) attributes.get("email"),
             null,
             SocialProvider.GOOGLE,
-            (String) attributes.get("sub"));
+            (String) attributes.get("sub"),
+            null);
     }
 
     @SuppressWarnings("unchecked")
@@ -53,7 +55,8 @@ public record OAuth2ResponseDto(
             (String) response.get("email"),
             PhoneNumberUtil.format((String) response.get("mobile")),
             SocialProvider.NAVER,
-            (String) response.get("id"));
+            (String) response.get("id"),
+            null);
     }
 
     @SuppressWarnings("unchecked")
@@ -79,6 +82,19 @@ public record OAuth2ResponseDto(
             email,
             phoneNumber,
             SocialProvider.KAKAO,
-            String.valueOf(attributes.get("id")));
+            String.valueOf(attributes.get("id")),
+            null);
+    }
+
+    public OAuth2ResponseDto withRefreshToken(String refreshToken) {
+        return new OAuth2ResponseDto(
+            attributes(),
+            nameAttributeKey(),
+            name(),
+            email(),
+            phoneNumber(),
+            socialProvider(),
+            socialId(),
+            refreshToken);
     }
 }

@@ -19,7 +19,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 @org.springframework.transaction.annotation.Transactional
 public class CustomOAuth2UserServiceImpl extends DefaultOAuth2UserService implements
-        CustomOAuth2UserService {
+    CustomOAuth2UserService {
 
     private final SocialUserRepository socialUserRepository;
 
@@ -29,22 +29,20 @@ public class CustomOAuth2UserServiceImpl extends DefaultOAuth2UserService implem
         OAuth2User oAuth2User = super.loadUser(userRequest);
 
         String registrationId = userRequest.getClientRegistration().getRegistrationId();
-        String userNameAttributeName = userRequest.getClientRegistration().getProviderDetails()
-                .getUserInfoEndpoint().getUserNameAttributeName();
 
         OAuth2ResponseDto response = OAuth2ResponseDto.from(registrationId,
-                oAuth2User.getAttributes());
+            oAuth2User.getAttributes());
 
         String authority = socialUserRepository.findByProviderIdAndProvider(response.socialId(),
                 response.socialProvider())
-                .map(socialUser -> socialUser.getUser().getRole().getAuthority())
-                .orElseGet(() -> User.create(response).getRole().getAuthority());
+            .map(socialUser -> socialUser.getUser().getRole().getAuthority())
+            .orElseGet(() -> User.create(response).getRole().getAuthority());
 
         Map<String, Object> memberAttributes = response.attributes();
 
         return new DefaultOAuth2User(
-                Collections.singleton(new SimpleGrantedAuthority(authority)),
-                memberAttributes,
-                response.nameAttributeKey());
+            Collections.singleton(new SimpleGrantedAuthority(authority)),
+            memberAttributes,
+            response.nameAttributeKey());
     }
 }

@@ -10,17 +10,20 @@ import com.mango.core.auth.dto.response.SocialCompletionServiceResponseDto;
 import com.mango.core.auth.dto.response.SocialInfoResponseDto;
 import com.mango.core.auth.jwt.JwtProvider;
 import com.mango.core.auth.service.AuthService;
+import com.mango.core.auth.service.SocialUnlinkService;
 import com.mango.core.common.exception.CustomException;
 import com.mango.core.common.exception.ErrorCode;
 import com.mango.core.common.util.PhoneNumberUtil;
 import com.mango.core.common.util.SmsUtil;
 import com.mango.core.user.entity.Address;
+import com.mango.core.user.entity.SocialProvider;
 import com.mango.core.user.entity.SocialUser;
 import com.mango.core.user.entity.User;
 import com.mango.core.user.repository.AddressRepository;
 import com.mango.core.user.repository.SocialUserRepository;
 import com.mango.core.user.repository.UserRepository;
 import java.time.Duration;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
@@ -38,6 +41,7 @@ public class AuthServiceImpl implements AuthService {
     private final AddressRepository addressRepository;
     private final JwtProvider jwtProvider;
     private final SmsUtil smsUtil;
+    private final SocialUnlinkService socialUnlinkService;
 
     @Override
     public void sendCode(String phone, String sessionId) {
@@ -55,8 +59,8 @@ public class AuthServiceImpl implements AuthService {
 
             // Redis 저장 (3분 유효)
             redisTemplate.opsForValue()
-                    .set("PHONE_AUTH:" + sessionId + ":" + normalizedPhone, code,
-                            Duration.ofMinutes(3));
+                .set("PHONE_AUTH:" + sessionId + ":" + normalizedPhone, code,
+                    Duration.ofMinutes(3));
 
             // SMS 발송
             smsUtil.sendOne(normalizedPhone, code);
@@ -67,7 +71,7 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public CheckCodeResponseDto checkCode(String phone, String code,
-            String sessionId) {
+        String sessionId) {
         if (phone == null || !phone.matches("^010-?\\d{3,4}-?\\d{4}$")) {
             throw new CustomException(ErrorCode.INVALID_PHONE_FORMAT);
         }
@@ -83,7 +87,7 @@ public class AuthServiceImpl implements AuthService {
         }
 
         String storedCode = redisTemplate.opsForValue()
-                .get("PHONE_AUTH:" + sessionId + ":" + normalizedPhone);
+            .get("PHONE_AUTH:" + sessionId + ":" + normalizedPhone);
 
         if (storedCode == null) {
             throw new CustomException(ErrorCode.EXPIRED_CODE);
@@ -98,11 +102,15 @@ public class AuthServiceImpl implements AuthService {
 
         // 인증 완료 플래그 설정 (10분 유효) - 회원가입 완료 시 확인용
         redisTemplate.opsForValue()
-                .set("PHONE_VERIFIED:" + sessionId + ":" + normalizedPhone, "true",
-                        Duration.ofMinutes(10));
+            .set("PHONE_VERIFIED:" + sessionId + ":" + normalizedPhone, "true",
+                Duration.ofMinutes(10));
 
         // 가입 여부 확인
-        boolean isRegistered = userRepository.existsByPhoneNumber(normalizedPhone);
+        boolean isRegistered = true;
+        Optional<User> user = userRepository.findByPhoneNumber(normalizedPhone);
+        if (user.isEmpty() || user.get().getIsDeleted()) {
+            isRegistered = false;
+        }
         return new CheckCodeResponseDto(isRegistered);
     }
 
@@ -117,13 +125,13 @@ public class AuthServiceImpl implements AuthService {
 
         try {
             OAuth2ResponseDto oAuth2Response = objectMapper.readValue(json,
-                    OAuth2ResponseDto.class);
+                OAuth2ResponseDto.class);
             return new SocialInfoResponseDto(
-                    oAuth2Response.name(),
-                    oAuth2Response.email(),
-                    oAuth2Response.phoneNumber(),
-                    oAuth2Response.socialProvider(),
-                    oAuth2Response.socialId());
+                oAuth2Response.name(),
+                oAuth2Response.email(),
+                oAuth2Response.phoneNumber(),
+                oAuth2Response.socialProvider(),
+                oAuth2Response.socialId());
         } catch (JsonProcessingException e) {
             throw new CustomException(ErrorCode.INTERNAL_SERVER_ERROR);
         }
@@ -131,7 +139,7 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public SocialCompletionServiceResponseDto socialCompletion(String sessionId,
-            SocialCompletionRequestDto request) {
+        SocialCompletionRequestDto request) {
         // 1. 세션 확인
         String redisKey = "SOCIAL_LOGIN:" + sessionId;
         String json = redisTemplate.opsForValue().get(redisKey);
@@ -149,7 +157,7 @@ public class AuthServiceImpl implements AuthService {
 
         // 2. 휴대폰 인증 확인
         String verified = redisTemplate.opsForValue()
-                .get("PHONE_VERIFIED:" + sessionId + ":" + PhoneNumberUtil.format(request.phone()));
+            .get("PHONE_VERIFIED:" + sessionId + ":" + PhoneNumberUtil.format(request.phone()));
         if (verified == null) {
             throw new CustomException(ErrorCode.PHONE_NOT_VERIFIED);
         }
@@ -160,13 +168,13 @@ public class AuthServiceImpl implements AuthService {
 
         // 3. 유저 확인 및 생성/연동
         User user = userRepository.findByPhoneNumber(PhoneNumberUtil.format(request.phone()))
-                .orElse(null);
+            .orElse(null);
 
         boolean isCreated = false;
 
-        if (user == null) {
-            // 신규 가입 (INSERT)
-            // 필수 필드 체크 (수동)
+        if (user == null || user.getIsDeleted()) {
+            // 신규 가입 (INSERT) 또는 재가입 (RESTORE)
+            // 필수 필드 체크
             if (request.nickname() == null || request.nickname().isBlank()) {
                 throw new CustomException(ErrorCode.NICKNAME_REQUIRED);
             }
@@ -182,46 +190,62 @@ public class AuthServiceImpl implements AuthService {
 
             // 닉네임 중복 확인
             if (userRepository.existsByNickname(request.nickname())) {
-                throw new CustomException(ErrorCode.NICKNAME_ALREADY_EXISTS);
+                // 본인의 예전 닉네임인 경우는 허용 (재가입 시)
+                boolean isSelf = (user != null && user.getNickname().equals(request.nickname()));
+                if (!isSelf) {
+                    throw new CustomException(ErrorCode.NICKNAME_ALREADY_EXISTS);
+                }
             }
 
             // 이메일 결정 (요청 바디 우선 -> 소셜 정보 fallback)
             String effectiveEmail = (request.email() != null && !request.email().isBlank())
-                    ? request.email()
-                    : socialInfo.email();
+                ? request.email()
+                : socialInfo.email();
 
             if (effectiveEmail == null || effectiveEmail.isBlank()) {
                 throw new CustomException(ErrorCode.INVALID_PARAMETER, "이메일 정보가 필요합니다.");
             }
 
-            user = User.create(effectiveEmail, request.nickname(),
+            if (user == null) {
+                user = User.create(effectiveEmail, request.nickname(),
                     PhoneNumberUtil.format(request.phone()));
-            userRepository.save(user);
+                userRepository.save(user);
+            } else {
+                user.restore(effectiveEmail, request.nickname());
+                // Dirty Checking에 의해 업데이트되지만 명시적으로 호출
+                userRepository.save(user);
+            }
             isCreated = true;
 
             // 주소 생성
             Address address = Address.create(
-                    user,
-                    request.name(),
-                    PhoneNumberUtil.format(request.phone()),
-                    request.zipcode(),
-                    request.address(),
-                    request.addressDetail());
+                user,
+                request.name(),
+                PhoneNumberUtil.format(request.phone()),
+                request.zipcode(),
+                request.address(),
+                request.addressDetail());
             addressRepository.save(address);
         }
 
         // 4. 소셜 유저 연결 (이미 있지 않은 경우에만)
         if (socialUserRepository.findByProviderIdAndProvider(socialInfo.socialId(),
                 socialInfo.socialProvider())
-                .isEmpty()) {
+            .isEmpty()) {
             SocialUser socialUser = SocialUser.from(user, socialInfo.socialProvider(),
-                    socialInfo.socialId());
+                socialInfo.socialId());
+
+            // Redis session에 저장된 refreshToken이 있다면 같이 저장
+            if (socialInfo.refreshToken() != null) {
+                socialUser.update(socialInfo.refreshToken());
+            }
+
             socialUserRepository.save(socialUser);
         }
 
         // 5. 토큰 생성
         String accessToken = jwtProvider.createAccessToken(user.getId(),
-                user.getRole().getAuthority());
+            user.getRole().getAuthority());
         String refreshToken = jwtProvider.createRefreshToken(user.getId());
 
         // 6. Refresh Token Redis 저장 (RT:{userId} -> token, TTL 14일)
@@ -230,11 +254,11 @@ public class AuthServiceImpl implements AuthService {
         // 7. Redis 정리
         redisTemplate.delete(redisKey);
         redisTemplate.delete(
-                "PHONE_VERIFIED:" + sessionId + ":" + PhoneNumberUtil.format(request.phone()));
+            "PHONE_VERIFIED:" + sessionId + ":" + PhoneNumberUtil.format(request.phone()));
 
         return new SocialCompletionServiceResponseDto(accessToken, refreshToken, user.getId(),
-                user.getNickname(),
-                isCreated);
+            user.getNickname(),
+            isCreated);
     }
 
     @Override
@@ -254,12 +278,12 @@ public class AuthServiceImpl implements AuthService {
 
         // 3. 유저 정보 추출 및 가입 확인
         User user = userRepository.findById(userId)
-                .orElseThrow(
-                        () -> new CustomException(ErrorCode.USER_NOT_FOUND));
+            .orElseThrow(
+                () -> new CustomException(ErrorCode.USER_NOT_FOUND));
 
         // 4. 새로운 Access Token & Refresh Token 생성 (RTR 적용)
         String newAccessToken = jwtProvider.createAccessToken(user.getId(),
-                user.getRole().getAuthority());
+            user.getRole().getAuthority());
         String newRefreshToken = jwtProvider.createRefreshToken(user.getId());
 
         // 5. Redis 갱신 (기존 RT 덮어쓰기)
@@ -270,7 +294,29 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public void unlinkSocialAccount(User user) {
-        // TODO: 연결 해제 로직 필요 + 삭제 정책 생각
+        // 1. Kakao 언링크
+        socialUserRepository.findByUserIdAndProvider(user.getId(), SocialProvider.KAKAO)
+            .ifPresent(socialUser -> {
+                socialUnlinkService.unlinkKakao(socialUser.getProviderId(),
+                    socialUser.getRefreshToken());
+                socialUserRepository.delete(socialUser);
+            });
+
+        // 2. Google 언링크
+        socialUserRepository.findByUserIdAndProvider(user.getId(), SocialProvider.GOOGLE)
+            .ifPresent(socialUser -> {
+                socialUnlinkService.unlinkGoogle(socialUser.getRefreshToken());
+                socialUserRepository.delete(socialUser);
+            });
+
+        // 3. Naver 언링크
+        socialUserRepository.findByUserIdAndProvider(user.getId(), SocialProvider.NAVER)
+            .ifPresent(socialUser -> {
+                socialUnlinkService.unlinkNaver(socialUser.getRefreshToken());
+                socialUserRepository.delete(socialUser);
+            });
+
+        // 4. 서비스 내부 Refresh Token 삭제
         redisTemplate.delete("RT:" + user.getId());
     }
 }

@@ -53,11 +53,18 @@ public class SocialUser {
     @Column(name = "provider_id")
     private String providerId;
 
+    @Column(name = "refresh_token")
+    private String refreshToken;
+
     public static SocialUser from(User user, SocialProvider provider, String providerId) {
         return SocialUser.builder()
             .user(user)
             .provider(provider)
             .providerId(providerId)
             .build();
+    }
+
+    public void update(String socialRefreshToken) {
+        this.refreshToken = socialRefreshToken;
     }
 }

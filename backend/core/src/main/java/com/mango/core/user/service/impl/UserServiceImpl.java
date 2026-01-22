@@ -1,5 +1,6 @@
 package com.mango.core.user.service.impl;
 
+
 import com.mango.core.common.exception.CustomException;
 import com.mango.core.common.exception.ErrorCode;
 import com.mango.core.user.entity.User;
@@ -32,7 +33,11 @@ public class UserServiceImpl implements UserService {
         // 2. 소셜 언링크 및 리프레시 토큰 삭제
         authService.unlinkSocialAccount(user);
 
-        // 3. 유저 HARD DELETE -> 이거 바꿔야할 것 같음.
-        userRepository.delete(user);
+        // 3. 유저 soft delete
+        if (user.getIsDeleted()) {
+            throw new CustomException(ErrorCode.USER_ALREADY_DELETED);
+        } else {
+            user.delete();
+        }
     }
 }

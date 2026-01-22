@@ -25,8 +25,7 @@ import lombok.NoArgsConstructor;
 @Entity
 @Table(name = "users", uniqueConstraints = {
     @UniqueConstraint(name = "uk_user_email", columnNames = {"email"}),
-    @UniqueConstraint(name = "uk_user_nickname", columnNames = {"nickname"}),
-    @UniqueConstraint(name = "uk_user_phone_number", columnNames = {"phone_number"})
+    @UniqueConstraint(name = "uk_user_nickname", columnNames = {"nickname"})
 })
 public class User extends BaseTime {
 
@@ -60,6 +59,11 @@ public class User extends BaseTime {
     @Builder.Default
     private Long balance = 0L;
 
+    @NotNull
+    @Builder.Default
+    @Column(name = "is_deleted")
+    private Boolean isDeleted = false;
+
     public static User create(OAuth2ResponseDto oAuth2ResponseDto) {
         return User.builder()
             .email(oAuth2ResponseDto.email())
@@ -75,5 +79,15 @@ public class User extends BaseTime {
             .phoneNumber(phoneNumber)
             .role(UserRole.USER)
             .build();
+    }
+
+    public void delete() {
+        this.isDeleted = true;
+    }
+
+    public void restore(String email, String nickname) {
+        this.email = email;
+        this.nickname = nickname;
+        this.isDeleted = false;
     }
 }

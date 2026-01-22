@@ -16,7 +16,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
+import org.springframework.security.oauth2.client.web.OAuth2AuthorizedClientRepository;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
@@ -38,12 +40,24 @@ public class CustomOAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHa
     private final SocialUserRepository socialUserRepository;
     private final RedisTemplate<String, String> redisTemplate;
     private final ObjectMapper objectMapper;
+    private final OAuth2AuthorizedClientRepository oAuth2AuthorizedClientRepository;
 
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
         Authentication authentication) throws IOException {
 
         OAuth2AuthenticationToken token = (OAuth2AuthenticationToken) authentication;
+
+        OAuth2AuthorizedClient client = oAuth2AuthorizedClientRepository.loadAuthorizedClient(
+            token.getAuthorizedClientRegistrationId(),
+            token,
+            request);
+
+        String socialRefreshToken = null;
+        if (client.getRefreshToken() != null) {
+            socialRefreshToken = client.getRefreshToken().getTokenValue();
+        }
+
         String registrationId = token.getAuthorizedClientRegistrationId();
         OAuth2User oAuth2User = token.getPrincipal();
 
@@ -55,6 +69,10 @@ public class CustomOAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHa
 
         if (socialUserOptional.isPresent()) {
             SocialUser socialUser = socialUserOptional.get();
+
+            socialUser.update(socialRefreshToken);
+            socialUserRepository.save(socialUser);
+
             String refreshToken = jwtProvider.createRefreshToken(socialUser.getUser().getId());
 
             // 기존 세션 쿠키 삭제
@@ -72,8 +90,11 @@ public class CustomOAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHa
             String sessionId = UUID.randomUUID().toString();
             String redisKey = "SOCIAL_LOGIN:" + sessionId;
 
+            OAuth2ResponseDto responseDtoWithToken = oAuth2Response.withRefreshToken(
+                socialRefreshToken);
+
             redisTemplate.opsForValue()
-                .set(redisKey, objectMapper.writeValueAsString(oAuth2Response),
+                .set(redisKey, objectMapper.writeValueAsString(responseDtoWithToken),
                     Duration.ofMinutes(30));
 
             CookieUtil.addCookie(response, "SOCIAL_SESSION", sessionId, 600); // 10분

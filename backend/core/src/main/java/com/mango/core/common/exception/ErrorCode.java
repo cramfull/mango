@@ -63,6 +63,7 @@ public enum ErrorCode {
     NAME_REQUIRED(HttpStatus.BAD_REQUEST, "실명은 필수입니다."),
     ZIPCODE_REQUIRED(HttpStatus.BAD_REQUEST, "우편번호는 필수입니다."),
     ADDRESS_REQUIRED(HttpStatus.BAD_REQUEST, "주소는 필수입니다."),
+    USER_ALREADY_DELETED(HttpStatus.GONE, "이미 삭제된 회원입니다."),
 
     // 휴대폰 인증
     AUTH_CODE_SEND_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "인증번호 발송에 실패했습니다."),
