@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import Button from "../components/buttons/Button";
 import PostButton from "../components/buttons/PostButton";
+import Header from "../components/header/Header";
 import BottomNav from "../components/nav/BottomNav";
 import VoteButtons from "../components/buttons/VoteButton";
 import buyPromo from "../assets/buy.svg";
@@ -127,51 +128,7 @@ const MainPage = () => {
 
   return (
     <div className="min-h-screen bg-white text-black">
-      {/* 상단바는 나중에 nav 붙일거라서 자리만 */}
-      <div className="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-grayscale-light">
-        <div className="mx-auto max-w-6xl px-4 py-3 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="flex items-center">
-              <img
-                src="/icons/logo/orangeLogo.svg"
-                alt="MANGO"
-                className="h-7 w-auto"
-              />
-            </div>
-            <div className="hidden md:flex items-center gap-2">
-              <div className="w-105 h-10 rounded-full border border-grayscale-light px-4 flex items-center justify-between text-sm text-grayscale-warm">
-                <span>텀블러 경매 나와라 뚝딱!</span>
-                <span className="opacity-60">⌕</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 md:gap-4 text-xs md:text-sm text-grayscale-warm">
-            <span
-              className="hidden sm:inline cursor-pointer hover:text-black"
-              onClick={() => {
-                // TODO: 글쓰기 페이지 연결
-                console.log("write");
-              }}
-            >
-              경매 물품 등록
-            </span>
-            <span className="sm:inline hidden"> | </span>
-
-            <span className="hidden sm:inline">로그인 / 회원가입</span>
-          </div>
-        </div>
-
-        {/* 메뉴 라인 (나중에 네 nav로 교체) */}
-        <div className="mx-auto max-w-6xl px-4 pb-3">
-          <div className="flex items-center gap-3 md:gap-6 text-sm text-grayscale-warm">
-            <span className="font-semibold text-black">☰ 카테고리</span>
-            <span>경매</span>
-            <span>살까말까</span>
-            <span>버릴까말까</span>
-          </div>
-        </div>
-      </div>
+      <Header />
 
       <main className="mx-auto max-w-5xl px-4 md:px-12 lg:px-24">
         {/* Hero */}
