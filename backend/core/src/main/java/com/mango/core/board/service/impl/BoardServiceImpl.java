@@ -168,7 +168,8 @@ public class BoardServiceImpl implements BoardService {
             imageListResponseDto,
             voteDetailResponseDto,
             board.getCreatedAt(),
-            board.getModifiedAt()
+            board.getModifiedAt(),
+            Objects.equals(board.getUser().getId(), userId)
         );
     }
 
