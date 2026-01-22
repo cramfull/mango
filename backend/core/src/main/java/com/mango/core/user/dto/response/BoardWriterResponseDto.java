@@ -1,6 +1,6 @@
 package com.mango.core.user.dto.response;
 
-public record PostWriterResponseDto(
+public record BoardWriterResponseDto(
     Long userId,
     String nickname,
     String profileImage
