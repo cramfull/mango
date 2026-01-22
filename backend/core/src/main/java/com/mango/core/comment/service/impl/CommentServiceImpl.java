@@ -113,8 +113,9 @@ public class CommentServiceImpl implements CommentService {
             .build();
 
         commentLikeRepository.save(commentLike);
-
         Long countCommentLike = commentLikeRepository.countByCommentId(comment.getId());
+
+        comment.updateLikesTotalCount(countCommentLike);
 
         return new CommentLikeResponseDto(countCommentLike);
     }
@@ -122,9 +123,8 @@ public class CommentServiceImpl implements CommentService {
     @Transactional
     @Override
     public CommentLikeResponseDto deleteLikeComment(Long commentId, Long userId) {
-        if (!commentRepository.existsById(commentId)) {
-            throw new CustomException(ErrorCode.COMMENT_NOT_FOUND);
-        }
+        Comment comment = commentRepository.findById(commentId)
+            .orElseThrow(() -> new CustomException(ErrorCode.COMMENT_NOT_FOUND));
 
         CommentLike commentLike = commentLikeRepository.findByCommentIdAndUserId(commentId, userId)
             .orElseThrow(() -> new CustomException(ErrorCode.NOT_FOUND, "좋아요 한 기록을 찾을 수 없습니다."));
@@ -133,6 +133,8 @@ public class CommentServiceImpl implements CommentService {
 
         Long countCommentLike = commentLikeRepository.countByCommentId(commentId);
 
+        comment.updateLikesTotalCount(countCommentLike);
+        
         return new CommentLikeResponseDto(countCommentLike);
     }
 

@@ -54,4 +54,8 @@ public class Comment extends BaseTime {
     public void updateContent(String content) {
         this.content = content;
     }
+
+    public void updateLikesTotalCount(Long count) {
+        this.likesTotalCount = count;
+    }
 }
