@@ -4,7 +4,10 @@ import com.mango.core.board.dto.request.CreateBoardRequestDto;
 import com.mango.core.board.dto.request.UpdateBoardRequestDto;
 import com.mango.core.board.dto.response.CreateBoardResponseDto;
 import com.mango.core.board.dto.response.BoardDetailResponseDto;
+import com.mango.core.board.dto.response.RecentBoardResponseDto;
 import com.mango.core.board.dto.response.UpdateBoardResponseDto;
+import com.mango.core.common.dto.ListResponseDto;
+import java.util.List;
 
 public interface BoardService {
 
@@ -16,4 +19,6 @@ public interface BoardService {
     void deleteBoard(Long boardId, Long userId);
 
     BoardDetailResponseDto getBoardDetail(Long boardId, Long userId);
+
+    ListResponseDto<RecentBoardResponseDto> getRecentBoards(Long userId);
 }

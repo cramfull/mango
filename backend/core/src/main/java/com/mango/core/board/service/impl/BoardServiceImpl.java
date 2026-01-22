@@ -4,6 +4,7 @@ import com.mango.core.board.dto.request.CreateBoardRequestDto;
 import com.mango.core.board.dto.request.UpdateBoardRequestDto;
 import com.mango.core.board.dto.response.CreateBoardResponseDto;
 import com.mango.core.board.dto.response.BoardDetailResponseDto;
+import com.mango.core.board.dto.response.RecentBoardResponseDto;
 import com.mango.core.board.dto.response.UpdateBoardResponseDto;
 import com.mango.core.board.dto.response.VoteDetailResponseDto;
 import com.mango.core.board.entity.Board;
@@ -28,8 +29,12 @@ import com.mango.core.image.repository.ImageRepository;
 import com.mango.core.user.dto.response.BoardWriterResponseDto;
 import com.mango.core.user.entity.User;
 import com.mango.core.user.repository.UserRepository;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -171,6 +176,36 @@ public class BoardServiceImpl implements BoardService {
             board.getModifiedAt(),
             Objects.equals(board.getUser().getId(), userId)
         );
+    }
+
+    @Override
+    public ListResponseDto<RecentBoardResponseDto> getRecentBoards(Long userId) {
+        List<Long> recentBoardIdList = new ArrayList<>(redisRecentBoardService.getRecentBoardIds(userId));
+
+        if (recentBoardIdList.size() < 20) {
+            int limit = 20 - recentBoardIdList.size();
+
+            List<Long> dbBoardIdList = recentBoardRepository.findRecentBoardId(userId,
+                recentBoardIdList, limit);
+            recentBoardIdList.addAll(dbBoardIdList);
+        }
+
+        if (recentBoardIdList.isEmpty()) {
+            return new ListResponseDto<>(0, List.of());
+        }
+
+        List<Board> boardList = boardRepository.findBoardByBoardIdList(recentBoardIdList);
+
+        Map<Long, Board> boardMap = boardList.stream()
+            .collect(Collectors.toMap(Board::getId, Function.identity()));
+
+        List<RecentBoardResponseDto> recentBoardResponseDtoList = recentBoardIdList.stream()
+            .map(boardMap::get)
+            .filter(Objects::nonNull)
+            .map(RecentBoardResponseDto::from)
+            .toList();
+
+        return new ListResponseDto<>(recentBoardResponseDtoList.size(), recentBoardResponseDtoList);
     }
 
     private void validateWriter(Board board, Long userId) {

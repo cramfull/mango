@@ -4,9 +4,11 @@ import com.mango.core.board.dto.request.CreateBoardRequestDto;
 import com.mango.core.board.dto.request.UpdateBoardRequestDto;
 import com.mango.core.board.dto.response.CreateBoardResponseDto;
 import com.mango.core.board.dto.response.BoardDetailResponseDto;
+import com.mango.core.board.dto.response.RecentBoardResponseDto;
 import com.mango.core.board.dto.response.UpdateBoardResponseDto;
 import com.mango.core.board.service.BoardService;
 import com.mango.core.common.dto.BaseResponse;
+import com.mango.core.common.dto.ListResponseDto;
 import jakarta.validation.Valid;
 import java.net.URI;
 import lombok.RequiredArgsConstructor;
@@ -33,7 +35,8 @@ public class BoardController {
     public ResponseEntity<BaseResponse<CreateBoardResponseDto>> saveBoard(
         @RequestBody @Valid CreateBoardRequestDto createBoardRequestDto) {
 
-        CreateBoardResponseDto createBoardResponseDto = boardService.saveBoard(createBoardRequestDto,
+        CreateBoardResponseDto createBoardResponseDto = boardService.saveBoard(
+            createBoardRequestDto,
             1L); // TODO. 이런 거 Auth 개발시 추후 수정해야 함.
 
         URI location = ServletUriComponentsBuilder
@@ -66,10 +69,17 @@ public class BoardController {
     }
 
     @GetMapping("/{boardId}")
-    public ResponseEntity<BaseResponse<BoardDetailResponseDto>> getBoardDetail(@PathVariable Long boardId){
+    public ResponseEntity<BaseResponse<BoardDetailResponseDto>> getBoardDetail(
+        @PathVariable Long boardId) {
         BoardDetailResponseDto boardDetailResponseDto = boardService.getBoardDetail(boardId, 1L);
 
         return ResponseEntity.ok(BaseResponse.success("게시글 조회에 성공했습니다.", boardDetailResponseDto));
     }
 
+    @GetMapping("/history")
+    public ResponseEntity<BaseResponse<ListResponseDto<RecentBoardResponseDto>>> getRecentBoards() {
+        ListResponseDto<RecentBoardResponseDto> listResponseDto = boardService.getRecentBoards(1L);
+
+        return ResponseEntity.ok(BaseResponse.success("최근 본 게시글 목록 조회에 성공했습니다.", listResponseDto));
+    }
 }
