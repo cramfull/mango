@@ -85,7 +85,7 @@ public class BoardServiceImpl implements BoardService {
         UpdateBoardRequestDto updateBoardRequestDto) {
 
         Board board = boardRepository.findById(boardId)
-            .orElseThrow(() -> new CustomException(ErrorCode.POST_NOT_FOUND));
+            .orElseThrow(() -> new CustomException(ErrorCode.BOARD_NOT_FOUND));
 
         validateWriter(board, userId);
 
@@ -112,7 +112,7 @@ public class BoardServiceImpl implements BoardService {
     public void deleteBoard(Long boardId, Long userId) {
 
         Board board = boardRepository.findById(boardId)
-            .orElseThrow(() -> new CustomException(ErrorCode.POST_NOT_FOUND));
+            .orElseThrow(() -> new CustomException(ErrorCode.BOARD_NOT_FOUND));
 
         validateWriter(board, userId);
 
@@ -122,7 +122,7 @@ public class BoardServiceImpl implements BoardService {
     @Override
     public BoardDetailResponseDto getBoardDetail(Long boardId, Long userId) {
         Board board = boardRepository.findDetailById(boardId)
-            .orElseThrow(() -> new CustomException(ErrorCode.POST_NOT_FOUND));
+            .orElseThrow(() -> new CustomException(ErrorCode.BOARD_NOT_FOUND));
 
         Long currentViewCount = redisViewCountService.incrementAndViewCount(boardId,
             board.getViewCount());

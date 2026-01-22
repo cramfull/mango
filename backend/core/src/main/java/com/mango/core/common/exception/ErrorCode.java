@@ -70,9 +70,9 @@ public enum ErrorCode {
     DEFAULT_ADDRESS_CANNOT_DELETE(HttpStatus.BAD_REQUEST, "기본 배송지는 삭제할 수 없습니다."),
 
     // ============================================================
-    // 5. POST & COMMENT (게시글 및 댓글)
+    // 5. BOARD & COMMENT (게시글 및 댓글)
     // ============================================================
-    POST_NOT_FOUND(HttpStatus.NOT_FOUND, "게시글을 찾을 수 없습니다."),
+    BOARD_NOT_FOUND(HttpStatus.NOT_FOUND, "게시글을 찾을 수 없습니다."),
     COMMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "댓글을 찾을 수 없습니다."),
     ALREADY_VOTED(HttpStatus.CONFLICT, "이미 투표에 참여하셨습니다."),
     VOTE_NOT_FOUND(HttpStatus.NOT_FOUND, "투표 기록을 찾을 수 없습니다."),
