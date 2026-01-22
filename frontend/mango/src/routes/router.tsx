@@ -10,7 +10,7 @@ import SigninPage from "../pages/auth/SigninPage";
 import AuthLayout from "../pages/layout/AuthLayout";
 import ProfileSetupPage from "../pages/auth/ProfileSetupPage";
 import AuctionListPage from "../pages/auction/AuctionListPage";
-// import AuctionUploadPage from "../pages/auction/AutionUploadPage";
+import AuctionUploadPage from "../pages/auction/AuctionUploadPage";
 import AuctionLayout from "../pages/layout/AuctionLayout";
 
 const router = createBrowserRouter([
@@ -38,7 +38,7 @@ const router = createBrowserRouter([
     element: <AuctionLayout />,
     children: [
       { index: true, element: <AuctionListPage /> },
-      // { path: "upload", element: <AuctionUploadPage /> }
+      { path: "upload", element: <AuctionUploadPage /> },
     ],
   },
 ]);

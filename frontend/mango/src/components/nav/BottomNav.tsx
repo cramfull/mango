@@ -8,7 +8,7 @@ import MyIcon from "../../assets/bottomNav/MyIcon";
 
 const BottomNav = () => {
   return (
-    <nav className="fixed inset-x-0 bottom-0 lg:hidden">
+    <nav className="sticky inset-x-0 bottom-0 lg:hidden">
       <div className="px-4 py-1.5 bg-background-default border border-transparent border-t-grayscale-border">
         <ul className="flex justify-between">
           <li className="flex flex-col items-center">

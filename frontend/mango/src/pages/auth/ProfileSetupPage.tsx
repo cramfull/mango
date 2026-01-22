@@ -3,7 +3,7 @@ import Button from "../../components/buttons/Button";
 import { useEffect, useState } from "react";
 
 const ProfileSetupPage = () => {
-  // //#region 상태관리
+  //#region 상태관리
   const [isDisabled, setIsDisabled] = useState(true);
 
   // 휴대폰 번호
@@ -17,7 +17,7 @@ const ProfileSetupPage = () => {
   const [zonecode, setZonecode] = useState("우편번호");
   const [detailAddress, setDetailAddress] = useState("");
 
-  // #endregion
+  //#endregion
 
   const handleFullAdress = (fullAddress: string) => {
     setFullAdress(fullAddress);
