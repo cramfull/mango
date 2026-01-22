@@ -1,11 +1,14 @@
 package com.mango.core.board.service;
 
+import com.mango.core.board.dto.request.BoardListRequestDto;
 import com.mango.core.board.dto.request.CreateBoardRequestDto;
 import com.mango.core.board.dto.request.UpdateBoardRequestDto;
+import com.mango.core.board.dto.response.BoardListResponseDto;
 import com.mango.core.board.dto.response.CreateBoardResponseDto;
 import com.mango.core.board.dto.response.BoardDetailResponseDto;
 import com.mango.core.board.dto.response.RecentBoardResponseDto;
 import com.mango.core.board.dto.response.UpdateBoardResponseDto;
+import com.mango.core.common.dto.CursorPageResponseDto;
 import com.mango.core.common.dto.ListResponseDto;
 import java.util.List;
 
@@ -21,4 +24,7 @@ public interface BoardService {
     BoardDetailResponseDto getBoardDetail(Long boardId, Long userId);
 
     ListResponseDto<RecentBoardResponseDto> getRecentBoards(Long userId);
+
+    CursorPageResponseDto<BoardListResponseDto> getBoardList(
+        BoardListRequestDto boardListRequestDto);
 }

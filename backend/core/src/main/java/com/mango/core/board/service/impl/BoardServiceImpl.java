@@ -1,7 +1,10 @@
 package com.mango.core.board.service.impl;
 
+import com.mango.core.board.constant.BoardSortType;
+import com.mango.core.board.dto.request.BoardListRequestDto;
 import com.mango.core.board.dto.request.CreateBoardRequestDto;
 import com.mango.core.board.dto.request.UpdateBoardRequestDto;
+import com.mango.core.board.dto.response.BoardListResponseDto;
 import com.mango.core.board.dto.response.CreateBoardResponseDto;
 import com.mango.core.board.dto.response.BoardDetailResponseDto;
 import com.mango.core.board.dto.response.RecentBoardResponseDto;
@@ -20,7 +23,10 @@ import com.mango.core.board.service.RedisViewCountService;
 import com.mango.core.category.dto.response.CategoryResponseDto;
 import com.mango.core.category.entity.Category;
 import com.mango.core.category.repository.CategoryRepository;
+import com.mango.core.common.dto.CursorInfo;
+import com.mango.core.common.dto.CursorPageResponseDto;
 import com.mango.core.common.dto.ListResponseDto;
+import com.mango.core.common.dto.SortInfo;
 import com.mango.core.common.exception.CustomException;
 import com.mango.core.common.exception.ErrorCode;
 import com.mango.core.image.dto.response.BoardItemImageResponseDto;
@@ -180,7 +186,8 @@ public class BoardServiceImpl implements BoardService {
 
     @Override
     public ListResponseDto<RecentBoardResponseDto> getRecentBoards(Long userId) {
-        List<Long> recentBoardIdList = new ArrayList<>(redisRecentBoardService.getRecentBoardIds(userId));
+        List<Long> recentBoardIdList = new ArrayList<>(
+            redisRecentBoardService.getRecentBoardIds(userId));
 
         if (recentBoardIdList.size() < 20) {
             int limit = 20 - recentBoardIdList.size();
@@ -206,6 +213,39 @@ public class BoardServiceImpl implements BoardService {
             .toList();
 
         return new ListResponseDto<>(recentBoardResponseDtoList.size(), recentBoardResponseDtoList);
+    }
+
+    @Override
+    public CursorPageResponseDto<BoardListResponseDto> getBoardList(
+        BoardListRequestDto boardListRequestDto) {
+
+        List<BoardListResponseDto> boards = boardRepository.findAllByCursor(boardListRequestDto);
+
+        boolean hasNext = boards.size() > boardListRequestDto.size();
+        List<BoardListResponseDto> contents =
+            hasNext ? boards.subList(0, boardListRequestDto.size()) : boards;
+
+        if (contents.isEmpty()) {
+            return new CursorPageResponseDto<>(
+                new CursorInfo(false, null, null),
+                new SortInfo(boardListRequestDto.by().name(), "SERVER_DEFAULT"),
+                List.of()
+            );
+        }
+
+        BoardListResponseDto lastItem = contents.get(contents.size() - 1);
+
+        BoardSortType sortType = boardListRequestDto.by();
+
+        return new CursorPageResponseDto<>(
+            new CursorInfo(
+                hasNext,
+                lastItem.boardId(),
+                sortType.getValueExtractor().apply(lastItem)
+            ),
+            new SortInfo(sortType.name(), "SERVER_DEFAULT"),
+            contents
+        );
     }
 
     private void validateWriter(Board board, Long userId) {
