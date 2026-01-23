@@ -13,6 +13,7 @@ import com.mango.auction.auction.dto.response.AuctionReminderResponseDto;
 import com.mango.auction.auction.dto.response.AuctionSimpleResponseDto;
 import com.mango.auction.auction.dto.response.RecentAuctionResponseDto;
 import com.mango.auction.auction.entity.AuctionStatus;
+import com.mango.auction.auction.entity.ReminderStatus;
 import com.mango.auction.auction.repository.query.AuctionQueryRepository;
 import com.mango.auction.category.dto.response.CategoryResponseDto;
 import com.mango.auction.common.dto.CursorRequestDto;
@@ -133,12 +134,12 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
                                 category.name
                             ),
                             auction.user.id.eq(userId),
-                            auctionLike.id.isNotNull()
+                            recentAuction.id.isNotNull()
                         ))
                 )
                 .from(recentAuction)
                 .join(recentAuction.auction, auction)
-                .orderBy(auctionLike.id.desc())
+                .orderBy(recentAuction.id.desc())
                 .limit(cursorRequestDto.size() + 1)
                 .fetch();
     }
@@ -176,11 +177,12 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
                             category.name
                         ),
                         auction.user.id.eq(userId),
-                        auctionLike.id.isNotNull()
+                        auctionReminder.id.isNotNull()
                     ))
             )
             .from(auctionReminder)
             .join(auctionReminder.auction, auction)
+            .where(auctionReminder.reminderStatus.eq(ReminderStatus.PENDING))
             .orderBy(auctionReminder.id.desc())
             .limit(cursorRequestDto.size() + 1)
             .fetch();    }
