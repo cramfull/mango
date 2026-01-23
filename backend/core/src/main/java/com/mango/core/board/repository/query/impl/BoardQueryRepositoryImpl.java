@@ -52,6 +52,47 @@ public class BoardQueryRepositoryImpl implements BoardQueryRepository {
     }
 
     @Override
+    public List<BoardListResponseDto> findAllByCursorAndUserId(
+        BoardListRequestDto boardListRequestDto, Long userId) {
+        BoardSortType sortType = boardListRequestDto.by();
+
+        return queryFactory
+            .select(Projections.constructor(BoardListResponseDto.class,
+                board.id,
+                board.title,
+                ExpressionUtils.as(
+                    JPAExpressions.select(itemImage.path)
+                        .from(itemImage)
+                        .where(itemImage.board.eq(board))
+                        .limit(1), "thumbnailUrl"),
+                board.viewCount,
+                ExpressionUtils.as(
+                    JPAExpressions.select(comment.count())
+                        .from(comment)
+                        .where(comment.board.eq(board)), "commentCount"),
+                Projections.constructor(CategoryResponseDto.class,
+                    category.id,
+                    category.name),
+                Projections.constructor(BoardWriterResponseDto.class,
+                    user.id,
+                    user.nickname,
+                    user.profileImage),
+                board.createdAt
+            ))
+            .from(board)
+            .join(board.category, category)
+            .join(board.user, user)
+            .where(
+                board.user.id.eq(userId),
+                board.type.eq(boardListRequestDto.type()),
+                sortType.getCursorFilter().apply(boardListRequestDto)
+            )
+            .orderBy(sortType.getOrderSpecifier().get())
+            .limit(boardListRequestDto.size() + 1)
+            .fetch();
+    }
+
+    @Override
     public List<BoardListResponseDto> findAllByCursor(BoardListRequestDto boardListRequestDto) {
         BoardSortType sortType = boardListRequestDto.by();
 

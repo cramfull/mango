@@ -27,4 +27,7 @@ public interface BoardService {
 
     CursorPageResponseDto<BoardListResponseDto> getBoardList(
         BoardListRequestDto boardListRequestDto);
+
+    CursorPageResponseDto<BoardListResponseDto> getBoardListByUserId(
+        BoardListRequestDto boardListRequestDto, Long userId);
 }

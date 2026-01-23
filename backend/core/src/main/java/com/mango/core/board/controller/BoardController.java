@@ -97,4 +97,15 @@ public class BoardController {
 
         return ResponseEntity.ok(BaseResponse.success("게시글 목록 조회에 성공했습니다.", cursorPageResponseDto));
     }
+
+    @GetMapping("/users")
+    public ResponseEntity<BaseResponse<CursorPageResponseDto<BoardListResponseDto>>> getBoardListByUser(
+        BoardListRequestDto boardListRequestDto) {
+
+        CursorPageResponseDto<BoardListResponseDto> cursorPageResponseDto = boardService.getBoardListByUserId(
+            boardListRequestDto, 1L);
+
+        return ResponseEntity.ok(
+            BaseResponse.success("유저가 작성한 게시글 목록 조회에 성공했습니다.", cursorPageResponseDto));
+    }
 }

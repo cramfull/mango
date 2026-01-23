@@ -13,4 +13,8 @@ public interface BoardQueryRepository {
     List<Board> findBoardByBoardIdList(List<Long> boardIdList);
 
     List<BoardListResponseDto> findAllByCursor(BoardListRequestDto boardListRequestDto);
+
+    List<BoardListResponseDto> findAllByCursorAndUserId(BoardListRequestDto boardListRequestDto,
+        Long userId);
+
 }

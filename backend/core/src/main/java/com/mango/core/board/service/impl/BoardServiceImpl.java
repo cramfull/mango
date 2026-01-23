@@ -221,6 +221,21 @@ public class BoardServiceImpl implements BoardService {
 
         List<BoardListResponseDto> boards = boardRepository.findAllByCursor(boardListRequestDto);
 
+        return getBoardListResponseDtoCursorPageResponseDto(boardListRequestDto, boards);
+    }
+
+    @Override
+    public CursorPageResponseDto<BoardListResponseDto> getBoardListByUserId(
+        BoardListRequestDto boardListRequestDto, Long userId) {
+
+        List<BoardListResponseDto> boards = boardRepository.findAllByCursorAndUserId(
+            boardListRequestDto, userId);
+
+        return getBoardListResponseDtoCursorPageResponseDto(boardListRequestDto, boards);
+    }
+
+    private CursorPageResponseDto<BoardListResponseDto> getBoardListResponseDtoCursorPageResponseDto(
+        BoardListRequestDto boardListRequestDto, List<BoardListResponseDto> boards) {
         boolean hasNext = boards.size() > boardListRequestDto.size();
         List<BoardListResponseDto> contents =
             hasNext ? boards.subList(0, boardListRequestDto.size()) : boards;
