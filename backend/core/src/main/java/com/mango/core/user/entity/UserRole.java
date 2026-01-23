@@ -1,5 +1,9 @@
 package com.mango.core.user.entity;
 
 public enum UserRole {
-    ADMIN, USER
+    ADMIN, GUEST, USER;
+
+    public String getAuthority() {
+        return "ROLE_" + this.name();
+    }
 }

@@ -1,0 +1,46 @@
+package com.mango.core.user.controller;
+
+import com.mango.core.common.dto.BaseResponse;
+import com.mango.core.common.exception.CustomException;
+import com.mango.core.common.exception.ErrorCode;
+import com.mango.core.user.dto.response.CheckNicknameResponseDto;
+import com.mango.core.user.service.UserService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/v1/users")
+@RequiredArgsConstructor
+public class UserController {
+
+    private final UserService userService;
+
+    @GetMapping("/check-nickname")
+    public ResponseEntity<BaseResponse<CheckNicknameResponseDto>> checkNicknameDuplication(
+        @RequestParam String nickname) {
+
+        boolean available = userService.isNicknameAvailable(nickname);
+
+        if (!available) {
+            throw new CustomException(ErrorCode.NICKNAME_ALREADY_EXISTS);
+        }
+
+        return ResponseEntity.ok(
+            BaseResponse.success("사용 가능한 닉네임입니다.", new CheckNicknameResponseDto(true)));
+
+    }
+
+    @DeleteMapping
+    public ResponseEntity<BaseResponse<Object>> deleteUser(@AuthenticationPrincipal Long userId) {
+        userService.deleteUser(userId);
+        return ResponseEntity.ok(
+            BaseResponse.success("회원 탈퇴가 완료되었습니다.", java.util.Map.of()));
+    }
+
+}

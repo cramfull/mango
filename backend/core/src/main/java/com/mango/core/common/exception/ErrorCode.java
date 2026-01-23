@@ -45,6 +45,8 @@ public enum ErrorCode {
     WRONG_TYPE_TOKEN(HttpStatus.UNAUTHORIZED, "잘못된 서명 또는 형식의 토큰입니다."),
     UNSUPPORTED_TOKEN(HttpStatus.UNAUTHORIZED, "지원하지 않는 토큰입니다."),
 
+    INVALID_SESSION(HttpStatus.UNAUTHORIZED, "유효하지 않거나 만료된 세션입니다."),
+
     FORBIDDEN(HttpStatus.FORBIDDEN, "접근 권한이 없습니다."),
 
     // Social 관련
@@ -57,11 +59,18 @@ public enum ErrorCode {
     USER_NOT_FOUND(HttpStatus.NOT_FOUND, "사용자를 찾을 수 없습니다."),
     NICKNAME_ALREADY_EXISTS(HttpStatus.CONFLICT, "이미 사용 중인 닉네임입니다."),
     PHONE_ALREADY_EXISTS(HttpStatus.CONFLICT, "이미 등록된 휴대폰 번호입니다."),
+    NICKNAME_REQUIRED(HttpStatus.BAD_REQUEST, "닉네임은 필수입니다."),
+    NAME_REQUIRED(HttpStatus.BAD_REQUEST, "실명은 필수입니다."),
+    ZIPCODE_REQUIRED(HttpStatus.BAD_REQUEST, "우편번호는 필수입니다."),
+    ADDRESS_REQUIRED(HttpStatus.BAD_REQUEST, "주소는 필수입니다."),
+    USER_ALREADY_DELETED(HttpStatus.GONE, "이미 삭제된 회원입니다."),
 
     // 휴대폰 인증
     AUTH_CODE_SEND_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "인증번호 발송에 실패했습니다."),
-    AUTH_CODE_NOT_FOUND(HttpStatus.NOT_FOUND, "인증번호가 존재하지 않거나 만료되었습니다."),
-    INVALID_AUTH_CODE(HttpStatus.BAD_REQUEST, "인증번호가 일치하지 않습니다."),
+    EXPIRED_CODE(HttpStatus.NOT_FOUND, "인증번호가 존재하지 않거나 만료되었습니다."),
+    INVALID_CODE(HttpStatus.BAD_REQUEST, "인증번호가 일치하지 않습니다."),
+    INVALID_PHONE_FORMAT(HttpStatus.BAD_REQUEST, "휴대폰 번호 형식이 올바르지 않습니다."),
+    PHONE_NOT_VERIFIED(HttpStatus.BAD_REQUEST, "휴대폰 인증이 완료되지 않았습니다."),
 
     // ============================================================
     // 4. ADDRESS (배송지)
@@ -88,6 +97,8 @@ public enum ErrorCode {
     ALREADY_APPLIED_NOTIFICATION(HttpStatus.CONFLICT, "이미 알림 신청이 완료된 경매입니다."),
     ALREADY_AUCTION_LIKED(HttpStatus.CONFLICT, "이미 좋아요한 경매입니다."),
     AUCTION_LIKED_NOT_FOUND(HttpStatus.NOT_FOUND, "존재하지 않는 찜한 경매입니다."),
+    ALREADY_EXPIRED_AUCTION(HttpStatus.BAD_REQUEST, "이미 종료된 경매입니다."),
+    AUCTION_REMINDER_NOT_FOUND(HttpStatus.NOT_FOUND, "존재하지 않는 경매 알림입니다."),
 
     // ============================================================
     // 7. WINNING & DELIVERY (낙찰 및 배송)
