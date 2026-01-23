@@ -1,8 +1,20 @@
 package com.mango.core.user.entity;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
-import lombok.*;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 @Getter
 @Builder
@@ -26,7 +38,7 @@ public class Address {
     private String name;
 
     @NotNull
-    @Column(name = "phone_number", length = 15)
+    @Column(name = "phone_number", length = 11)
     private String phoneNumber;
 
     @NotNull
@@ -44,6 +56,20 @@ public class Address {
     private String alias;
 
     @NotNull
-    @Column(name = "is_default")
     private Boolean isDefault;
+
+    public static Address create(User user, String name, String phoneNumber, String zipcode,
+        String address,
+        String addressDetail) {
+        return Address.builder()
+            .user(user)
+            .name(name)
+            .phoneNumber(phoneNumber)
+            .zipcode(zipcode)
+            .address(address)
+            .addressDetail(addressDetail)
+            .alias("기본 배송지")
+            .isDefault(true)
+            .build();
+    }
 }
