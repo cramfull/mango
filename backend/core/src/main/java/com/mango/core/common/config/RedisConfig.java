@@ -1,6 +1,5 @@
 package com.mango.core.common.config;
 
-
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -37,10 +36,14 @@ public class RedisConfig {
 
         return redisTemplate;
     }
+
     @Bean
     public StringRedisTemplate stringRedisTemplate() {
         StringRedisTemplate stringRedisTemplate = new StringRedisTemplate();
         stringRedisTemplate.setConnectionFactory(redisConnectionFactory());
+
         return stringRedisTemplate;
+
     }
+
 }

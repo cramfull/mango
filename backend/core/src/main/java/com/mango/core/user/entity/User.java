@@ -1,24 +1,34 @@
 package com.mango.core.user.entity;
 
+import com.mango.core.auth.dto.response.OAuth2ResponseDto;
 import com.mango.core.common.entity.BaseTime;
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import jakarta.validation.constraints.NotNull;
-import lombok.*;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 @Getter
 @Builder
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 @Entity
-@Table(
-        name = "users",
-        uniqueConstraints = {
-                @UniqueConstraint(name = "uk_user_email", columnNames = {"email"}),
-                @UniqueConstraint(name = "uk_user_nickname", columnNames = {"nickname"}),
-                @UniqueConstraint(name = "uk_user_phone_number", columnNames = {"phone_number"})
-        }
-)
+@Table(name = "users", uniqueConstraints = {
+    @UniqueConstraint(name = "uk_user_email", columnNames = {"email"}),
+    @UniqueConstraint(name = "uk_user_nickname", columnNames = {"nickname"})
+})
 public class User extends BaseTime {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -34,7 +44,7 @@ public class User extends BaseTime {
     private String profileImage;
 
     @NotNull
-    @Column(name = "phone_number", length = 13)
+    @Column(name = "phone_number", length = 11)
     private String phoneNumber;
 
     @NotNull
@@ -48,4 +58,36 @@ public class User extends BaseTime {
     @NotNull
     @Builder.Default
     private Long balance = 0L;
+
+    @NotNull
+    @Builder.Default
+    @Column(name = "is_deleted")
+    private Boolean isDeleted = false;
+
+    public static User create(OAuth2ResponseDto oAuth2ResponseDto) {
+        return User.builder()
+            .email(oAuth2ResponseDto.email())
+            .nickname(oAuth2ResponseDto.name())
+            .role(UserRole.GUEST)
+            .build();
+    }
+
+    public static User create(String email, String nickname, String phoneNumber) {
+        return User.builder()
+            .email(email)
+            .nickname(nickname)
+            .phoneNumber(phoneNumber)
+            .role(UserRole.USER)
+            .build();
+    }
+
+    public void delete() {
+        this.isDeleted = true;
+    }
+
+    public void restore(String email, String nickname) {
+        this.email = email;
+        this.nickname = nickname;
+        this.isDeleted = false;
+    }
 }
