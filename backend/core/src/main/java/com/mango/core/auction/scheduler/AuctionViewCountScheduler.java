@@ -23,9 +23,9 @@ public class AuctionViewCountScheduler {
     private final String AUCTION_VIEW_COUNT_PREFIX = "auction:view_count:";
 
     // 주기 = 10분
-    @Scheduled(fixedDelay = 6000)
+    @Scheduled(fixedDelay = 600000)
     public void syncViewCount() {
-        log.info("view_count sync start");
+        log.info("auction_view_count sync start");
 
         doSync("auctions", AUCTION_VIEW_COUNT_PREFIX);
     }

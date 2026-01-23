@@ -1,10 +1,17 @@
 package com.mango.core.auction.controller;
 
 import com.mango.core.auction.dto.request.AuctionCreateRequestDto;
+import com.mango.core.auction.dto.request.AuctionRequestDto;
 import com.mango.core.auction.dto.request.AuctionUpdateRequestDto;
-import com.mango.core.auction.dto.response.AuctionResponseDto;
+import com.mango.core.auction.dto.response.AuctionDetailResponseDto;
+import com.mango.core.auction.dto.response.AuctionReminderResponseDto;
+import com.mango.core.auction.dto.response.RecentAuctionResponseDto;
+import com.mango.core.auction.dto.response.AuctionLikeResponseDto;
+import com.mango.core.auction.dto.response.AuctionSimpleResponseDto;
 import com.mango.core.auction.service.AuctionService;
 import com.mango.core.common.dto.BaseResponse;
+import com.mango.core.common.dto.CursorPageResponseDto;
+import com.mango.core.common.dto.CursorRequestDto;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.net.URI;
@@ -13,6 +20,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -30,58 +38,61 @@ public class AuctionController {
     private final AuctionService auctionService;
 
     @PostMapping
-    public ResponseEntity<BaseResponse<AuctionResponseDto>> createAuction(
+    public ResponseEntity<BaseResponse<AuctionDetailResponseDto>> createAuction(
 //        @AuthenticationPrincipal CustomUserDetails customUserDetails,
         @RequestBody @Valid AuctionCreateRequestDto auctionCreateRequestDto
-    ){
-        AuctionResponseDto auctionResponseDto = auctionService.createAuction(1L, auctionCreateRequestDto);
+    ) {
+        AuctionDetailResponseDto auctionDetailResponseDto = auctionService.createAuction(1L,
+            auctionCreateRequestDto);
 
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
             .path("/{id}")
-            .buildAndExpand(auctionResponseDto.id())
+            .buildAndExpand(auctionDetailResponseDto.id())
             .toUri();
 
         return ResponseEntity.created(location)
-            .body(BaseResponse.success("경매 생성 성공", auctionResponseDto));
+            .body(BaseResponse.success("경매 생성 성공", auctionDetailResponseDto));
     }
 
     @GetMapping("/{auctionId}")
-    public ResponseEntity<BaseResponse<AuctionResponseDto>> getAuctionDetail(
+    public ResponseEntity<BaseResponse<AuctionDetailResponseDto>> getAuctionDetail(
 //        @AuthenticationPrincipal CustomUserDetails customUserDetails,
-        @NotNull @PathVariable Long auctionId
+        @PathVariable Long auctionId
     ) {
-        AuctionResponseDto auctionResponseDto = auctionService.getAuction(1L, auctionId);
+        AuctionDetailResponseDto auctionDetailResponseDto = auctionService.getAuction(1L,
+            auctionId);
 
-        return ResponseEntity.ok(BaseResponse.success("경매 조회 성공", auctionResponseDto));
+        return ResponseEntity.ok(BaseResponse.success("경매 조회 성공", auctionDetailResponseDto));
     }
 
     @PatchMapping("/{auctionId}")
-    public ResponseEntity<BaseResponse<AuctionResponseDto>> updateAuction(
+    public ResponseEntity<BaseResponse<AuctionDetailResponseDto>> updateAuction(
         //        @AuthenticationPrincipal CustomUserDetails customUserDetails,
-        @NotNull @PathVariable Long auctionId,
+        @PathVariable Long auctionId,
         @RequestBody @Valid AuctionUpdateRequestDto auctionUpdateRequestDto
-    ){
-        AuctionResponseDto auctionResponseDto = auctionService.updateAuction(1L, auctionId,
+    ) {
+        AuctionDetailResponseDto auctionDetailResponseDto = auctionService.updateAuction(1L,
+            auctionId,
             auctionUpdateRequestDto);
 
-        return ResponseEntity.ok(BaseResponse.success("경매 수정 성공", auctionResponseDto));
+        return ResponseEntity.ok(BaseResponse.success("경매 수정 성공", auctionDetailResponseDto));
     }
 
 
     @DeleteMapping("/{auctionId}")
     public ResponseEntity<BaseResponse<Void>> deleteAuction(
 //        @AuthenticationPrincipal CustomUserDetails customUserDetails,
-        @NotNull @PathVariable Long auctionId
-    ){
+        @PathVariable Long auctionId
+    ) {
         auctionService.deleteAuction(1L, auctionId);
-        
+
         return ResponseEntity.ok(BaseResponse.success("경매 삭제 성공"));
     }
 
     @PostMapping("/{auctionId}/likes")
     public ResponseEntity<BaseResponse<Void>> addAuctionLikes(
 //        @AuthenticationPrincipal CustomUserDetails customUserDetails,
-        @NotNull @PathVariable Long auctionId
+        @PathVariable Long auctionId
     ) {
         auctionService.addAuctionLikes(1L, auctionId);
 
@@ -89,12 +100,75 @@ public class AuctionController {
     }
 
     @DeleteMapping("/{auctionId}/likes")
-    public ResponseEntity<BaseResponse<Void>> deleteAuctionLikes(
+    public ResponseEntity<BaseResponse<Void>> cancelAuctionLikes(
 //        @AuthenticationPrincipal CustomUserDetails customUserDetails,
-        @NotNull @PathVariable Long auctionId
+        @PathVariable Long auctionId
     ) {
         auctionService.deleteAuctionLikes(1L, auctionId);
 
         return ResponseEntity.ok(BaseResponse.success("경매 찜 해제 성공"));
+    }
+
+    @GetMapping
+    public ResponseEntity<BaseResponse<CursorPageResponseDto<AuctionSimpleResponseDto>>> getAuctions(
+//        @AuthenticationPrincipal CustomUserDetails customUserDetails,
+        @ModelAttribute @Valid AuctionRequestDto auctionRequestDto
+    ) {
+        CursorPageResponseDto<AuctionSimpleResponseDto> auctionsWithCursor = auctionService.getAuctionsWithCursor(
+            1L,
+            auctionRequestDto);
+        return ResponseEntity.ok(BaseResponse.success("경매 리스트 조회 성공", auctionsWithCursor));
+    }
+
+    @GetMapping("/likes")
+    public ResponseEntity<BaseResponse<CursorPageResponseDto<AuctionLikeResponseDto>>> getAuctionLikes(
+        //        @AuthenticationPrincipal CustomUserDetails customUserDetails,
+        @ModelAttribute CursorRequestDto cursorRequestDto
+    ) {
+        CursorPageResponseDto<AuctionLikeResponseDto> auctionsWithCursor = auctionService.getAuctionLikesWithCursor(
+            1L,
+            cursorRequestDto);
+        return ResponseEntity.ok(BaseResponse.success("찜한 경매 리스트 조회 성공", auctionsWithCursor));
+    }
+
+    @GetMapping("/history")
+    public ResponseEntity<BaseResponse<CursorPageResponseDto<RecentAuctionResponseDto>>> getAuctionRecent(
+        //        @AuthenticationPrincipal CustomUserDetails customUserDetails,
+        @ModelAttribute CursorRequestDto cursorRequestDto
+    ) {
+        CursorPageResponseDto<RecentAuctionResponseDto> auctionsWithCursor = auctionService.getAuctionRecentWithCursor(
+            1L,
+            cursorRequestDto);
+        return ResponseEntity.ok(BaseResponse.success("최근 본 경매 리스트 조회 성공", auctionsWithCursor));
+    }
+
+    @GetMapping("/reminders")
+    public ResponseEntity<BaseResponse<CursorPageResponseDto<AuctionReminderResponseDto>>> getAuctionReminders(
+        //        @AuthenticationPrincipal CustomUserDetails customUserDetails,
+        @ModelAttribute CursorRequestDto cursorRequestDto
+    ) {
+        CursorPageResponseDto<AuctionReminderResponseDto> auctionReminderWithCursor = auctionService.getAuctionReminderWithCursor(
+            1L, cursorRequestDto);
+
+        return ResponseEntity.ok(
+            BaseResponse.success("예약 알림 경매 리스트 조회 성공", auctionReminderWithCursor));
+    }
+
+    @PostMapping("/{auctionId}/reminders")
+    public ResponseEntity<BaseResponse<?>> addAuctionReminder(
+        //        @AuthenticationPrincipal CustomUserDetails customUserDetails,
+        @PathVariable Long auctionId
+    ) {
+        auctionService.addAuctionReminder(1L, auctionId);
+        return ResponseEntity.ok(BaseResponse.success("경매 예약 알림 신청 성공"));
+    }
+
+    @DeleteMapping("/{auctionId}/reminders")
+    public ResponseEntity<BaseResponse<?>> cancelAuctionReminder(
+        //        @AuthenticationPrincipal CustomUserDetails customUserDetails,
+        @PathVariable @NotNull Long auctionId
+    ) {
+        auctionService.cancelAuctionReminder(1L, auctionId);
+        return ResponseEntity.ok(BaseResponse.success("경매 예약 알림 취소 성공"));
     }
 }

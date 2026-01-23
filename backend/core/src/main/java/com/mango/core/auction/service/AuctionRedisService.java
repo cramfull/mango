@@ -20,6 +20,6 @@ public class AuctionRedisService {
     public Long getViewCountIncrement(Long auctionId) {
         String key = AUCTION_VIEW_COUNT_PREFIX + auctionId;
         String value = redisTemplate.opsForValue().get(key);
-        return (value.isBlank()) ? 0L : Long.parseLong(value);
+        return (value == null || value.isBlank()) ? 0L : Long.parseLong(value);
     }
 }

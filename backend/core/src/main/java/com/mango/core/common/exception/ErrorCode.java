@@ -88,6 +88,8 @@ public enum ErrorCode {
     ALREADY_APPLIED_NOTIFICATION(HttpStatus.CONFLICT, "이미 알림 신청이 완료된 경매입니다."),
     ALREADY_AUCTION_LIKED(HttpStatus.CONFLICT, "이미 좋아요한 경매입니다."),
     AUCTION_LIKED_NOT_FOUND(HttpStatus.NOT_FOUND, "존재하지 않는 찜한 경매입니다."),
+    ALREADY_EXPIRED_AUCTION(HttpStatus.BAD_REQUEST, "이미 종료된 경매입니다."),
+    AUCTION_REMINDER_NOT_FOUND(HttpStatus.NOT_FOUND, "존재하지 않는 경매 알림입니다."),
 
     // ============================================================
     // 7. WINNING & DELIVERY (낙찰 및 배송)

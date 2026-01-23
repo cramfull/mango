@@ -13,6 +13,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
+import java.time.LocalDateTime;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -46,6 +47,15 @@ public class AuctionReminder {
 
     @NotNull
     @Enumerated(value = EnumType.STRING)
+    private ReminderType reminderType;
+
+    @NotNull
+    @Column(name = "notify_at")
+    private LocalDateTime notifyAt;
+
+    @NotNull
+    @Builder.Default
+    @Enumerated(value = EnumType.STRING)
     @Column(name = "reminder_status")
-    private ReminderStatus reminderStatus;
+    private ReminderStatus reminderStatus = ReminderStatus.PENDING;
 }

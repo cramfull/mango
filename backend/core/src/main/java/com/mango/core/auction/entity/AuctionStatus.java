@@ -5,6 +5,5 @@ public enum AuctionStatus {
     OPENED,
     PROGRESS,
     SOLD,
-    EXPIRED,
-    CANCELED
+    EXPIRED
 }

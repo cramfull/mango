@@ -1,12 +1,10 @@
 package com.mango.core.auction.dto.response;
 
-import com.fasterxml.jackson.annotation.JsonInclude;
-import com.fasterxml.jackson.annotation.JsonInclude.Include;
 import com.mango.core.auction.entity.Auction;
 import com.mango.core.auction.entity.AuctionStatus;
 import java.time.LocalDateTime;
 
-public record AuctionResponseDto (
+public record AuctionDetailResponseDto(
     Long id,
     Long userId,
     Long categoryId,
@@ -25,8 +23,8 @@ public record AuctionResponseDto (
     Boolean isLiked
 ){
     // 조회 시
-    public static AuctionResponseDto from(Auction auction, Long displayViewCount, Boolean isOwner, Boolean isLiked) {
-        return new AuctionResponseDto(
+    public static AuctionDetailResponseDto from(Auction auction, Long displayViewCount, Boolean isOwner, Boolean isLiked) {
+        return new AuctionDetailResponseDto(
             auction.getId(),
             auction.getUser().getId(),
             auction.getCategory().getId(),
