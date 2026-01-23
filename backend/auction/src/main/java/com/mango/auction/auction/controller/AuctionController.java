@@ -166,7 +166,7 @@ public class AuctionController {
     @DeleteMapping("/{auctionId}/reminders")
     public ResponseEntity<BaseResponse<?>> cancelAuctionReminder(
         //        @AuthenticationPrincipal CustomUserDetails customUserDetails,
-        @PathVariable @NotNull Long auctionId
+        @PathVariable Long auctionId
     ) {
         auctionService.cancelAuctionReminder(1L, auctionId);
         return ResponseEntity.ok(BaseResponse.success("경매 예약 알림 취소 성공"));

@@ -276,7 +276,7 @@ public class AuctionServiceImpl implements AuctionService {
             .orElseThrow(() -> new CustomException(ErrorCode.AUCTION_NOT_FOUND));
 
         LocalDateTime now = LocalDateTime.now();
-        if (auction.getStartAt().isAfter(now)) {
+        if (auction.getStartAt().isBefore(now)) {
             throw new CustomException(ErrorCode.ALREADY_EXPIRED_AUCTION);
         }
 
