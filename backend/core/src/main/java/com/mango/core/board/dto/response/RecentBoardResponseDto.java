@@ -1,5 +1,6 @@
 package com.mango.core.board.dto.response;
 
+import com.mango.core.board.entity.Board;
 import com.mango.core.category.dto.response.CategoryResponseDto;
 import com.mango.core.user.dto.response.BoardWriterResponseDto;
 import java.time.LocalDateTime;
@@ -11,11 +12,24 @@ public record RecentBoardResponseDto(
     String title,
     String thumbnailUrl,
     Long viewCount,
-
-    Long agreeCount,
-    Long disagreeCount,
-    LocalDateTime viewedAt
+    LocalDateTime createdAt // Board 생성 시간
 
 ) {
 
+    public static RecentBoardResponseDto from(Board board) {
+        String thumbnail = (board.getItemImages() != null && !board.getItemImages().isEmpty())
+            ? board.getItemImages().get(0).getPath()
+            : null;
+
+        return new RecentBoardResponseDto(
+            board.getId(),
+            CategoryResponseDto.from(board.getCategory()),
+            new BoardWriterResponseDto(board.getUser().getId(), board.getUser().getNickname(),
+                board.getUser().getProfileImage()),
+            board.getTitle(),
+            thumbnail,
+            board.getViewCount(),
+            board.getCreatedAt()
+        );
+    }
 }

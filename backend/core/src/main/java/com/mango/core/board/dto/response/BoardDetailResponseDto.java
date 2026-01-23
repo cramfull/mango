@@ -18,7 +18,9 @@ public record BoardDetailResponseDto(
     ListResponseDto<BoardItemImageResponseDto> images,
     VoteDetailResponseDto vote,
     LocalDateTime createdAt,
-    LocalDateTime modifiedAt
+    LocalDateTime modifiedAt,
+
+    boolean isOwner
 ) {
 
 }

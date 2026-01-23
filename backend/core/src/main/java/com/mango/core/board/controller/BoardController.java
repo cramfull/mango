@@ -1,18 +1,24 @@
 package com.mango.core.board.controller;
 
+import com.mango.core.board.dto.request.BoardListRequestDto;
 import com.mango.core.board.dto.request.CreateBoardRequestDto;
 import com.mango.core.board.dto.request.UpdateBoardRequestDto;
+import com.mango.core.board.dto.response.BoardListResponseDto;
 import com.mango.core.board.dto.response.CreateBoardResponseDto;
 import com.mango.core.board.dto.response.BoardDetailResponseDto;
+import com.mango.core.board.dto.response.RecentBoardResponseDto;
 import com.mango.core.board.dto.response.UpdateBoardResponseDto;
 import com.mango.core.board.service.BoardService;
 import com.mango.core.common.dto.BaseResponse;
+import com.mango.core.common.dto.CursorPageResponseDto;
+import com.mango.core.common.dto.ListResponseDto;
 import jakarta.validation.Valid;
 import java.net.URI;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -33,7 +39,8 @@ public class BoardController {
     public ResponseEntity<BaseResponse<CreateBoardResponseDto>> saveBoard(
         @RequestBody @Valid CreateBoardRequestDto createBoardRequestDto) {
 
-        CreateBoardResponseDto createBoardResponseDto = boardService.saveBoard(createBoardRequestDto,
+        CreateBoardResponseDto createBoardResponseDto = boardService.saveBoard(
+            createBoardRequestDto,
             1L); // TODO. 이런 거 Auth 개발시 추후 수정해야 함.
 
         URI location = ServletUriComponentsBuilder
@@ -66,10 +73,39 @@ public class BoardController {
     }
 
     @GetMapping("/{boardId}")
-    public ResponseEntity<BaseResponse<BoardDetailResponseDto>> getBoardDetail(@PathVariable Long boardId){
+    public ResponseEntity<BaseResponse<BoardDetailResponseDto>> getBoardDetail(
+        @PathVariable Long boardId) {
         BoardDetailResponseDto boardDetailResponseDto = boardService.getBoardDetail(boardId, 1L);
 
         return ResponseEntity.ok(BaseResponse.success("게시글 조회에 성공했습니다.", boardDetailResponseDto));
     }
 
+    @GetMapping("/history")
+    public ResponseEntity<BaseResponse<ListResponseDto<RecentBoardResponseDto>>> getRecentBoards() {
+        ListResponseDto<RecentBoardResponseDto> listResponseDto = boardService.getRecentBoards(1L);
+
+        return ResponseEntity.ok(BaseResponse.success("최근 본 게시글 목록 조회에 성공했습니다.", listResponseDto));
+    }
+
+    @GetMapping
+    public ResponseEntity<BaseResponse<CursorPageResponseDto<BoardListResponseDto>>> getBoardList(
+        @ModelAttribute @Valid
+        BoardListRequestDto boardListRequestDto) {
+
+        CursorPageResponseDto<BoardListResponseDto> cursorPageResponseDto = boardService.getBoardList(
+            boardListRequestDto);
+
+        return ResponseEntity.ok(BaseResponse.success("게시글 목록 조회에 성공했습니다.", cursorPageResponseDto));
+    }
+
+    @GetMapping("/users")
+    public ResponseEntity<BaseResponse<CursorPageResponseDto<BoardListResponseDto>>> getBoardListByUser(
+        BoardListRequestDto boardListRequestDto) {
+
+        CursorPageResponseDto<BoardListResponseDto> cursorPageResponseDto = boardService.getBoardListByUserId(
+            boardListRequestDto, 1L);
+
+        return ResponseEntity.ok(
+            BaseResponse.success("유저가 작성한 게시글 목록 조회에 성공했습니다.", cursorPageResponseDto));
+    }
 }
