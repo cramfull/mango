@@ -15,6 +15,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
@@ -130,5 +131,17 @@ public class Auction extends BaseTime {
             this.openAt = startAt.minusMinutes(10L);
             this.endAt = startAt.plusMinutes(10L);
         }
+    }
+
+    public long getPriceDropPerSecond(){
+        long durationInSeconds = Duration.between(this.startAt, this.endAt).getSeconds();
+        if (durationInSeconds <= 0) return 0;
+
+        long totalDropAmount = this.startPrice - this.minPrice;
+        return totalDropAmount / durationInSeconds;
+    }
+
+    public void soldAuction() {
+        this.auctionStatus = AuctionStatus.SOLD;
     }
 }

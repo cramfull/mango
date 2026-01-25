@@ -1,8 +1,10 @@
 package com.mango.auction.auction.service;
 
+import com.mango.auction.auction.dto.request.AuctionBidRequestDto;
 import com.mango.auction.auction.dto.request.AuctionCreateRequestDto;
 import com.mango.auction.auction.dto.request.AuctionRequestDto;
 import com.mango.auction.auction.dto.request.AuctionUpdateRequestDto;
+import com.mango.auction.auction.dto.response.AuctionBidResponseDto;
 import com.mango.auction.auction.dto.response.AuctionDetailResponseDto;
 import com.mango.auction.auction.dto.response.AuctionLikeResponseDto;
 import com.mango.auction.auction.dto.response.AuctionReminderResponseDto;
@@ -10,6 +12,7 @@ import com.mango.auction.auction.dto.response.AuctionSimpleResponseDto;
 import com.mango.auction.auction.dto.response.RecentAuctionResponseDto;
 import com.mango.auction.common.dto.CursorPageResponseDto;
 import com.mango.auction.common.dto.CursorRequestDto;
+import java.time.LocalDateTime;
 
 public interface AuctionService {
     AuctionDetailResponseDto createAuction(Long userId, AuctionCreateRequestDto auctionCreateRequestDto);
@@ -39,4 +42,9 @@ public interface AuctionService {
     void addAuctionReminder(Long userId, Long auctionId);
 
     void cancelAuctionReminder(Long userId, Long auctionId);
+
+    CursorPageResponseDto<AuctionSimpleResponseDto> getUsersAuctions(Long userId, CursorRequestDto cursorRequestDto);
+
+    AuctionBidResponseDto bidsOnAuctions(Long userId, Long auctionId,
+        AuctionBidRequestDto auctionBidRequestDto, LocalDateTime arrivalTime);
 }

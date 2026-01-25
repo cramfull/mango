@@ -1,8 +1,10 @@
 package com.mango.auction.auction.controller;
 
+import com.mango.auction.auction.dto.request.AuctionBidRequestDto;
 import com.mango.auction.auction.dto.request.AuctionCreateRequestDto;
 import com.mango.auction.auction.dto.request.AuctionRequestDto;
 import com.mango.auction.auction.dto.request.AuctionUpdateRequestDto;
+import com.mango.auction.auction.dto.response.AuctionBidResponseDto;
 import com.mango.auction.auction.dto.response.AuctionDetailResponseDto;
 import com.mango.auction.auction.dto.response.AuctionLikeResponseDto;
 import com.mango.auction.auction.dto.response.AuctionReminderResponseDto;
@@ -14,7 +16,9 @@ import com.mango.auction.common.dto.CursorPageResponseDto;
 import com.mango.auction.common.dto.CursorRequestDto;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.Path;
 import java.net.URI;
+import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -24,6 +28,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -171,4 +176,28 @@ public class AuctionController {
         auctionService.cancelAuctionReminder(1L, auctionId);
         return ResponseEntity.ok(BaseResponse.success("경매 예약 알림 취소 성공"));
     }
+
+    @GetMapping("users/{userId}")
+    public ResponseEntity<BaseResponse<CursorPageResponseDto<AuctionSimpleResponseDto>>> getUsersAuctions(
+        //        @AuthenticationPrincipal CustomUserDetails customUserDetails,
+        @ModelAttribute CursorRequestDto cursorRequestDto
+    ) {
+        CursorPageResponseDto<AuctionSimpleResponseDto> usersAuctions = auctionService.getUsersAuctions(
+            1L, cursorRequestDto);
+        return ResponseEntity.ok(BaseResponse.success("유저 경매 리스트 조회 성공", usersAuctions));
+    }
+
+    @PostMapping("/{auctionId}/bids")
+    public ResponseEntity<BaseResponse<AuctionBidResponseDto>> bidsOnAuctions(
+        //        @AuthenticationPrincipal CustomUserDetails customUserDetails,
+        @PathVariable Long auctionId,
+        @ModelAttribute AuctionBidRequestDto auctionBidRequestDto,
+        @RequestAttribute LocalDateTime arrivalTime
+    ) {
+        AuctionBidResponseDto auctionBidResponseDto = auctionService.bidsOnAuctions(1L, auctionId,
+            auctionBidRequestDto, arrivalTime);
+
+        return ResponseEntity.ok(BaseResponse.success("경매 낙찰 성공", auctionBidResponseDto));
+    }
+
 }

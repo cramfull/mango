@@ -49,7 +49,12 @@ public class Bid extends BaseTime {
     private Long price;
 
     @NotNull
+    @Builder.Default
     @Enumerated(value = EnumType.STRING)
     @Column(name = "escrow_status")
-    private EscrowStatus escrowStatus;
+    private EscrowStatus escrowStatus = EscrowStatus.HOLD;
+
+    public void updateEscrowStatusSettled() {
+        this.escrowStatus = EscrowStatus.SETTLED;
+    }
 }

@@ -58,6 +58,7 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
                 auctionLike.id.isNotNull()
             ))
             .from(auction)
+            .join(auction.category, category)
             .leftJoin(auctionLike).on(
                 auctionLike.auction.eq(auction)
                 .and(auctionLike.user.id.eq(userId)))
@@ -102,6 +103,7 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
             )
             .from(auctionLike)
             .join(auctionLike.auction, auction)
+            .join(auction.category, category)
             .orderBy(auctionLike.id.desc())
             .limit(cursorRequestDto.size() + 1)
             .fetch();
@@ -139,18 +141,14 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
                 )
                 .from(recentAuction)
                 .join(recentAuction.auction, auction)
+                .join(auction.category, category)
                 .orderBy(recentAuction.id.desc())
                 .limit(cursorRequestDto.size() + 1)
                 .fetch();
     }
 
     @Override
-    public List<AuctionReminderResponseDto>
-
-
-
-
-    findAllReminderWithCursor(Long userId,
+    public List<AuctionReminderResponseDto> findAllReminderWithCursor(Long userId,
         CursorRequestDto cursorRequestDto) {
         return jpaQueryFactory
             .select(
@@ -182,10 +180,12 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
             )
             .from(auctionReminder)
             .join(auctionReminder.auction, auction)
+            .join(auction.category, category)
             .where(auctionReminder.reminderStatus.eq(ReminderStatus.PENDING))
             .orderBy(auctionReminder.id.desc())
             .limit(cursorRequestDto.size() + 1)
-            .fetch();    }
+            .fetch();
+    }
 
     @Override
     public void updateAuctionStatus() {
@@ -205,6 +205,42 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
                     .or(auction.startAt.loe(now))
                     .or(auction.openAt.loe(now))
             ).execute();
+    }
+
+    @Override
+    public List<AuctionSimpleResponseDto> findAllUsersAuctions(Long userId,
+        CursorRequestDto cursorRequestDto) {
+        return jpaQueryFactory
+            .select(Projections.constructor(
+                AuctionSimpleResponseDto.class,
+                auction.id,
+                auction.title,
+                auction.startPrice,
+                auction.minPrice,
+                auction.viewCount,
+                auction.openAt,
+                auction.startAt,
+                auction.endAt,
+                auction.auctionStatus,
+                Projections.constructor(
+                    CategoryResponseDto.class,
+                    category.id,
+                    category.name
+                ),
+                auction.user.id.eq(userId),
+                auctionLike.id.isNotNull()
+            ))
+            .from(auction)
+            .join(auction.category, category)
+            .leftJoin(auctionLike).on(
+                auctionLike.auction.eq(auction)
+                    .and(auctionLike.user.id.eq(userId)))
+            .where(
+                auction.user.id.eq(userId)
+            )
+            .orderBy(auction.id.desc())
+            .limit(cursorRequestDto.size() + 1)
+            .fetch();
     }
 
     private BooleanExpression inCategories(List<Long> categoryIds) {
