@@ -57,6 +57,7 @@ public enum ErrorCode {
     USER_NOT_FOUND(HttpStatus.NOT_FOUND, "사용자를 찾을 수 없습니다."),
     NICKNAME_ALREADY_EXISTS(HttpStatus.CONFLICT, "이미 사용 중인 닉네임입니다."),
     PHONE_ALREADY_EXISTS(HttpStatus.CONFLICT, "이미 등록된 휴대폰 번호입니다."),
+    USER_HAS_NO_MONEY(HttpStatus.BAD_REQUEST, "유저 잔고가 충분하지 않습니다."),
 
     // 휴대폰 인증
     AUTH_CODE_SEND_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "인증번호 발송에 실패했습니다."),
@@ -83,6 +84,7 @@ public enum ErrorCode {
     // ============================================================
     AUCTION_NOT_FOUND(HttpStatus.NOT_FOUND, "경매 정보를 찾을 수 없습니다."),
     AUCTION_IN_PROGRESS(HttpStatus.BAD_REQUEST, "이미 진행된 경매입니다."),
+    AUCTION_NOT_IN_PROGRESS(HttpStatus.BAD_REQUEST, "진행중인 경매가 아닙니다."),
     CANNOT_BID_OWN_AUCTION(HttpStatus.BAD_REQUEST, "본인의 경매물품에는 입찰할 수 없습니다."),
     BID_PRICE_TOO_LOW(HttpStatus.BAD_REQUEST, "현재가보다 높은 금액으로 입찰해야 합니다."),
     ALREADY_APPLIED_NOTIFICATION(HttpStatus.CONFLICT, "이미 알림 신청이 완료된 경매입니다."),
@@ -90,14 +92,16 @@ public enum ErrorCode {
     AUCTION_LIKED_NOT_FOUND(HttpStatus.NOT_FOUND, "존재하지 않는 찜한 경매입니다."),
     ALREADY_EXPIRED_AUCTION(HttpStatus.BAD_REQUEST, "이미 종료된 경매입니다."),
     AUCTION_REMINDER_NOT_FOUND(HttpStatus.NOT_FOUND, "존재하지 않는 경매 알림입니다."),
-
+    BID_PROCESS_BUSY(HttpStatus.TOO_MANY_REQUESTS, "다른 사용자가 입찰 진행중이거나 마감된 경매입니다."),
+    AUCTION_ALREADY_SOLD(HttpStatus.BAD_REQUEST, "이미 낙찰된 경매입니다."),
     // ============================================================
     // 7. WINNING & DELIVERY (낙찰 및 배송)
     // ============================================================
-    WINNING_INFO_NOT_FOUND(HttpStatus.NOT_FOUND, "낙찰 정보를 찾을 수 없습니다."),
+    BID_NOT_FOUND(HttpStatus.NOT_FOUND, "낙찰 정보를 찾을 수 없습니다."),
     DELIVERY_ALREADY_STARTED(HttpStatus.BAD_REQUEST, "이미 배송이 시작되어 정보를 수정할 수 없습니다."),
     ALREADY_CONFIRMED_PURCHASE(HttpStatus.BAD_REQUEST, "이미 구매 확정된 상품입니다."),
-
+    DELIVERY_NOT_FOUND(HttpStatus.NOT_FOUND, "배송 정보를 찾을 수 없습니다."),
+    BID_SELLER_NOT_FOUND(HttpStatus.NOT_FOUND, "경매 판매자를 찾을 수 없습니다."),
     // ============================================================
     // 8. PAYMENT & POINT (결제 및 충전)
     // ============================================================

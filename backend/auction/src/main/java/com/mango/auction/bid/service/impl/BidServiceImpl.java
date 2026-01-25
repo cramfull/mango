@@ -1,0 +1,118 @@
+package com.mango.auction.bid.service.impl;
+
+import com.mango.auction.auction.dto.response.AuctionLikeResponseDto;
+import com.mango.auction.auction.dto.response.AuctionSimpleResponseDto;
+import com.mango.auction.auction.entity.Auction;
+import com.mango.auction.auction.repository.AuctionRepository;
+import com.mango.auction.bid.dto.request.DeliveryUpdateRequestDto;
+import com.mango.auction.bid.dto.response.BidResponseDto;
+import com.mango.auction.bid.entity.Bid;
+import com.mango.auction.bid.entity.Delivery;
+import com.mango.auction.bid.repository.BidRepository;
+import com.mango.auction.bid.repository.DeliveryRepository;
+import com.mango.auction.bid.service.BidService;
+import com.mango.auction.common.dto.CursorInfo;
+import com.mango.auction.common.dto.CursorPageResponseDto;
+import com.mango.auction.common.dto.CursorRequestDto;
+import com.mango.auction.common.dto.SortInfo;
+import com.mango.auction.common.exception.CustomException;
+import com.mango.auction.common.exception.ErrorCode;
+import com.mango.auction.user.entity.Address;
+import com.mango.auction.user.entity.User;
+import com.mango.auction.user.repository.AddressRepository;
+import java.util.List;
+import java.util.Optional;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@Transactional
+@RequiredArgsConstructor
+public class BidServiceImpl implements BidService {
+
+    private final BidRepository bidRepository;
+    private final DeliveryRepository deliveryRepository;
+    private final AddressRepository addressRepository;
+
+    @Override
+    public Bid saveBid(User user, Auction auction, Long price) {
+        Bid bid = Bid.builder()
+            .user(user)
+            .auction(auction)
+            .price(price)
+            .build();
+        bidRepository.save(bid);
+        return bid;
+    }
+
+    @Transactional(readOnly=true)
+    @Override
+    public BidResponseDto getBidDetail(Long userId, Long bidId) {
+        Bid bid = bidRepository.findById(bidId).orElseThrow(
+            () -> new CustomException(ErrorCode.BID_NOT_FOUND));
+
+        if (!bid.getUser().getId().equals(userId)) {
+            throw new CustomException(ErrorCode.FORBIDDEN, "유효하지 않은 접근입니다.");
+        }
+        Delivery delivery = deliveryRepository.findByBidId(bidId)
+            .orElseThrow(()-> new CustomException(ErrorCode.DELIVERY_NOT_FOUND));
+        Address userAddress = addressRepository.findByUserIdAndAddressAndAddressDetail(
+            userId, delivery.getAddress(),
+            delivery.getAddressDetail());
+
+        return BidResponseDto.from(bid, delivery, userAddress);
+    }
+
+    @Override
+    public void updateBidsDelivery(Long userId, Long bidId, DeliveryUpdateRequestDto deliveryUpdateRequestDto) {
+        if (!bidRepository.isSeller(userId, bidId)) {
+            throw new CustomException(ErrorCode.FORBIDDEN, "유효하지 않은 접근입니다.");
+        }
+        Delivery delivery = deliveryRepository.findByBidId(bidId)
+            .orElseThrow(()-> new CustomException(ErrorCode.DELIVERY_NOT_FOUND));
+
+        delivery.updateBySeller(deliveryUpdateRequestDto.courier(),
+            deliveryUpdateRequestDto.trackingNumber());
+    }
+
+    @Override
+    public void buyerConfirmBids(Long userId, Long bidId) {
+        Bid bid = bidRepository.findById(bidId).orElseThrow(
+            () -> new CustomException(ErrorCode.BID_NOT_FOUND));
+
+        if (!bid.getUser().getId().equals(userId)) {
+            throw new CustomException(ErrorCode.FORBIDDEN, "유효하지 않은 접근입니다.");
+        }
+
+        bid.updateEscrowStatusSettled();
+        User seller = bidRepository.findSellerByBidId(bidId)
+            .orElseThrow(() -> new CustomException(ErrorCode.BID_SELLER_NOT_FOUND, "경매 판매자를 찾을 수 없습니다."));
+
+        seller.settleAuctionBids(bid.getPrice());
+    }
+
+    @Override
+    public CursorPageResponseDto<AuctionSimpleResponseDto> getUsersBids(Long userId,
+        CursorRequestDto cursorRequestDto) {
+        List<AuctionSimpleResponseDto> contents = bidRepository.findAllUsersBids(userId);
+
+        // 개발 중
+//        boolean hasNext = contents.size() > cursorRequestDto.size();
+//        if (hasNext) {
+//            contents.remove(cursorRequestDto.size().intValue());
+//        }
+//
+//        Long nextCursorId = null;
+//        if (hasNext && !contents.isEmpty()) {
+//            AuctionSimpleResponseDto lastItem = contents.get(contents.size() - 1);
+//            nextCursorId = lastItem.id();
+//        }
+//        return CursorPageResponseDto.of(
+//            CursorInfo.of(hasNext, nextCursorId, null),
+//            new SortInfo("createdAt", "desc"),
+//            contents
+//        );
+        return null;
+    }
+}

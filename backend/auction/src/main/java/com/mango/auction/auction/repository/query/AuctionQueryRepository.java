@@ -21,4 +21,8 @@ public interface AuctionQueryRepository {
         CursorRequestDto cursorRequestDto);
 
     void updateAuctionStatus();
+
+    List<AuctionSimpleResponseDto> findAllUsersAuctions(Long userId,
+        CursorRequestDto cursorRequestDto
+    );
 }
