@@ -4,8 +4,13 @@ import com.mango.auction.auction.entity.Auction;
 import com.mango.auction.auction.repository.AuctionRepository;
 import com.mango.auction.chat.constant.ChatSortType;
 import com.mango.auction.chat.dto.request.ChatHistoryRequestDto;
+import com.mango.auction.chat.dto.request.ChatRequestDto;
 import com.mango.auction.chat.dto.response.ChatHistoryResponseDto;
+import com.mango.auction.chat.dto.response.ChatResponseDto;
+import com.mango.auction.chat.entity.ChatMessage;
+import com.mango.auction.chat.entity.ChatRoom;
 import com.mango.auction.chat.repository.ChatMessageRepository;
+import com.mango.auction.chat.repository.ChatRoomRepository;
 import com.mango.auction.chat.service.ChatMessageService;
 import com.mango.auction.common.dto.CursorInfo;
 import com.mango.auction.common.dto.CursorPageResponseDto;
@@ -13,6 +18,7 @@ import com.mango.auction.common.dto.SortInfo;
 import com.mango.auction.common.exception.CustomException;
 import com.mango.auction.common.exception.ErrorCode;
 import com.mango.auction.user.entity.User;
+import com.mango.auction.user.repository.UserRepository;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -27,6 +33,40 @@ public class ChatMessageServiceImpl implements ChatMessageService {
 
     private final ChatMessageRepository chatMessageRepository;
     private final AuctionRepository auctionRepository;
+    private final ChatRoomRepository chatRoomRepository;
+    private final UserRepository userRepository;
+
+    //TODO. 일단 userRepoository 쓰려 함.. 나중에 feign으로 고치던가 할 듯
+    @Transactional
+    @Override
+    public ChatResponseDto saveAndConvert(Long auctionId, Long userId, String nickname,
+        ChatRequestDto chatRequestDto) {
+
+        ChatRoom chatRoom = chatRoomRepository.findById(auctionId)
+            .orElseThrow(() -> new CustomException(ErrorCode.CHAT_ROOM_NOT_FOUND));
+
+        if (!chatRoom.isActive()) {
+            throw new CustomException(ErrorCode.BAD_REQUEST, "종료된 경매의 채팅방에는 메시지를 보낼 수 없습니다.");
+        }
+
+        User user = userRepository.getReferenceById(userId);
+
+        ChatMessage chatMessage = ChatMessage.builder()
+            .chatRoom(chatRoom)
+            .user(user)
+            .content(chatRequestDto.content())
+            .build();
+
+        chatMessageRepository.save(chatMessage);
+
+        return new ChatResponseDto(
+            chatMessage.getId(),
+            nickname,
+            chatMessage.getContent(),
+            chatMessage.getCreatedAt(),
+            chatRoom.getAuction().getUser().getId().equals(userId)
+        );
+    }
 
     @Override
     public CursorPageResponseDto<ChatHistoryResponseDto> getChatHistory(Long roomId,
