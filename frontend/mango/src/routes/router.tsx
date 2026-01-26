@@ -12,6 +12,17 @@ import ProfileSetupPage from "../pages/auth/ProfileSetupPage";
 import AuctionListPage from "../pages/auction/AuctionListPage";
 import AuctionUploadPage from "../pages/auction/AuctionUploadPage";
 import AuctionLayout from "../pages/layout/AuctionLayout";
+import UserPage from "../pages/user/UserPage";
+import UserEditPage from "../pages/user/UserEditPage";
+import UserLikedPage from "../pages/user/UserLikedPage";
+import UserSellPage from "../pages/user/UserSellPage";
+import UserBuyPage from "../pages/user/UserBuyPage";
+import UserPostsPage from "../pages/user/UserPostsPage";
+import UserRecentAucPage from "../pages/user/UserRecentAucPage";
+import UserRecentPostsPage from "../pages/user/UserRecentPostsPage";
+import UserNotiAucPage from "../pages/user/UserNotiAucsPage";
+import UserSettingsPage from "../pages/user/UserSettingsPage";
+import UserLayout from "../pages/layout/UserLayout";
 
 const router = createBrowserRouter([
   {
@@ -39,6 +50,27 @@ const router = createBrowserRouter([
     children: [
       { index: true, element: <AuctionListPage /> },
       { path: "upload", element: <AuctionUploadPage /> },
+    ],
+  },
+  {
+    path: "user",
+    element: <UserLayout />,
+    children: [
+      {
+        path: ":userId",
+        children: [
+          { index: true, element: <UserPage /> },
+          { path: "edit", element: <UserEditPage /> },
+          { path: "likes", element: <UserLikedPage /> },
+          { path: "sells", element: <UserSellPage /> },
+          { path: "buys", element: <UserBuyPage /> },
+          { path: "posts", element: <UserPostsPage /> },
+          { path: "recent-auctions", element: <UserRecentAucPage /> },
+          { path: "recent-posts", element: <UserRecentPostsPage /> },
+          { path: "noti-auctions", element: <UserNotiAucPage /> },
+          { path: "settings", element: <UserSettingsPage /> },
+        ],
+      },
     ],
   },
 ]);
