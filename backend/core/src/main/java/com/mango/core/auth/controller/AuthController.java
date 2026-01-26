@@ -71,7 +71,7 @@ public class AuthController {
 
         // RefreshToken만 Cookie로 전달
         CookieUtil.addCookie(httpResponse, "refreshToken", result.refreshToken(), 1209600, true,
-            "/api/v1/auth/refresh"); // 14일
+            "/api/v1/auth"); // 14일
         SocialCompletionResponseDto responseBody = new SocialCompletionResponseDto(
             result.accessToken(),
             result.userId(), result.nickname());
@@ -101,7 +101,7 @@ public class AuthController {
 
         // RTR: 새로운 Refresh Token을 쿠키로 재설정
         CookieUtil.addCookie(httpResponse, "refreshToken", result.refreshToken(), 1209600, true,
-            "/api/v1/auth/refresh");
+            "/api/v1/auth");
 
         return ResponseEntity.ok(
             BaseResponse.success("토큰이 재발급되었습니다.", new TokenResponseDto(result.accessToken())));
