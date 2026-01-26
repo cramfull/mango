@@ -105,6 +105,21 @@ public class AuthServiceImpl implements AuthService {
             .set("PHONE_VERIFIED:" + sessionId + ":" + normalizedPhone, "true",
                 Duration.ofMinutes(10));
 
+        // 소셜 정보에 휴대폰 번호 업데이트
+        String redisKey = "SOCIAL_LOGIN:" + sessionId;
+        String json = redisTemplate.opsForValue().get(redisKey);
+        if (json != null) {
+            try {
+                OAuth2ResponseDto oAuth2Response = objectMapper.readValue(json,
+                    OAuth2ResponseDto.class);
+                OAuth2ResponseDto updatedResponse = oAuth2Response.withPhoneNumber(normalizedPhone);
+                String updatedJson = objectMapper.writeValueAsString(updatedResponse);
+                redisTemplate.opsForValue().set(redisKey, updatedJson, Duration.ofMinutes(30));
+            } catch (JsonProcessingException e) {
+                throw new CustomException(ErrorCode.INTERNAL_SERVER_ERROR);
+            }
+        }
+
         // 가입 여부 확인
         boolean isRegistered = true;
         Optional<User> user = userRepository.findByPhoneNumber(normalizedPhone);

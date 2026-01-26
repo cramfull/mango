@@ -97,4 +97,16 @@ public record OAuth2ResponseDto(
             socialId(),
             refreshToken);
     }
+
+    public OAuth2ResponseDto withPhoneNumber(String phoneNumber) {
+        return new OAuth2ResponseDto(
+            attributes(),
+            nameAttributeKey(),
+            name(),
+//            email(),
+            phoneNumber,
+            socialProvider(),
+            socialId(),
+            refreshToken());
+    }
 }
