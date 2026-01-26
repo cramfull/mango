@@ -12,8 +12,8 @@ const navClass = ({ isActive }: { isActive: boolean }) =>
   ].join(" ");
 
 const Header = ({ title }: { title?: string }) => {
-  const { userType } = useAuthStore();
   const navigate = useNavigate();
+  const { userType, logout } = useAuthStore();
 
   const location = useLocation();
   const isAuthPage = location.pathname.startsWith("/auth");
@@ -73,12 +73,21 @@ const Header = ({ title }: { title?: string }) => {
               경매 물품 등록
             </span>
             <span> | </span>
-            <span
-              className="cursor-pointer hover:text-black"
-              onClick={() => navigate("/auth/signin")}
-            >
-              로그인 / 회원가입
-            </span>
+            {userType === "User" ? (
+              <span
+                className="cursor-pointer hover:text-black"
+                onClick={logout}
+              >
+                로그아웃
+              </span>
+            ) : (
+              <span
+                className="cursor-pointer hover:text-black"
+                onClick={() => navigate("/auth/signin")}
+              >
+                로그인 / 회원가입
+              </span>
+            )}
           </div>
         </div>
 
