@@ -76,7 +76,7 @@ public class CustomOAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHa
             String refreshToken = jwtProvider.createRefreshToken(socialUser.getUser().getId());
 
             // 기존 세션 쿠키 삭제
-            CookieUtil.deleteCookie(request, response, "SOCIAL_SESSION");
+            CookieUtil.deleteCookie(request, response, "temp_social_id");
 
             // Refresh Token Redis 저장
             redisTemplate.opsForValue().set("RT:" + socialUser.getUser().getId(), refreshToken,
@@ -87,8 +87,8 @@ public class CustomOAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHa
 
             response.sendRedirect(clientUrl + loginSuccessRedirectPath);
         } else {
-            String sessionId = UUID.randomUUID().toString();
-            String redisKey = "SOCIAL_LOGIN:" + sessionId;
+            String tempSocialId = UUID.randomUUID().toString();
+            String redisKey = "TEMP_SOCIAL_INFO:" + tempSocialId;
 
             OAuth2ResponseDto responseDtoWithToken = oAuth2Response.withRefreshToken(
                 socialRefreshToken);
@@ -97,7 +97,7 @@ public class CustomOAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHa
                 .set(redisKey, objectMapper.writeValueAsString(responseDtoWithToken),
                     Duration.ofMinutes(30));
 
-            CookieUtil.addCookie(response, "SOCIAL_SESSION", sessionId, 600); // 10분
+            CookieUtil.addCookie(response, "temp_social_id", tempSocialId, 600); // 10분
 
             response.sendRedirect(clientUrl + signupRedirectPath);
         }

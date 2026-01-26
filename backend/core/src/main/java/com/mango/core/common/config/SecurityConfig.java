@@ -33,6 +33,8 @@ public class SecurityConfig {
     private final RedisTemplate<String, String> redisTemplate;
     private final ObjectMapper objectMapper;
 
+    private final com.mango.core.auth.repository.RedisOAuth2AuthorizationRequestRepository redisOAuth2AuthorizationRequestRepository;
+
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
@@ -41,7 +43,7 @@ public class SecurityConfig {
             .formLogin(AbstractHttpConfigurer::disable)
             .httpBasic(AbstractHttpConfigurer::disable)
             .sessionManagement(session -> session
-                .sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
+                .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/", "/error", "/login/**", "/oauth2/**",
                     "/api/v1/auth/**",
@@ -49,6 +51,8 @@ public class SecurityConfig {
                 .permitAll()
                 .anyRequest().authenticated())
             .oauth2Login(oauth2 -> oauth2
+                .authorizationEndpoint(config -> config
+                    .authorizationRequestRepository(redisOAuth2AuthorizationRequestRepository))
                 .userInfoEndpoint(userInfo -> userInfo
                     .userService(customOAuth2UserService))
                 .successHandler(customOAuth2SuccessHandler))

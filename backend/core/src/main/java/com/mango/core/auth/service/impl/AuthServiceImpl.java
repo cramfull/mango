@@ -44,7 +44,7 @@ public class AuthServiceImpl implements AuthService {
     private final SocialUnlinkService socialUnlinkService;
 
     @Override
-    public void sendCode(String phone, String sessionId) {
+    public void sendCode(String phone, String tempSocialId) {
         if (phone == null || !phone.matches("^010-?\\d{3,4}-?\\d{4}$")) {
             throw new CustomException(ErrorCode.INVALID_PHONE_FORMAT);
         }
@@ -59,7 +59,7 @@ public class AuthServiceImpl implements AuthService {
 
             // Redis 저장 (3분 유효)
             redisTemplate.opsForValue()
-                .set("PHONE_AUTH:" + sessionId + ":" + normalizedPhone, code,
+                .set("PHONE_AUTH:" + tempSocialId + ":" + normalizedPhone, code,
                     Duration.ofMinutes(3));
 
             // SMS 발송
@@ -71,7 +71,7 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public CheckCodeResponseDto checkCode(String phone, String code,
-        String sessionId) {
+        String tempSocialId) {
         if (phone == null || !phone.matches("^010-?\\d{3,4}-?\\d{4}$")) {
             throw new CustomException(ErrorCode.INVALID_PHONE_FORMAT);
         }
@@ -82,12 +82,12 @@ public class AuthServiceImpl implements AuthService {
         String normalizedPhone = PhoneNumberUtil.format(phone);
 
         // 1. 세션 검증
-        if (!redisTemplate.hasKey("SOCIAL_LOGIN:" + sessionId)) {
-            throw new CustomException(ErrorCode.INVALID_SESSION);
+        if (!redisTemplate.hasKey("TEMP_SOCIAL_INFO:" + tempSocialId)) {
+            throw new CustomException(ErrorCode.INVALID_TEMP_ID);
         }
 
         String storedCode = redisTemplate.opsForValue()
-            .get("PHONE_AUTH:" + sessionId + ":" + normalizedPhone);
+            .get("PHONE_AUTH:" + tempSocialId + ":" + normalizedPhone);
 
         if (storedCode == null) {
             throw new CustomException(ErrorCode.EXPIRED_CODE);
@@ -98,15 +98,15 @@ public class AuthServiceImpl implements AuthService {
         }
 
         // 인증 성공 시 Redis 키 삭제 (재사용 방지)
-        redisTemplate.delete("PHONE_AUTH:" + sessionId + ":" + normalizedPhone);
+        redisTemplate.delete("PHONE_AUTH:" + tempSocialId + ":" + normalizedPhone);
 
         // 인증 완료 플래그 설정 (10분 유효) - 회원가입 완료 시 확인용
         redisTemplate.opsForValue()
-            .set("PHONE_VERIFIED:" + sessionId + ":" + normalizedPhone, "true",
+            .set("PHONE_VERIFIED_TEMP:" + tempSocialId + ":" + normalizedPhone, "true",
                 Duration.ofMinutes(10));
 
         // 소셜 정보에 휴대폰 번호 업데이트
-        String redisKey = "SOCIAL_LOGIN:" + sessionId;
+        String redisKey = "TEMP_SOCIAL_INFO:" + tempSocialId;
         String json = redisTemplate.opsForValue().get(redisKey);
         if (json != null) {
             try {
@@ -130,12 +130,12 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    public SocialInfoResponseDto getSocialInfo(String sessionId) {
-        String redisKey = "SOCIAL_LOGIN:" + sessionId;
+    public SocialInfoResponseDto getSocialInfo(String tempSocialId) {
+        String redisKey = "TEMP_SOCIAL_INFO:" + tempSocialId;
         String json = redisTemplate.opsForValue().get(redisKey);
 
         if (json == null) {
-            throw new CustomException(ErrorCode.INVALID_SESSION);
+            throw new CustomException(ErrorCode.INVALID_TEMP_ID);
         }
 
         try {
@@ -153,14 +153,14 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    public SocialCompletionServiceResponseDto socialCompletion(String sessionId,
+    public SocialCompletionServiceResponseDto socialCompletion(String tempSocialId,
         SocialCompletionRequestDto request) {
         // 1. 세션 확인
-        String redisKey = "SOCIAL_LOGIN:" + sessionId;
+        String redisKey = "TEMP_SOCIAL_INFO:" + tempSocialId;
         String json = redisTemplate.opsForValue().get(redisKey);
 
         if (json == null) {
-            throw new CustomException(ErrorCode.INVALID_SESSION);
+            throw new CustomException(ErrorCode.INVALID_TEMP_ID);
         }
 
         OAuth2ResponseDto socialInfo;
@@ -172,7 +172,7 @@ public class AuthServiceImpl implements AuthService {
 
         // 2. 휴대폰 인증 확인
         String verified = redisTemplate.opsForValue()
-            .get("PHONE_VERIFIED:" + sessionId + ":" + PhoneNumberUtil.format(request.phone()));
+            .get("PHONE_VERIFIED_TEMP:" + tempSocialId + ":" + PhoneNumberUtil.format(request.phone()));
         if (verified == null) {
             throw new CustomException(ErrorCode.PHONE_NOT_VERIFIED);
         }
@@ -269,7 +269,7 @@ public class AuthServiceImpl implements AuthService {
         // 7. Redis 정리
         redisTemplate.delete(redisKey);
         redisTemplate.delete(
-            "PHONE_VERIFIED:" + sessionId + ":" + PhoneNumberUtil.format(request.phone()));
+            "PHONE_VERIFIED_TEMP:" + tempSocialId + ":" + PhoneNumberUtil.format(request.phone()));
 
         return new SocialCompletionServiceResponseDto(accessToken, refreshToken, user.getId(),
             user.getNickname(),
