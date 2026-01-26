@@ -9,14 +9,14 @@ import reactor.netty.http.client.HttpClient;
 @Configuration
 public class HttpClientConfig {
 
-    @Bean
-    public HttpClient httpClient() {
-        return HttpClient.create()
-            .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, 1000)
-            .responseTimeout(Duration.ofSeconds(5))
-            .doOnConnected(conn ->
-                conn.addHandlerLast(new io.netty.handler.timeout.ReadTimeoutHandler(5))
-                    .addHandlerLast(new io.netty.handler.timeout.WriteTimeoutHandler(5))
-            );
-    }
+//    @Bean
+//    public HttpClient httpClient() {
+//        return HttpClient.create()
+//            .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, 1000)
+//            .responseTimeout(Duration.ofSeconds(5))
+//            .doOnConnected(conn ->
+//                conn.addHandlerLast(new io.netty.handler.timeout.ReadTimeoutHandler(5))
+//                    .addHandlerLast(new io.netty.handler.timeout.WriteTimeoutHandler(5))
+//            );
+//    }
 }

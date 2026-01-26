@@ -17,6 +17,8 @@ public class RouteConfig {
             .route("auction-service", r -> r.path("/auction/**")
                 .filters(f -> f.stripPrefix(1)) // /auction 제거
                 .uri("lb://AUCTION"))
+            .route("auction-chat-websocket", r -> r.path("/ws-stomp/**")
+                .uri("lb://AUCTION"))
             .build();
     }
 }
