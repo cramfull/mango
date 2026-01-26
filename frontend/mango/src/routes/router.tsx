@@ -32,6 +32,7 @@ import BoardUploadPage from "../pages/board/BoardUploadPage";
 import BuyBoardDetailPage from "../pages/board/BuyBoardDetailPage";
 import ByeBoardDetailPage from "../pages/board/ByeBoardDetailPage";
 import BoardLayout from "../pages/layout/BoardLayout";
+import AuctionDetailPage from "../pages/auction/AuctionDetailPage";
 
 const router = createBrowserRouter([
   {
@@ -62,6 +63,7 @@ const router = createBrowserRouter([
     children: [
       { index: true, element: <AuctionListPage /> },
       { path: "upload", element: <AuctionUploadPage /> },
+      { path: "detail/:id", element: <AuctionDetailPage /> },
     ],
   },
   {
