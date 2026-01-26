@@ -95,12 +95,12 @@ const Header = ({ title }: { title?: string }) => {
             </NavLink>
 
             {/* 살까말까: 나중에 buy/ 생긴다고 했으니 /buy로 */}
-            <NavLink to="/buy" className={navClass}>
+            <NavLink to="/board/buy" className={navClass}>
               살까말까
             </NavLink>
 
             {/* 버릴까말까: /bye로 */}
-            <NavLink to="/bye" className={navClass}>
+            <NavLink to="/board/bye" className={navClass}>
               버릴까말까
             </NavLink>
           </div>
