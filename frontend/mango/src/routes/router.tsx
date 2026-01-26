@@ -5,13 +5,16 @@ import {
 } from "react-router-dom";
 import App from "../App";
 import MainPage from "../pages/Main";
-import SignupPage from "../pages/auth/SignupPage";
-import SigninPage from "../pages/auth/SigninPage";
+import SignupPage from "../pages/auth/signup/SignupPage";
+import SigninPage from "../pages/auth/signin/SigninPage";
 import AuthLayout from "../pages/layout/AuthLayout";
-import ProfileSetupPage from "../pages/auth/ProfileSetupPage";
+import ProfileSetupPage from "../pages/auth/signup/ProfileSetupPage";
 import AuctionListPage from "../pages/auction/AuctionListPage";
 import AuctionUploadPage from "../pages/auction/AuctionUploadPage";
 import AuctionLayout from "../pages/layout/AuctionLayout";
+import ProfileSyncPage from "../pages/auth/signup/ProfileSyncPage";
+import SignupSuccessPage from "../pages/auth/signup/SignupSuccessPage";
+import SigninFallback from "../pages/auth/signin/SigninFallback";
 
 const router = createBrowserRouter([
   {
@@ -31,6 +34,9 @@ const router = createBrowserRouter([
       { path: "signin", element: <SigninPage /> },
       { path: "signup", element: <SignupPage /> },
       { path: "profileSetup", element: <ProfileSetupPage /> },
+      { path: "profileSync", element: <ProfileSyncPage /> },
+      { path: "success", element: <SignupSuccessPage /> },
+      { path: "login-success", element: <SigninFallback /> },
     ],
   },
   {
