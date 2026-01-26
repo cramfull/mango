@@ -18,6 +18,7 @@ public class RouteConfig {
                 .filters(f -> f.stripPrefix(1)) // /auction 제거
                 .uri("lb://AUCTION"))
             .route("auction-chat-websocket", r -> r.path("/ws-stomp/**")
+                .filters(f -> f.addRequestHeader("X-USER-ID", "1"))
                 .uri("lb://AUCTION"))
             .build();
     }
