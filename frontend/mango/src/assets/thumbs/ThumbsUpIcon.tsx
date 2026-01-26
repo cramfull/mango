@@ -1,4 +1,4 @@
-import type { VoteState } from "../../components/board/VotePanel";
+import type { VoteState } from "../../components/buttons/VoteButton";
 
 const ThumbsUpIcon = ({ state }: { state: VoteState }) => {
   const colorClass =

@@ -10,8 +10,8 @@ const TABS: { key: TabKey; label: string }[] = [
   { key: "PROGRESS", label: "경매 중" },
 ];
 
-// 임박 기준
-const SOON_MINUTES = 10;
+// 임박 기준(예: 2시간 이내 시작)
+const SOON_MINUTES = 120;
 
 const minutesDiff = (iso: string) => {
   const ms = new Date(iso).getTime() - Date.now();

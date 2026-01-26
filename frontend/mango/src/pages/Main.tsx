@@ -3,6 +3,7 @@ import Button from "../components/buttons/Button";
 import PostButton from "../components/buttons/PostButton";
 import Header from "../components/header/Header";
 import BottomNav from "../components/nav/BottomNav";
+import VoteButtons from "../components/buttons/VoteButton";
 import buyPromo from "../assets/buy.svg";
 import byePromo from "../assets/bye.svg";
 
@@ -13,7 +14,7 @@ import ArrowButton from "../components/buttons/ArrowButton";
 import AuctionSection from "../components/auction/AuctionSection";
 
 import SnapPostCard from "../components/auction/snap/SnapPostCard";
-import BoardPostCard from "../components/board/BoardPostCard";
+import BoardPostCard from "../components/board/BoradPostCard";
 
 type AuctionItem = {
   id: string;
@@ -93,7 +94,7 @@ const MainPage = () => {
     () => [
       {
         id: "c1",
-        title: "다마고치 인형이 갖고시픙ㄴ데",
+        title: "다마고치 인...",
         img: "https://images.unsplash.com/photo-1615486364607-67cdbb7f8a64?auto=format&fit=crop&w=800&q=60",
       },
       {
@@ -293,7 +294,9 @@ const CarouselGrid = ({ cards }: { cards: CardItem[] }) => {
 
       <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
         {cards.slice(0, 6).map((c) => (
-          <BoardPostCard key={c.id} post={c} />
+          <BoardPostCard key={c.id} post={c}>
+            <VoteButtons />
+          </BoardPostCard>
         ))}
       </div>
     </div>

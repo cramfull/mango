@@ -12,8 +12,8 @@ const navClass = ({ isActive }: { isActive: boolean }) =>
   ].join(" ");
 
 const Header = ({ title }: { title?: string }) => {
-  const { userType } = useAuthStore();
   const navigate = useNavigate();
+  const { userType, logout } = useAuthStore();
 
   const location = useLocation();
   const isAuthPage = location.pathname.startsWith("/auth");
@@ -73,12 +73,21 @@ const Header = ({ title }: { title?: string }) => {
               경매 물품 등록
             </span>
             <span> | </span>
-            <span
-              className="cursor-pointer hover:text-black"
-              onClick={() => navigate("/auth/signin")}
-            >
-              로그인 / 회원가입
-            </span>
+            {userType === "User" ? (
+              <span
+                className="cursor-pointer hover:text-black"
+                onClick={logout}
+              >
+                로그아웃
+              </span>
+            ) : (
+              <span
+                className="cursor-pointer hover:text-black"
+                onClick={() => navigate("/auth/signin")}
+              >
+                로그인 / 회원가입
+              </span>
+            )}
           </div>
         </div>
 
@@ -95,12 +104,12 @@ const Header = ({ title }: { title?: string }) => {
             </NavLink>
 
             {/* 살까말까: 나중에 buy/ 생긴다고 했으니 /buy로 */}
-            <NavLink to="/board/buy" className={navClass}>
+            <NavLink to="/buy" className={navClass}>
               살까말까
             </NavLink>
 
             {/* 버릴까말까: /bye로 */}
-            <NavLink to="/board/bye" className={navClass}>
+            <NavLink to="/bye" className={navClass}>
               버릴까말까
             </NavLink>
           </div>
