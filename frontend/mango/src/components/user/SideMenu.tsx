@@ -16,7 +16,7 @@ import BellIcon from "/icons/user/bell.svg";
 
 type Props = {
   userName: string;
-  view: "web" | "app";
+  view: View;
   money?: number;
   onOpenProfile?: () => void;
 };

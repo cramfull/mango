@@ -159,12 +159,7 @@ export default function AuctionItemCard({
   if (variant === "list") {
     return (
       <div
-        className={[
-          "w-full flex items-center",
-          "bg-white rounded-md",
-          "p-6 gap-5",
-          "md:p-8 md:gap-8",
-        ].join(" ")}
+        className="w-full flex items-center bg-white rounded-md p-6 gap-5 md:p-8 md:gap-8"
         onClick={() => onClick?.(item)}
         role="button"
       >
@@ -172,12 +167,9 @@ export default function AuctionItemCard({
         <div className="relative h-20 w-20 md:h-30 md:w-30 shrink-0 overflow-hidden rounded-md bg-grayscale-light/30">
           {!hideStatus && (
             <span
-              className={[
-                "absolute left-1 top-1",
-                "rounded-full px-2 py-0.5 text-[6px] font-semibold",
-                "md:hidden",
-                statusBadgeCls(item.status),
-              ].join(" ")}
+              className={`absolute left-1 top-1 rounded-full px-2 py-0.5 text-[6px] font-semibold md:hidden ${statusBadgeCls(
+                item.status,
+              )}`}
             >
               {statusLabel(item.status)}
             </span>
@@ -195,12 +187,9 @@ export default function AuctionItemCard({
           <div className="flex items-center gap-2">
             {!hideStatus && (
               <span
-                className={[
-                  "absolute left-1 top-1",
-                  "rounded-full px-2 py-0.5 text-[6px] font-semibold",
-                  "md:hidden",
-                  statusBadgeCls(item.status),
-                ].join(" ")}
+                className={`absolute left-1 top-1 rounded-full px-2 py-0.5 text-[6px] font-semibold md:hidden ${statusBadgeCls(
+                  item.status,
+                )}`}
               >
                 {statusLabel(item.status)}
               </span>
@@ -213,7 +202,7 @@ export default function AuctionItemCard({
 
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm md:text-xs text-grayscale-warm">
             <span>
-              시작가{" "}
+              {"시작가 "}
               <span className="font-semibold text-primary-accent">
                 {formatKrw(item.startPrice)}
               </span>
