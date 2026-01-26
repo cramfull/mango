@@ -8,7 +8,7 @@ public record OAuth2ResponseDto(
     Map<String, Object> attributes,
     String nameAttributeKey,
     String name,
-    String email,
+//    String email,
     String phoneNumber,
     SocialProvider socialProvider,
     String socialId,
@@ -30,7 +30,7 @@ public record OAuth2ResponseDto(
             attributes,
             "sub",
             (String) attributes.get("name"),
-            (String) attributes.get("email"),
+//            (String) attributes.get("email"),
             null,
             SocialProvider.GOOGLE,
             (String) attributes.get("sub"),
@@ -52,7 +52,7 @@ public record OAuth2ResponseDto(
             response,
             "id",
             (String) response.get("name"),
-            (String) response.get("email"),
+//            (String) response.get("email"),
             PhoneNumberUtil.format((String) response.get("mobile")),
             SocialProvider.NAVER,
             (String) response.get("id"),
@@ -64,14 +64,14 @@ public record OAuth2ResponseDto(
         Map<String, Object> kakaoAccount = (Map<String, Object>) attributes.get("kakao_account");
 
         String nickname = "guest";
-        String email = null;
+//        String email = null;
         String phoneNumber = null;
         if (kakaoAccount != null) {
             Map<String, Object> profile = (Map<String, Object>) kakaoAccount.get("profile");
             if (profile != null && profile.get("nickname") != null) {
                 nickname = (String) profile.get("nickname");
             }
-            email = (String) kakaoAccount.get("email");
+//            email = (String) kakaoAccount.get("email");
             phoneNumber = PhoneNumberUtil.format((String) kakaoAccount.get("phone_number"));
         }
 
@@ -79,7 +79,7 @@ public record OAuth2ResponseDto(
             attributes,
             "id",
             nickname,
-            email,
+//            email,
             phoneNumber,
             SocialProvider.KAKAO,
             String.valueOf(attributes.get("id")),
@@ -91,7 +91,7 @@ public record OAuth2ResponseDto(
             attributes(),
             nameAttributeKey(),
             name(),
-            email(),
+//            email(),
             phoneNumber(),
             socialProvider(),
             socialId(),

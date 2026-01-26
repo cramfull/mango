@@ -128,7 +128,7 @@ public class AuthServiceImpl implements AuthService {
                 OAuth2ResponseDto.class);
             return new SocialInfoResponseDto(
                 oAuth2Response.name(),
-                oAuth2Response.email(),
+//                oAuth2Response.email(),
                 oAuth2Response.phoneNumber(),
                 oAuth2Response.socialProvider(),
                 oAuth2Response.socialId());
@@ -197,21 +197,21 @@ public class AuthServiceImpl implements AuthService {
                 }
             }
 
-            // 이메일 결정 (요청 바디 우선 -> 소셜 정보 fallback)
-            String effectiveEmail = (request.email() != null && !request.email().isBlank())
-                ? request.email()
-                : socialInfo.email();
-
-            if (effectiveEmail == null || effectiveEmail.isBlank()) {
-                throw new CustomException(ErrorCode.INVALID_PARAMETER, "이메일 정보가 필요합니다.");
-            }
+//            // 이메일 결정 (요청 바디 우선 -> 소셜 정보 fallback)
+//            String effectiveEmail = (request.email() != null && !request.email().isBlank())
+//                ? request.email()
+//                : socialInfo.email();
+//
+//            if (effectiveEmail == null || effectiveEmail.isBlank()) {
+//                throw new CustomException(ErrorCode.INVALID_PARAMETER, "이메일 정보가 필요합니다.");
+//            }
 
             if (user == null) {
-                user = User.create(effectiveEmail, request.nickname(),
+                user = User.create(/*effectiveEmail, */request.nickname(),
                     PhoneNumberUtil.format(request.phone()));
                 userRepository.save(user);
             } else {
-                user.restore(effectiveEmail, request.nickname());
+                user.restore(/*effectiveEmail, */request.nickname());
                 // Dirty Checking에 의해 업데이트되지만 명시적으로 호출
                 userRepository.save(user);
             }
