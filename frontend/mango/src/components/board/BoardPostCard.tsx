@@ -1,10 +1,11 @@
 import React from "react";
 
 export type CommunityPost = {
-  id: string | number;
+  id: number;
   title: string;
   img: string;
-  tags?: string[];
+  created_at: string;
+  view_count: number;
 };
 
 type Variant = "block" | "list";
