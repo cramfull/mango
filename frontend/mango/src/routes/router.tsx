@@ -23,6 +23,12 @@ import UserRecentPostsPage from "../pages/user/UserRecentPostsPage";
 import UserNotiAucPage from "../pages/user/UserNotiAucsPage";
 import UserSettingsPage from "../pages/user/UserSettingsPage";
 import UserLayout from "../pages/layout/UserLayout";
+import BuyBoardListPage from "../pages/board/BuyBoardListPage";
+import ByeBoardListPage from "../pages/board/ByeBoardListPage";
+import BoardUploadPage from "../pages/board/BoardUploadPage";
+import BuyBoardDetailPage from "../pages/board/BuyBoardDetailPage";
+import ByeBoardDetailPage from "../pages/board/ByeBoardDetailPage";
+import BoardLayout from "../pages/layout/BoardLayout";
 
 const router = createBrowserRouter([
   {
@@ -71,6 +77,19 @@ const router = createBrowserRouter([
           { path: "settings", element: <UserSettingsPage /> },
         ],
       },
+    ],
+  },
+  {
+    path: "board",
+    element: <BoardLayout />,
+    children: [
+      { path: "buy", element: <BuyBoardListPage /> },
+      { path: "bye", element: <ByeBoardListPage /> },
+
+      { path: "upload", element: <BoardUploadPage /> },
+
+      { path: "buy/:postId", element: <BuyBoardDetailPage /> },
+      { path: "bye/:postId", element: <ByeBoardDetailPage /> },
     ],
   },
 ]);
