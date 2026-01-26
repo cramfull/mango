@@ -22,20 +22,23 @@ const SigninPage = () => {
               <span>하세요</span>
             </h1>
           </div>
-          <div className="flex flex-col items-center mb-4">
+          <div className="flex flex-col items-center">
             <div className="flex w-full text-grayscale-warm gap-4">
               <div className="h-px flex-1 mt-3 bg-grayscale-light" />
               <span className="text-sm">간편하게 SNS 로그인</span>
               <div className="h-px flex-1 mt-3 bg-grayscale-light" />
             </div>
             <div className="flex gap-6 p-4">
-              <Link to="/" className="flex h-10">
+              <Link to={import.meta.env.VITE_OAUTH_KAKAO} className="flex h-10">
                 <img src="\icons\auth\kakaoIcon.svg" alt="" />
               </Link>
-              <Link to="/" className="flex h-10">
+              <Link to={import.meta.env.VITE_OAUTH_NAVER} className="flex h-10">
                 <img src="\icons\auth\naverIcon.svg" alt="" />
               </Link>
-              <Link to="/" className="flex h-10">
+              <Link
+                to={import.meta.env.VITE_OAUTH_GOOGLE}
+                className="flex h-10"
+              >
                 <img src="\icons\auth\googleIcon.svg" alt="" />
               </Link>
             </div>
