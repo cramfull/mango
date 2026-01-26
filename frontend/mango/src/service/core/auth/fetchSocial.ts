@@ -20,7 +20,6 @@ export const fetchNewSocialCompletion = async (
   zipcode: string,
   address: string,
   addressDetail: string,
-  email: string,
 ) => {
   const response = await client.post<Response<TokenType>>(
     "/api/v1/auth/social-completion",
@@ -31,7 +30,6 @@ export const fetchNewSocialCompletion = async (
       zipcode: zipcode,
       address: address,
       addressDetail: addressDetail,
-      email: email,
     },
     { withCredentials: true },
   );

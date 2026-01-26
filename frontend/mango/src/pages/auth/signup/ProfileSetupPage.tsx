@@ -94,7 +94,6 @@ const ProfileSetupPage = () => {
         zonecode,
         fullAddress,
         detailAddress,
-        "test@test.com",
       ).then(() => navigate("/auth/login-success", { replace: true }));
     } catch (err) {
       console.log(err);
