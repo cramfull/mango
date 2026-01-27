@@ -2,6 +2,7 @@ package com.mango.core.board.dto.response;
 
 import com.mango.core.board.entity.Board;
 import com.mango.core.category.dto.response.CategoryResponseDto;
+import com.mango.core.media.constant.MediaStatus;
 import com.mango.core.user.dto.response.BoardWriterResponseDto;
 import java.time.LocalDateTime;
 
@@ -12,13 +13,16 @@ public record RecentBoardResponseDto(
     String title,
     String thumbnailUrl,
     Long viewCount,
-    LocalDateTime createdAt // Board 생성 시간
+    LocalDateTime createdAt, // Board 생성 시간
+    MediaStatus mediaStatus,
+    int totalMediaCount,
+    int completedMediaCount
 
 ) {
 
     public static RecentBoardResponseDto from(Board board) {
-        String thumbnail = (board.getItemImages() != null && !board.getItemImages().isEmpty())
-            ? board.getItemImages().get(0).getPath()
+        String thumbnail = (board.getItemMedia() != null && !board.getItemMedia().isEmpty())
+            ? board.getItemMedia().get(0).getMedia().getThumbnailPath()
             : null;
 
         return new RecentBoardResponseDto(
@@ -29,7 +33,10 @@ public record RecentBoardResponseDto(
             board.getTitle(),
             thumbnail,
             board.getViewCount(),
-            board.getCreatedAt()
+            board.getCreatedAt(),
+            board.getMediaStatus(),
+            board.getTotalMediaCount(),
+            board.getCompletedMediaCount()
         );
     }
 }

@@ -1,11 +1,10 @@
 package com.mango.core.board.entity;
 
-import com.mango.core.board.dto.request.CreateBoardRequestDto;
-import com.mango.core.board.dto.request.UpdateBoardRequestDto;
 import com.mango.core.category.entity.Category;
 import com.mango.core.common.entity.BaseTime;
-import com.mango.core.image.entity.Image;
-import com.mango.core.image.entity.ItemImage;
+import com.mango.core.media.constant.MediaStatus;
+import com.mango.core.media.entity.ItemMedia;
+import com.mango.core.media.entity.Media;
 import com.mango.core.user.entity.User;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -69,9 +68,26 @@ public class Board extends BaseTime {
 
     @Builder.Default
     @OneToMany(mappedBy = "board", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<ItemImage> itemImages = new ArrayList<>();
+    @jakarta.persistence.OrderBy("sequence ASC, id ASC")
+    private List<ItemMedia> itemMedia = new ArrayList<>();
 
-    public static Board of(String title, String content, BoardType type, User user, Category category) {
+    @Builder.Default
+    @OneToMany(mappedBy = "board", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<RecentBoard> recentBoards = new ArrayList<>();
+
+    @NotNull
+    @Enumerated(EnumType.STRING)
+    @Builder.Default
+    private MediaStatus mediaStatus = MediaStatus.PENDING;
+
+    @Builder.Default
+    private int totalMediaCount = 0;
+
+    @Builder.Default
+    private int completedMediaCount = 0;
+
+    public static Board of(String title, String content, BoardType type, User user,
+        Category category) {
         return Board.builder()
             .title(title)
             .content(content)
@@ -94,17 +110,36 @@ public class Board extends BaseTime {
         this.category = category;
     }
 
-    public void updateImages(List<Image> images) {
-        this.itemImages.clear();
+    public void updateMedia(List<Media> media) {
+        this.itemMedia.clear();
 
-        if (images != null) {
-            images.forEach(image -> {
-                ItemImage itemImage = ItemImage.builder()
+        if (media != null && !media.isEmpty()) {
+            this.mediaStatus = MediaStatus.PROCESSING;
+            this.totalMediaCount = media.size();
+            this.completedMediaCount = 0;
+
+            for (int i = 0; i < media.size(); i++) {
+                Media medium = media.get(i);
+                ItemMedia itemMedia = ItemMedia.builder()
                     .board(this)
-                    .path(image.getPath())
+                    .media(medium)
+                    .sequence(i + 1) // 1-based sequence
                     .build();
-                this.itemImages.add(itemImage);
-            });
+                this.itemMedia.add(itemMedia);
+            }
+        } else {
+            this.mediaStatus = MediaStatus.COMPLETED; // 미디어가 없으면 완료 처리
+            this.totalMediaCount = 0;
+            this.completedMediaCount = 0;
+        }
+    }
+
+    public void reconcileMediaStatus(int actualCompletedCount, int actualFailedCount) {
+        this.completedMediaCount = actualCompletedCount;
+        if (actualFailedCount > 0) {
+            this.mediaStatus = MediaStatus.FAILED;
+        } else if (this.completedMediaCount >= this.totalMediaCount && this.totalMediaCount > 0) {
+            this.mediaStatus = MediaStatus.COMPLETED;
         }
     }
 }

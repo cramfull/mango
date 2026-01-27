@@ -20,7 +20,7 @@ public record CreateBoardRequestDto(
     @NotNull(message = "게시글 타입(BUY/BYE)은 필수입니다.")
     BoardType type,
 
-    List<Long> imageIds
+    List<Long> mediaIds
 
 ) {
 

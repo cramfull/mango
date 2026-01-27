@@ -125,7 +125,16 @@ public enum ErrorCode {
     // 10. NOTIFICATION & OTHERS (알림/검색/기타)
     // ============================================================
     NOTIFICATION_NOT_FOUND(HttpStatus.NOT_FOUND, "알림을 찾을 수 없습니다."),
-    CATEGORY_NOT_FOUND(HttpStatus.NOT_FOUND, "카테고리를 찾을 수 없습니다.");
+    CATEGORY_NOT_FOUND(HttpStatus.NOT_FOUND, "카테고리를 찾을 수 없습니다."),
+
+    // ============================================================
+    // 11. MEDIA (미디어)
+    // ============================================================
+    MEDIA_NOT_FOUND(HttpStatus.NOT_FOUND, "미디어 정보를 찾을 수 없습니다."),
+    MEDIA_ACCESS_DENIED(HttpStatus.FORBIDDEN, "자신의 미디어가 아닙니다."),
+    MEDIA_NOT_PROCESSABLE(HttpStatus.BAD_REQUEST, "미디어가 처리 가능한 상태가 아닙니다."),
+    MEDIA_ALREADY_LINKED(HttpStatus.CONFLICT, "이미 다른 게시글에 연결된 미디어입니다."),
+    ALREADY_EXIST_RESOURCE(HttpStatus.CONFLICT, "이미 존재하는 리소스입니다.");
 
     private final HttpStatus httpStatus;
     private final String message;
