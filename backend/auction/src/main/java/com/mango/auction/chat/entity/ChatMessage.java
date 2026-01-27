@@ -1,5 +1,6 @@
 package com.mango.auction.chat.entity;
 
+import com.mango.auction.common.entity.BaseTime;
 import com.mango.auction.user.entity.User;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -23,7 +24,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 @Entity
 @Table(name = "chat_messages")
-public class ChatMessage {
+public class ChatMessage extends BaseTime {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

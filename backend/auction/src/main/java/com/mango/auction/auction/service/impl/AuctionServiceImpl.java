@@ -26,6 +26,7 @@ import com.mango.auction.bid.service.BidService;
 import com.mango.auction.bid.service.DeliveryService;
 import com.mango.auction.category.entity.Category;
 import com.mango.auction.category.repository.CategoryRepository;
+import com.mango.auction.chat.entity.ChatRoom;
 import com.mango.auction.common.dto.CursorInfo;
 import com.mango.auction.common.dto.CursorPageResponseDto;
 import com.mango.auction.common.dto.CursorRequestDto;
@@ -123,6 +124,12 @@ public class AuctionServiceImpl implements AuctionService {
             auctionCreateRequestDto.freshness(),
             auctionCreateRequestDto.startAt()
         );
+
+        ChatRoom chatRoom = ChatRoom.builder()
+            .auction(auction)
+            .build();
+
+        auction.setChatRoom(chatRoom);
 
         auction = auctionRepository.save(auction);
 
