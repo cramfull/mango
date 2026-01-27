@@ -37,41 +37,41 @@ public class AuthController {
     @PostMapping("/send-code")
     public ResponseEntity<BaseResponse<Void>> sendCode(
         @RequestBody SendCodeRequestDto request,
-        @CookieValue("SOCIAL_SESSION") String sessionId) {
-        authService.sendCode(request.phone(), sessionId);
+        @CookieValue("temp_social_id") String tempSocialId) {
+        authService.sendCode(request.phone(), tempSocialId);
         return ResponseEntity.ok(BaseResponse.success("인증번호가 발송되었습니다. 3분 안에 입력해주세요."));
     }
 
     @PostMapping("/check-code")
     public ResponseEntity<BaseResponse<CheckCodeResponseDto>> checkCode(
         @RequestBody CheckCodeRequestDto request,
-        @CookieValue("SOCIAL_SESSION") String sessionId) {
+        @CookieValue("temp_social_id") String tempSocialId) {
         CheckCodeResponseDto response = authService.checkCode(request.phone(), request.code(),
-            sessionId);
+            tempSocialId);
         return ResponseEntity.ok(BaseResponse.success("휴대폰 인증이 완료되었습니다.", response));
     }
 
     @GetMapping("/social-info")
     public ResponseEntity<BaseResponse<SocialInfoResponseDto>> getSocialInfo(
-        @CookieValue("SOCIAL_SESSION") String sessionId) {
-        SocialInfoResponseDto socialInfo = authService.getSocialInfo(sessionId);
+        @CookieValue("temp_social_id") String tempSocialId) {
+        SocialInfoResponseDto socialInfo = authService.getSocialInfo(tempSocialId);
         return ResponseEntity.ok(BaseResponse.success("소셜 정보를 조회했습니다.", socialInfo));
     }
 
     @PostMapping("/social-completion")
     public ResponseEntity<BaseResponse<SocialCompletionResponseDto>> socialCompletion(
-        @CookieValue("SOCIAL_SESSION") String sessionId,
+        @CookieValue("temp_social_id") String tempSocialId,
         @RequestBody SocialCompletionRequestDto request,
         HttpServletRequest httpRequest,
         HttpServletResponse httpResponse) {
-        SocialCompletionServiceResponseDto result = authService.socialCompletion(sessionId,
+        SocialCompletionServiceResponseDto result = authService.socialCompletion(tempSocialId,
             request);
 
-        CookieUtil.deleteCookie(httpRequest, httpResponse, "SOCIAL_SESSION");
+        CookieUtil.deleteCookie(httpRequest, httpResponse, "temp_social_id");
 
         // RefreshToken만 Cookie로 전달
         CookieUtil.addCookie(httpResponse, "refreshToken", result.refreshToken(), 1209600, true,
-            "/api/v1/auth/refresh"); // 14일
+            "/api/v1/auth"); // 14일
         SocialCompletionResponseDto responseBody = new SocialCompletionResponseDto(
             result.accessToken(),
             result.userId(), result.nickname());
@@ -101,7 +101,7 @@ public class AuthController {
 
         // RTR: 새로운 Refresh Token을 쿠키로 재설정
         CookieUtil.addCookie(httpResponse, "refreshToken", result.refreshToken(), 1209600, true,
-            "/api/v1/auth/refresh");
+            "/api/v1/auth");
 
         return ResponseEntity.ok(
             BaseResponse.success("토큰이 재발급되었습니다.", new TokenResponseDto(result.accessToken())));

@@ -9,16 +9,16 @@ import com.mango.core.user.entity.User;
 
 public interface AuthService {
 
-    SocialInfoResponseDto getSocialInfo(String sessionId);
+    SocialInfoResponseDto getSocialInfo(String tempSocialId);
 
-    SocialCompletionServiceResponseDto socialCompletion(String sessionId,
+    SocialCompletionServiceResponseDto socialCompletion(String tempSocialId,
         SocialCompletionRequestDto request);
 
     RefreshServiceResponseDto refresh(String refreshToken);
 
-    void sendCode(String phone, String sessionId);
+    void sendCode(String phone, String tempSocialId);
 
-    CheckCodeResponseDto checkCode(String phone, String code, String sessionId);
+    CheckCodeResponseDto checkCode(String phone, String code, String tempSocialId);
 
     void unlinkSocialAccount(User user);
 }
