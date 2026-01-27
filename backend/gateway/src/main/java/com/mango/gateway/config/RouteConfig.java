@@ -49,8 +49,10 @@ public class RouteConfig {
             // Auction쪽에서 /ws-stomp로 받는지 /auction/ws-stomp로 받는지에 따라 다름.
             // 기존 코드 유지: /ws-stomp/** -> 그대로 전달.
             .route("auction-chat-websocket", r -> r.path("/ws-stomp/**")
-                .filters(f -> f.filter(authorizationQueryParamFilter.apply(
-                    new AuthorizationQueryParamFilter.Config())))
+                .filters(f -> f.dedupeResponseHeader("Access-Control-Allow-Origin", "RETAIN_FIRST")
+                    .dedupeResponseHeader("Access-Control-Allow-Credentials", "RETAIN_FIRST")
+                    .filter(authorizationQueryParamFilter.apply(
+                        new AuthorizationQueryParamFilter.Config())))
                 .uri("lb://AUCTION"))
 
             .build();
