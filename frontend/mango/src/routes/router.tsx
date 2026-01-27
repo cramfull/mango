@@ -34,6 +34,8 @@ import BuyBoardDetailPage from "../pages/board/BuyBoardDetailPage";
 import ByeBoardDetailPage from "../pages/board/ByeBoardDetailPage";
 import BoardLayout from "../pages/layout/BoardLayout";
 import AuctionDetailPage from "../pages/auction/AuctionDetailPage";
+import BidLayout from "../pages/layout/BidLayout";
+import BidDetailPage from "../pages/bid/BidDetailPage";
 
 const router = createBrowserRouter([
   {
@@ -100,6 +102,18 @@ const router = createBrowserRouter([
 
       { path: "buy/:postId", element: <BuyBoardDetailPage /> },
       { path: "bye/:postId", element: <ByeBoardDetailPage /> },
+    ],
+  },
+
+  {
+    path: "bid",
+    element: <BidLayout />,
+    children: [
+      // // (선택) 낙찰/판매 목록
+      // { index: true, element: <BidListPage /> },
+
+      // 낙찰 상세(구매자/판매자 공용: role에 따라 화면 분기)
+      { path: "detail/:bidId", element: <BidDetailPage /> },
     ],
   },
 ]);
