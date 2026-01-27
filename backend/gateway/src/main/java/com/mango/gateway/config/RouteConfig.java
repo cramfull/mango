@@ -1,19 +1,19 @@
 package com.mango.gateway.config;
 
 import com.mango.gateway.filter.AuthorizationHeaderFilter;
+import com.mango.gateway.filter.AuthorizationQueryParamFilter;
+import lombok.RequiredArgsConstructor;
 import org.springframework.cloud.gateway.route.RouteLocator;
 import org.springframework.cloud.gateway.route.builder.RouteLocatorBuilder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
+@RequiredArgsConstructor
 public class RouteConfig {
 
     private final AuthorizationHeaderFilter authorizationHeaderFilter;
-
-    public RouteConfig(AuthorizationHeaderFilter authorizationHeaderFilter) {
-        this.authorizationHeaderFilter = authorizationHeaderFilter;
-    }
+    private final AuthorizationQueryParamFilter authorizationQueryParamFilter;
 
     @Bean
     public RouteLocator routeLocator(RouteLocatorBuilder builder) {
@@ -21,11 +21,11 @@ public class RouteConfig {
             // Public Endpoints (No Auth)
             // Path: /core/api/v1/auth/** -> /api/v1/auth/** (StripPrefix)
             .route("core-service-public", r -> r
-                .path("/core/api/v1/auth/**", 
-                      "/core/api/v1/users/check-nickname", 
-                      "/core/login/**", 
-                      "/core/oauth2/**", 
-                      "/core/error")
+                .path("/core/api/v1/auth/**",
+                    "/core/api/v1/users/check-nickname",
+                    "/core/login/**",
+                    "/core/oauth2/**",
+                    "/core/error")
                 .filters(f -> f.stripPrefix(1))
                 .uri("lb://CORE"))
 
@@ -34,19 +34,23 @@ public class RouteConfig {
             .route("core-service-protected", r -> r
                 .path("/core/api/v1/**")
                 .filters(f -> f.stripPrefix(1)
-                               .filter(authorizationHeaderFilter.apply(new AuthorizationHeaderFilter.Config())))
+                    .filter(
+                        authorizationHeaderFilter.apply(new AuthorizationHeaderFilter.Config())))
                 .uri("lb://CORE"))
 
             // Auction Service
             .route("auction-service", r -> r.path("/auction/**")
                 .filters(f -> f.stripPrefix(1)
-                               .filter(authorizationHeaderFilter.apply(new AuthorizationHeaderFilter.Config())))
+                    .filter(
+                        authorizationHeaderFilter.apply(new AuthorizationHeaderFilter.Config())))
                 .uri("lb://AUCTION"))
 
             // Websocket (Chat) - Prefix 제거 여부 확인 필요하지만 보통 /ws-stomp로 들어옴.
             // Auction쪽에서 /ws-stomp로 받는지 /auction/ws-stomp로 받는지에 따라 다름.
             // 기존 코드 유지: /ws-stomp/** -> 그대로 전달.
             .route("auction-chat-websocket", r -> r.path("/ws-stomp/**")
+                .filters(f -> f.filter(authorizationQueryParamFilter.apply(
+                    new AuthorizationQueryParamFilter.Config())))
                 .uri("lb://AUCTION"))
 
             .build();
