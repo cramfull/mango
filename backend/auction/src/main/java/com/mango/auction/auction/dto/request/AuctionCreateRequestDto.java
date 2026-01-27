@@ -6,8 +6,9 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.time.LocalDateTime;
+import java.util.List;
 
-public record AuctionCreateRequestDto (
+public record AuctionCreateRequestDto(
 // 아마 Multipart로 이미지/영상도 받아야할 수 있음
     @NotNull
     Long categoryId,
@@ -25,6 +26,9 @@ public record AuctionCreateRequestDto (
     @NotNull
     @Min(value = 0L)
     @Max(value = 100L)
-    Integer freshness
-    ){
+    Integer freshness,
+
+    List<Long> mediaIds
+) {
+
 }

@@ -2,7 +2,10 @@ package com.mango.auction.auction.entity;
 
 import com.mango.auction.category.entity.Category;
 import com.mango.auction.common.entity.BaseTime;
+import com.mango.auction.media.constant.MediaStatus;
+import com.mango.auction.media.entity.ProductMedia;
 import com.mango.auction.user.entity.User;
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -13,10 +16,13 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -89,6 +95,22 @@ public class Auction extends BaseTime {
     @Column(name = "auction_status")
     private AuctionStatus auctionStatus = AuctionStatus.READY;
 
+    @Builder.Default
+    @OneToMany(mappedBy = "auction", cascade = CascadeType.ALL, orphanRemoval = true)
+    @jakarta.persistence.OrderBy("sequence ASC, id ASC")
+    private List<ProductMedia> productMedia = new ArrayList<>();
+
+    @NotNull
+    @Enumerated(EnumType.STRING)
+    @Builder.Default
+    private MediaStatus mediaStatus = MediaStatus.PENDING;
+
+    @Builder.Default
+    private int totalMediaCount = 0;
+
+    @Builder.Default
+    private int completedMediaCount = 0;
+
     public static Auction create(User user, Category category, String title, String description,
         Long startPrice, Long minPrice, Integer freshness, LocalDateTime startAt) {
 
@@ -133,9 +155,11 @@ public class Auction extends BaseTime {
         }
     }
 
-    public long getPriceDropPerSecond(){
+    public long getPriceDropPerSecond() {
         long durationInSeconds = Duration.between(this.startAt, this.endAt).getSeconds();
-        if (durationInSeconds <= 0) return 0;
+        if (durationInSeconds <= 0) {
+            return 0;
+        }
 
         long totalDropAmount = this.startPrice - this.minPrice;
         return totalDropAmount / durationInSeconds;
@@ -143,5 +167,25 @@ public class Auction extends BaseTime {
 
     public void soldAuction() {
         this.auctionStatus = AuctionStatus.SOLD;
+    }
+
+    public void initMedia(int count) {
+        if (count > 0) {
+            this.mediaStatus = MediaStatus.PROCESSING;
+            this.totalMediaCount = count;
+            this.completedMediaCount = 0;
+        } else {
+            this.mediaStatus = MediaStatus.COMPLETED;
+        }
+    }
+
+
+    public void reconcileMediaStatus(int actualCompletedCount, int actualFailedCount) {
+        this.completedMediaCount = actualCompletedCount;
+        if (actualFailedCount > 0) {
+            this.mediaStatus = MediaStatus.FAILED;
+        } else if (this.completedMediaCount >= this.totalMediaCount && this.totalMediaCount > 0) {
+            this.mediaStatus = MediaStatus.COMPLETED;
+        }
     }
 }

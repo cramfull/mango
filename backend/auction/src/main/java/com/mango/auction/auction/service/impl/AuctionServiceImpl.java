@@ -21,11 +21,9 @@ import com.mango.auction.auction.repository.AuctionReminderRepository;
 import com.mango.auction.auction.repository.AuctionRepository;
 import com.mango.auction.auction.service.AuctionRedisService;
 import com.mango.auction.auction.service.AuctionService;
-import com.mango.auction.bid.dto.response.BidResponseDto;
 import com.mango.auction.bid.entity.Bid;
 import com.mango.auction.bid.service.BidService;
 import com.mango.auction.bid.service.DeliveryService;
-import com.mango.auction.bid.service.impl.BidServiceImpl;
 import com.mango.auction.category.entity.Category;
 import com.mango.auction.category.repository.CategoryRepository;
 import com.mango.auction.common.dto.CursorInfo;
@@ -34,15 +32,30 @@ import com.mango.auction.common.dto.CursorRequestDto;
 import com.mango.auction.common.dto.SortInfo;
 import com.mango.auction.common.exception.CustomException;
 import com.mango.auction.common.exception.ErrorCode;
+import com.mango.auction.media.client.MediaServiceClient;
+import com.mango.auction.media.constant.MediaStatus;
+import com.mango.auction.media.dto.response.BoardMediaResponseDto;
+import com.mango.auction.media.dto.response.MediaResponseDto;
+import com.mango.auction.media.entity.Media;
+import com.mango.auction.media.entity.ProductMedia;
+import com.mango.auction.media.repository.MediaRepository;
+import com.mango.auction.media.repository.ProductMediaRepository;
 import com.mango.auction.user.entity.User;
 import com.mango.auction.user.repository.UserRepository;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+@Slf4j
 @Service
 @Transactional
 @RequiredArgsConstructor
@@ -56,7 +69,12 @@ public class AuctionServiceImpl implements AuctionService {
     private final AuctionReminderRepository auctionReminderRepository;
     private final DeliveryService deliveryService;
 
+
+    private final ProductMediaRepository productMediaRepository;
+    private final MediaRepository mediaRepository;
+
     private final BidService bidService;
+    private final MediaServiceClient mediaServiceClient;
 
     @Override
     public AuctionDetailResponseDto createAuction(Long userId,
@@ -67,7 +85,34 @@ public class AuctionServiceImpl implements AuctionService {
         Category category = categoryRepository.findById(auctionCreateRequestDto.categoryId())
             .orElseThrow(() -> new CustomException(ErrorCode.CATEGORY_NOT_FOUND));
 
-        // 아마 이미지/영상 부분을 여기서 비동기로 업로드 호출
+        List<Long> mediaIds = auctionCreateRequestDto.mediaIds();
+        if (mediaIds != null && !mediaIds.isEmpty()) {
+            // 1. 미디어 서버에서 정보 조회 (존재 확인 포함)
+            List<MediaResponseDto> mediaInfoList =
+                mediaServiceClient.getMediaList(mediaIds).getData();
+
+            if (mediaInfoList == null || mediaInfoList.size() != mediaIds.size()) {
+                throw new CustomException(ErrorCode.MEDIA_NOT_FOUND);
+            }
+
+            for (MediaResponseDto mediaInfo : mediaInfoList) {
+                // 2. 소유권 검사
+                if (!mediaInfo.userId().equals(userId)) {
+                    throw new CustomException(ErrorCode.MEDIA_ACCESS_DENIED);
+                }
+
+                // 3. 상태 확인 (PROCESSING 또는 COMPLETED 허용)
+                if (mediaInfo.status() == MediaStatus.FAILED ||
+                    mediaInfo.status() == MediaStatus.PENDING) {
+                    throw new CustomException(ErrorCode.MEDIA_NOT_PROCESSABLE);
+                }
+
+                // 4. 중복 연결 방지
+                if (productMediaRepository.existsByMediaId(mediaInfo.id())) {
+                    throw new CustomException(ErrorCode.MEDIA_ALREADY_LINKED);
+                }
+            }
+        }
 
         Auction auction = Auction.create(
             user, category,
@@ -79,15 +124,61 @@ public class AuctionServiceImpl implements AuctionService {
             auctionCreateRequestDto.startAt()
         );
 
-        auctionRepository.save(auction);
+        auction = auctionRepository.save(auction);
 
-        return AuctionDetailResponseDto.from(auction, 0L, true, false);
+        if (mediaIds != null && !mediaIds.isEmpty()) {
+            List<Media> mediaList = mediaRepository.findAllById(mediaIds);
+
+            // mediaIds 순서대로 정렬
+            Map<Long, Media> mediaMap = mediaList.stream()
+                .collect(Collectors.toMap(Media::getId, media -> media,
+                    (existing, replacement) -> existing));
+            List<Media> orderedMediaList = mediaIds.stream()
+                .map(mediaMap::get)
+                .filter(Objects::nonNull)
+                .toList();
+
+            auction.initMedia(orderedMediaList.size());
+
+            // 이미 완료/실패된 미디어가 있는지 체크하여 동기화
+            long actualCompletedCount = orderedMediaList.stream()
+                .filter(m -> m.getStatus() == MediaStatus.COMPLETED)
+                .count();
+
+            long actualFailedCount = orderedMediaList.stream()
+                .filter(m -> m.getStatus() == MediaStatus.FAILED)
+                .count();
+
+            if (actualCompletedCount > 0 || actualFailedCount > 0) {
+                auction.reconcileMediaStatus((int) actualCompletedCount, (int) actualFailedCount);
+            }
+
+            for (int i = 0; i < orderedMediaList.size(); i++) {
+                productMediaRepository.save(ProductMedia.builder()
+                    .auction(auction)
+                    .media(orderedMediaList.get(i))
+                    .sequence(i + 1)
+                    .build());
+            }
+        } else {
+            auction.initMedia(0);
+        }
+
+        List<BoardMediaResponseDto> mediaResponse = productMediaRepository.findAllByAuctionId(
+                auction.getId()).stream()
+            .map(medium -> new BoardMediaResponseDto(
+                medium.getMedia().getId(), medium.getMedia().getPath(),
+                medium.getMedia().getThumbnailPath(),
+                medium.getMedia().getType() != null ? medium.getMedia().getType().name() : null))
+            .toList();
+
+        return AuctionDetailResponseDto.from(auction, 0L, true, false, mediaResponse);
     }
 
     @Override
-    @Transactional(readOnly = true)
-    public AuctionDetailResponseDto getAuction(Long auctionId, Long userId) {
-        Auction auction = auctionRepository.findById(auctionId)
+    @Transactional
+    public AuctionDetailResponseDto getAuction(Long userId, Long auctionId) {
+        Auction auction = auctionRepository.findDetailById(auctionId)
             .orElseThrow(() -> new CustomException(ErrorCode.AUCTION_NOT_FOUND));
 
         // redis 조회수 증가
@@ -100,7 +191,31 @@ public class AuctionServiceImpl implements AuctionService {
         Boolean isOwner = auction.getUser().getId().equals(userId);
         Boolean isLiked = auctionLikeRepository.existsByUserIdAndAuctionId(userId, auctionId);
 
-        return AuctionDetailResponseDto.from(auction, displayViewCount, isOwner, isLiked);
+        if (auction.getMediaStatus() != MediaStatus.COMPLETED &&
+            auction.getMediaStatus() != MediaStatus.FAILED) {
+
+            long actualCompletedCount = auction.getProductMedia().stream()
+                .filter(m -> m.getMedia().getStatus() == MediaStatus.COMPLETED)
+                .count();
+
+            long actualFailedCount = auction.getProductMedia().stream()
+                .filter(m -> m.getMedia().getStatus() == MediaStatus.FAILED)
+                .count();
+
+            if (actualCompletedCount != auction.getCompletedMediaCount() || actualFailedCount > 0) {
+                auction.reconcileMediaStatus((int) actualCompletedCount, (int) actualFailedCount);
+                auctionRepository.save(auction);
+            }
+        }
+
+        List<BoardMediaResponseDto> media = auction.getProductMedia().stream()
+            .map(medium -> new BoardMediaResponseDto(
+                medium.getMedia().getId(), medium.getMedia().getPath(),
+                medium.getMedia().getThumbnailPath(),
+                medium.getMedia().getType() != null ? medium.getMedia().getType().name() : null))
+            .toList();
+
+        return AuctionDetailResponseDto.from(auction, displayViewCount, isOwner, isLiked, media);
     }
 
     @Override
@@ -128,12 +243,104 @@ public class AuctionServiceImpl implements AuctionService {
             auctionUpdateRequestDto.minPrice(), auctionUpdateRequestDto.freshness(),
             auctionUpdateRequestDto.startAt());
 
+        if (auctionUpdateRequestDto.mediaIds() != null) {
+            List<Long> newMediaIds = auctionUpdateRequestDto.mediaIds();
+            List<Long> oldMediaIds = productMediaRepository.findAllByAuctionId(auctionId).stream()
+                .map(m -> m.getMedia().getId())
+                .toList();
+
+            // 신규 추가된 미디어 추출 (무결성 검사용)
+            List<Long> addedMediaIds = newMediaIds.stream()
+                .filter(id -> !oldMediaIds.contains(id))
+                .toList();
+
+            if (!addedMediaIds.isEmpty()) {
+                // 무결성 검증 (존재, 소유권, 상태, 중복 방지)
+                List<MediaResponseDto> mediaInfoList =
+                    mediaServiceClient.getMediaList(addedMediaIds).getData();
+
+                if (mediaInfoList == null || mediaInfoList.size() != addedMediaIds.size()) {
+                    throw new CustomException(ErrorCode.MEDIA_NOT_FOUND);
+                }
+
+                for (MediaResponseDto mediaInfo : mediaInfoList) {
+                    if (!mediaInfo.userId().equals(userId)) {
+                        throw new CustomException(ErrorCode.MEDIA_ACCESS_DENIED);
+                    }
+                    if (mediaInfo.status() == MediaStatus.FAILED ||
+                        mediaInfo.status() == MediaStatus.PENDING) {
+                        throw new CustomException(ErrorCode.MEDIA_NOT_PROCESSABLE);
+                    }
+                    if (productMediaRepository.existsByMediaId(mediaInfo.id())) {
+                        throw new CustomException(ErrorCode.MEDIA_ALREADY_LINKED);
+                    }
+                }
+            }
+
+            // 제거된 미디어 추출 (삭제 연동용)
+            List<Long> removedMediaIds = oldMediaIds.stream()
+                .filter(id -> !newMediaIds.contains(id))
+                .toList();
+
+            if (!removedMediaIds.isEmpty()) {
+                try {
+                    mediaServiceClient.deleteMediaList(removedMediaIds);
+                } catch (Exception e) {
+                    log.warn("경매 수정 중 미디어 삭제 요청 실패: auctionId={}, mediaIds={}", auctionId,
+                        removedMediaIds, e);
+                }
+            }
+
+            // 기존 매핑 삭제 및 신규 매핑 추가
+            List<ProductMedia> oldProductMedia = productMediaRepository.findAllByAuctionId(
+                auctionId);
+            productMediaRepository.deleteAll(oldProductMedia);
+
+            // mediaIds 순서대로 정렬
+            List<Media> mediaList = mediaRepository.findAllById(newMediaIds);
+
+            Map<Long, Media> mediaMap = mediaList.stream()
+                .collect(Collectors.toMap(Media::getId, media -> media,
+                    (existing, replacement) -> existing));
+            List<Media> orderedMediaList = newMediaIds.stream()
+                .map(mediaMap::get)
+                .filter(Objects::nonNull)
+                .toList();
+
+            auction.initMedia(orderedMediaList.size());
+
+            // 상태 동기화
+            long actualCompletedCount = orderedMediaList.stream()
+                .filter(m -> m.getStatus() == MediaStatus.COMPLETED)
+                .count();
+            long actualFailedCount = orderedMediaList.stream()
+                .filter(m -> m.getStatus() == MediaStatus.FAILED)
+                .count();
+            auction.reconcileMediaStatus((int) actualCompletedCount, (int) actualFailedCount);
+
+            for (int i = 0; i < orderedMediaList.size(); i++) {
+                productMediaRepository.save(ProductMedia.builder()
+                    .auction(auction)
+                    .media(orderedMediaList.get(i))
+                    .sequence(i + 1)
+                    .build());
+            }
+        }
+
         Long viewCountDelta = auctionRedisService.getViewCountIncrement(auctionId);
         Long displayViewCount = auction.getViewCount() + viewCountDelta;
 
         Boolean isLiked = auctionLikeRepository.existsByUserIdAndAuctionId(userId, auctionId);
 
-        return AuctionDetailResponseDto.from(auction, displayViewCount, true, isLiked);
+        List<BoardMediaResponseDto> media = productMediaRepository.findAllByAuctionId(auctionId)
+            .stream()
+            .map(medium -> new BoardMediaResponseDto(
+                medium.getMedia().getId(), medium.getMedia().getPath(),
+                medium.getMedia().getThumbnailPath(),
+                medium.getMedia().getType() != null ? medium.getMedia().getType().name() : null))
+            .toList();
+
+        return AuctionDetailResponseDto.from(auction, displayViewCount, true, isLiked, media);
     }
 
     @Override
@@ -147,6 +354,26 @@ public class AuctionServiceImpl implements AuctionService {
 
         if (!auction.getAuctionStatus().equals(AuctionStatus.READY)) {
             throw new CustomException(ErrorCode.AUCTION_IN_PROGRESS);
+        }
+
+        // 미디어 삭제 연동 (Hook)
+        List<Long> mediaIds = auction.getProductMedia().stream()
+            .map(m -> m.getMedia().getId())
+            .toList();
+        if (!mediaIds.isEmpty()) {
+            TransactionSynchronizationManager.registerSynchronization(
+                new TransactionSynchronization() {
+                    @Override
+                    public void afterCommit() {
+                        try {
+                            mediaServiceClient.deleteMediaList(mediaIds);
+                        } catch (Exception e) {
+                            log.warn(
+                                "경매 삭제 후 미디어 삭제 요청 실패 (After Commit): auctionId={}, mediaIds={}",
+                                auctionId, mediaIds, e);
+                        }
+                    }
+                });
         }
 
         auctionRepository.delete(auction);
@@ -363,10 +590,10 @@ public class AuctionServiceImpl implements AuctionService {
         if (isUserBalanceSufficient(user.getBalance(), auctionBidRequestDto.requestPrice())) {
             throw new CustomException(ErrorCode.USER_HAS_NO_MONEY);
         }
-        if (isAuctionInProgress(auction.getAuctionStatus())){
-               throw new CustomException(ErrorCode.AUCTION_NOT_IN_PROGRESS);
+        if (isAuctionInProgress(auction.getAuctionStatus())) {
+            throw new CustomException(ErrorCode.AUCTION_NOT_IN_PROGRESS);
         }
-        if (Boolean.TRUE.equals(auctionRedisService.isAuctionHasWinner(auctionId))) {
+        if (auctionRedisService.isAuctionHasWinner(auctionId)) {
             throw new CustomException(ErrorCode.AUCTION_ALREADY_SOLD);
         }
 
@@ -376,7 +603,8 @@ public class AuctionServiceImpl implements AuctionService {
     @DistributedLock(key = "#auctionId")
     public AuctionBidResponseDto executeBidWithLock(Long userId, Long auctionId,
         AuctionBidRequestDto auctionBidRequestDto, LocalDateTime arrivalTime) {
-        Auction auction = auctionRepository.findById(auctionId).get();
+        Auction auction = auctionRepository.findById(auctionId)
+            .orElseThrow(() -> new CustomException(ErrorCode.AUCTION_NOT_FOUND));
 
         boolean isRegistered = false;
 
@@ -391,7 +619,8 @@ public class AuctionServiceImpl implements AuctionService {
 
             // 낙찰 성공 로직
             // 결제
-            User user = userRepository.findById(userId).get();
+            User user = userRepository.findById(userId)
+                .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
             user.payAuctionBids(serverPrice);
             // 낙찰 등록
             Bid bid = bidService.saveBid(user, auction, serverPrice);
@@ -403,14 +632,18 @@ public class AuctionServiceImpl implements AuctionService {
             Long savedAmount = auctionBidRequestDto.requestPrice() - serverPrice;
             return new AuctionBidResponseDto(bid.getId(), savedAmount, bid.getPrice());
         } catch (Exception e) {
-            if(isRegistered) auctionRedisService.deleteAuctionWinner(auctionId);
+            if (isRegistered) {
+                auctionRedisService.deleteAuctionWinner(auctionId);
+            }
             throw e;
         }
     }
 
     private long calculatePrice(Auction auction, LocalDateTime arrivalTime) {
         long passedTime = Duration.between(auction.getStartAt(), arrivalTime).getSeconds();
-        if (passedTime < 0) return auction.getStartPrice();
+        if (passedTime < 0) {
+            return auction.getStartPrice();
+        }
         long dropPrice = passedTime * auction.getPriceDropPerSecond();
         return Math.max(auction.getStartPrice() - dropPrice, auction.getMinPrice());
     }
@@ -426,7 +659,7 @@ public class AuctionServiceImpl implements AuctionService {
     }
 
     private boolean isAuctionInProgress(AuctionStatus auctionStatus) {
-        return  auctionStatus.equals(AuctionStatus.PROGRESS);
+        return auctionStatus.equals(AuctionStatus.PROGRESS);
     }
 
     private boolean validateOwner(Auction auction, Long userId) {

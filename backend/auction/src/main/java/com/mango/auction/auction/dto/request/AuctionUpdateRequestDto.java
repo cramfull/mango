@@ -7,7 +7,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.time.LocalDateTime;
 
-public record AuctionUpdateRequestDto (
+public record AuctionUpdateRequestDto(
     @NotNull
     Long categoryId,
     @NotBlank
@@ -24,8 +24,9 @@ public record AuctionUpdateRequestDto (
     @NotNull
     @Min(value = 0L)
     @Max(value = 100L)
-    Integer freshness
+    Integer freshness,
+    java.util.List<Long> mediaIds
 
-){
+) {
 
 }
