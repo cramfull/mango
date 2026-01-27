@@ -26,6 +26,7 @@ public class ChatMessageQueryRepositoryImpl implements ChatMessageQueryRepositor
         return queryFactory
             .select(Projections.constructor(ChatHistoryResponseDto.class,
                 chatMessage.id,
+                chatMessage.user.id,
                 chatMessage.user.nickname,
                 chatMessage.content,
                 chatMessage.createdAt,
