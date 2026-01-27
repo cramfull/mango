@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import useIsApp from "./UserPageApp";
 
 type RowType = "link" | "toggle" | "danger";
@@ -23,6 +24,9 @@ export default function UserSettingsPage() {
 
   const [pushOn, setPushOn] = useState(true);
 
+  const navigate = useNavigate();
+  const { userId } = useParams();
+
   const sections: SettingSection[] = [
     {
       title: "배송",
@@ -31,7 +35,7 @@ export default function UserSettingsPage() {
           key: "address",
           label: "배송지 관리",
           type: "link",
-          onClick: () => console.log("배송지 관리"),
+          onClick: () => navigate(`/user/${userId}/settings/address`),
         },
       ],
     },

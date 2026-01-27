@@ -25,6 +25,7 @@ import UserRecentAucPage from "../pages/user/UserRecentAucPage";
 import UserRecentPostsPage from "../pages/user/UserRecentPostsPage";
 import UserNotiAucPage from "../pages/user/UserNotiAucsPage";
 import UserSettingsPage from "../pages/user/UserSettingsPage";
+import AddressManagePage from "../pages/user/address/AddressManagePage";
 import UserLayout from "../pages/layout/UserLayout";
 import BuyBoardListPage from "../pages/board/BuyBoardListPage";
 import ByeBoardListPage from "../pages/board/ByeBoardListPage";
@@ -83,6 +84,7 @@ const router = createBrowserRouter([
           { path: "recent-posts", element: <UserRecentPostsPage /> },
           { path: "noti-auctions", element: <UserNotiAucPage /> },
           { path: "settings", element: <UserSettingsPage /> },
+          { path: "settings/address", element: <AddressManagePage /> },
         ],
       },
     ],
