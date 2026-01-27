@@ -24,7 +24,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 @Entity
 @Table(name = "users", uniqueConstraints = {
-    @UniqueConstraint(name = "uk_user_email", columnNames = {"email"}),
+//    @UniqueConstraint(name = "uk_user_email", columnNames = {"email"}),
     @UniqueConstraint(name = "uk_user_nickname", columnNames = {"nickname"})
 })
 public class User extends BaseTime {
@@ -33,8 +33,8 @@ public class User extends BaseTime {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @NotNull
-    private String email;
+//    @NotNull
+//    private String email;
 
     @NotNull
     @Column(length = 50)
@@ -66,15 +66,15 @@ public class User extends BaseTime {
 
     public static User create(OAuth2ResponseDto oAuth2ResponseDto) {
         return User.builder()
-            .email(oAuth2ResponseDto.email())
+//            .email(oAuth2ResponseDto.email())
             .nickname(oAuth2ResponseDto.name())
             .role(UserRole.GUEST)
             .build();
     }
 
-    public static User create(String email, String nickname, String phoneNumber) {
+    public static User create(/*String email, */String nickname, String phoneNumber) {
         return User.builder()
-            .email(email)
+//            .email(email)
             .nickname(nickname)
             .phoneNumber(phoneNumber)
             .role(UserRole.USER)
@@ -85,8 +85,8 @@ public class User extends BaseTime {
         this.isDeleted = true;
     }
 
-    public void restore(String email, String nickname) {
-        this.email = email;
+    public void restore(/*String email, */String nickname) {
+//        this.email = email;
         this.nickname = nickname;
         this.isDeleted = false;
     }

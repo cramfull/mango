@@ -45,7 +45,7 @@ public enum ErrorCode {
     WRONG_TYPE_TOKEN(HttpStatus.UNAUTHORIZED, "잘못된 서명 또는 형식의 토큰입니다."),
     UNSUPPORTED_TOKEN(HttpStatus.UNAUTHORIZED, "지원하지 않는 토큰입니다."),
 
-    INVALID_SESSION(HttpStatus.UNAUTHORIZED, "유효하지 않거나 만료된 세션입니다."),
+    INVALID_TEMP_ID(HttpStatus.UNAUTHORIZED, "유효하지 않거나 만료된 임시 소셜 ID입니다."),
 
     FORBIDDEN(HttpStatus.FORBIDDEN, "접근 권한이 없습니다."),
 

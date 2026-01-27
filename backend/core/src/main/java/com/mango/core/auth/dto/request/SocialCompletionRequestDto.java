@@ -7,7 +7,7 @@ public record SocialCompletionRequestDto(
     String phone,
     String zipcode,
     String address,
-    String addressDetail,
-    String email) {
+    String addressDetail/*,
+    String email*/) {
 
 }
