@@ -66,6 +66,14 @@ public class RouteConfig {
                         authorizationHeaderFilter.apply(new AuthorizationHeaderFilter.Config())))
                 .uri("lb://AUCTION"))
 
+            // Media Service Protected
+            .route("media-service-protected", r -> r
+                .path("/media/**")
+                .filters(f -> f.stripPrefix(1)
+                    .filter(
+                        authorizationHeaderFilter.apply(new AuthorizationHeaderFilter.Config())))
+                .uri("lb://MEDIA"))
+
             // Websocket (Chat) - Prefix 제거 여부 확인 필요하지만 보통 /ws-stomp로 들어옴.
             // Auction쪽에서 /ws-stomp로 받는지 /auction/ws-stomp로 받는지에 따라 다름.
             // 기존 코드 유지: /ws-stomp/** -> 그대로 전달.
