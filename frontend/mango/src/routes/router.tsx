@@ -36,6 +36,9 @@ import BoardLayout from "../pages/layout/BoardLayout";
 import AuctionDetailPage from "../pages/auction/AuctionDetailPage";
 import BidLayout from "../pages/layout/BidLayout";
 import BidDetailPage from "../pages/bid/BidDetailPage";
+import MoneyLayout from "../pages/layout/MoneyLayout";
+import MoneyDetailPage from "../pages/money/withdraw/MoneyDetailPage";
+import MoneyWithdrawPage from "../pages/money/withdraw/MoneyWithdrawPage";
 
 const router = createBrowserRouter([
   {
@@ -114,6 +117,21 @@ const router = createBrowserRouter([
 
       // 낙찰 상세(구매자/판매자 공용: role에 따라 화면 분기)
       { path: "detail/:bidId", element: <BidDetailPage /> },
+    ],
+  },
+
+  {
+    path: "money",
+    element: <MoneyLayout />,
+    children: [
+      // 망고머니 상세 / 내역 페이지
+      { index: true, element: <MoneyDetailPage /> },
+
+      // 인출
+      { path: "withdraw", element: <MoneyWithdrawPage /> },
+
+      // 충전
+      // { path: "charge", element: <MoneyChargePage /> },
     ],
   },
 ]);
