@@ -5,6 +5,7 @@ import com.mango.core.auth.dto.response.OAuth2ResponseDto;
 import com.mango.core.auth.jwt.JwtProvider;
 import com.mango.core.auth.util.CookieUtil;
 import com.mango.core.user.entity.SocialUser;
+import com.mango.core.auth.repository.RedisOAuth2AuthorizationRequestRepository;
 import com.mango.core.user.repository.SocialUserRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -77,18 +78,24 @@ public class CustomOAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHa
 
             // 기존 세션 쿠키 삭제
             CookieUtil.deleteCookie(request, response, "temp_social_id");
+            CookieUtil.deleteCookie(request, response,
+                RedisOAuth2AuthorizationRequestRepository.OAUTH2_AUTHORIZATION_REQUEST_COOKIE_NAME);
 
             // Refresh Token Redis 저장
             redisTemplate.opsForValue().set("RT:" + socialUser.getUser().getId(), refreshToken,
                 Duration.ofDays(14));
 
             CookieUtil.addCookie(response, "refreshToken", refreshToken, 1209600,
-                true, "/api/v1/auth"); // 14일
+                true, "/core/api/v1/auth"); // 14일
 
             response.sendRedirect(clientUrl + loginSuccessRedirectPath);
         } else {
             String tempSocialId = UUID.randomUUID().toString();
             String redisKey = "TEMP_SOCIAL_INFO:" + tempSocialId;
+
+            // [NEW] 기존 OAuth2 요청 쿠키 삭제
+            CookieUtil.deleteCookie(request, response,
+                RedisOAuth2AuthorizationRequestRepository.OAUTH2_AUTHORIZATION_REQUEST_COOKIE_NAME);
 
             OAuth2ResponseDto responseDtoWithToken = oAuth2Response.withRefreshToken(
                 socialRefreshToken);

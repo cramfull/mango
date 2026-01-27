@@ -1,17 +1,18 @@
-package com.mango.core.board.repository.query.impl;
+package com.mango.core.board.repository.query;
 
 import static com.mango.core.board.entity.QBoard.board;
 import static com.mango.core.category.entity.QCategory.category;
 import static com.mango.core.comment.entity.QComment.comment;
-import static com.mango.core.image.entity.QItemImage.itemImage;
+import static com.mango.core.media.entity.QItemMedia.itemMedia;
+import static com.mango.core.media.entity.QMedia.media;
 import static com.mango.core.user.entity.QUser.user;
 
 import com.mango.core.board.constant.BoardSortType;
 import com.mango.core.board.dto.request.BoardListRequestDto;
 import com.mango.core.board.dto.response.BoardListResponseDto;
 import com.mango.core.board.entity.Board;
-import com.mango.core.board.repository.query.BoardQueryRepository;
 import com.mango.core.category.dto.response.CategoryResponseDto;
+import com.mango.core.media.entity.QItemMedia;
 import com.mango.core.user.dto.response.BoardWriterResponseDto;
 import com.querydsl.core.types.ExpressionUtils;
 import com.querydsl.core.types.Projections;
@@ -33,6 +34,8 @@ public class BoardQueryRepositoryImpl implements BoardQueryRepository {
                 .selectFrom(board)
                 .join(board.category, category).fetchJoin()
                 .join(board.user, user).fetchJoin()
+                .leftJoin(board.itemMedia, itemMedia).fetchJoin()
+                .leftJoin(itemMedia.media).fetchJoin()
                 .where(board.id.eq(boardId))
                 .fetchOne()
         );
@@ -55,16 +58,21 @@ public class BoardQueryRepositoryImpl implements BoardQueryRepository {
     public List<BoardListResponseDto> findAllByCursorAndUserId(
         BoardListRequestDto boardListRequestDto, Long userId) {
         BoardSortType sortType = boardListRequestDto.by();
+        QItemMedia subItemMedia = new QItemMedia("subItemMedia");
 
         return queryFactory
             .select(Projections.constructor(BoardListResponseDto.class,
                 board.id,
                 board.title,
                 ExpressionUtils.as(
-                    JPAExpressions.select(itemImage.path)
-                        .from(itemImage)
-                        .where(itemImage.board.eq(board))
-                        .limit(1), "thumbnailUrl"),
+                    JPAExpressions.select(media.thumbnailPath)
+                        .from(itemMedia)
+                        .join(itemMedia.media, media)
+                        .where(itemMedia.id.eq(
+                            JPAExpressions.select(subItemMedia.id.min())
+                                .from(subItemMedia)
+                                .where(subItemMedia.board.eq(board))
+                        )), "thumbnailUrl"),
                 board.viewCount,
                 ExpressionUtils.as(
                     JPAExpressions.select(comment.count())
@@ -77,7 +85,10 @@ public class BoardQueryRepositoryImpl implements BoardQueryRepository {
                     user.id,
                     user.nickname,
                     user.profileImage),
-                board.createdAt
+                board.createdAt,
+                board.mediaStatus,
+                board.totalMediaCount,
+                board.completedMediaCount
             ))
             .from(board)
             .join(board.category, category)
@@ -95,16 +106,21 @@ public class BoardQueryRepositoryImpl implements BoardQueryRepository {
     @Override
     public List<BoardListResponseDto> findAllByCursor(BoardListRequestDto boardListRequestDto) {
         BoardSortType sortType = boardListRequestDto.by();
+        QItemMedia subItemMedia = new QItemMedia("subItemMedia");
 
         return queryFactory
             .select(Projections.constructor(BoardListResponseDto.class,
                 board.id,
                 board.title,
                 ExpressionUtils.as(
-                    JPAExpressions.select(itemImage.path)
-                        .from(itemImage)
-                        .where(itemImage.board.eq(board))
-                        .limit(1), "thumbnailUrl"),
+                    JPAExpressions.select(media.thumbnailPath)
+                        .from(itemMedia)
+                        .join(itemMedia.media, media)
+                        .where(itemMedia.id.eq(
+                            JPAExpressions.select(subItemMedia.id.min())
+                                .from(subItemMedia)
+                                .where(subItemMedia.board.eq(board))
+                        )), "thumbnailUrl"),
                 board.viewCount,
                 ExpressionUtils.as(
                     JPAExpressions.select(comment.count())
@@ -117,7 +133,10 @@ public class BoardQueryRepositoryImpl implements BoardQueryRepository {
                     user.id,
                     user.nickname,
                     user.profileImage),
-                board.createdAt
+                board.createdAt,
+                board.mediaStatus,
+                board.totalMediaCount,
+                board.completedMediaCount
             ))
             .from(board)
             .join(board.category, category)

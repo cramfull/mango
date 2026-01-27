@@ -11,7 +11,7 @@ public record UpdateBoardRequestDto(
 
     Long categoryId,
 
-    List<Long> imageIds
+    List<Long> mediaIds
 
 ) {
 

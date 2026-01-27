@@ -1,6 +1,7 @@
 package com.mango.core.board.dto.response;
 
 import com.mango.core.category.dto.response.CategoryResponseDto;
+import com.mango.core.media.constant.MediaStatus;
 import com.mango.core.user.dto.response.BoardWriterResponseDto;
 import java.time.LocalDateTime;
 
@@ -12,7 +13,10 @@ public record BoardListResponseDto(
     Long commentCount,
     CategoryResponseDto category,
     BoardWriterResponseDto writer,
-    LocalDateTime createdAt
+    LocalDateTime createdAt,
+    MediaStatus mediaStatus,
+    int totalMediaCount,
+    int completedMediaCount
 ) {
 
 }

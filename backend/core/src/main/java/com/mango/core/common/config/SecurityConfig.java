@@ -2,6 +2,7 @@ package com.mango.core.common.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mango.core.auth.filter.CustomLogoutFilter;
+import com.mango.core.auth.exception.CustomAuthenticationEntryPoint;
 import com.mango.core.auth.filter.JwtAuthenticationFilter;
 import com.mango.core.auth.handler.CustomOAuth2SuccessHandler;
 import com.mango.core.auth.jwt.JwtProvider;
@@ -10,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -27,6 +29,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 public class SecurityConfig {
 
     private final CustomOAuth2UserService customOAuth2UserService;
+    private final CustomAuthenticationEntryPoint customAuthenticationEntryPoint;
     private final CustomOAuth2SuccessHandler customOAuth2SuccessHandler;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final JwtProvider jwtProvider;
@@ -40,6 +43,8 @@ public class SecurityConfig {
         http
 //            .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .csrf(AbstractHttpConfigurer::disable)
+            .exceptionHandling(exception -> exception
+                .authenticationEntryPoint(customAuthenticationEntryPoint))
             .formLogin(AbstractHttpConfigurer::disable)
             .httpBasic(AbstractHttpConfigurer::disable)
             .sessionManagement(session -> session
@@ -47,7 +52,10 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/", "/error", "/login/**", "/oauth2/**",
                     "/api/v1/auth/**",
-                    "/api/v1/users/check-nickname")
+                    "/api/v1/users/check-nickname",
+                    "/api/v1/boards")
+                .permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/boards")
                 .permitAll()
                 .anyRequest().authenticated())
             .oauth2Login(oauth2 -> oauth2

@@ -4,9 +4,9 @@ import com.mango.core.board.constant.BoardSortType;
 import com.mango.core.board.dto.request.BoardListRequestDto;
 import com.mango.core.board.dto.request.CreateBoardRequestDto;
 import com.mango.core.board.dto.request.UpdateBoardRequestDto;
+import com.mango.core.board.dto.response.BoardDetailResponseDto;
 import com.mango.core.board.dto.response.BoardListResponseDto;
 import com.mango.core.board.dto.response.CreateBoardResponseDto;
-import com.mango.core.board.dto.response.BoardDetailResponseDto;
 import com.mango.core.board.dto.response.RecentBoardResponseDto;
 import com.mango.core.board.dto.response.UpdateBoardResponseDto;
 import com.mango.core.board.dto.response.VoteDetailResponseDto;
@@ -29,9 +29,13 @@ import com.mango.core.common.dto.ListResponseDto;
 import com.mango.core.common.dto.SortInfo;
 import com.mango.core.common.exception.CustomException;
 import com.mango.core.common.exception.ErrorCode;
-import com.mango.core.image.dto.response.BoardItemImageResponseDto;
-import com.mango.core.image.entity.Image;
-import com.mango.core.image.repository.ImageRepository;
+import com.mango.core.media.client.MediaServiceClient;
+import com.mango.core.media.constant.MediaStatus;
+import com.mango.core.media.dto.response.BoardMediaResponseDto;
+import com.mango.core.media.dto.response.MediaResponseDto;
+import com.mango.core.media.entity.Media;
+import com.mango.core.media.repository.ItemMediaRepository;
+import com.mango.core.media.repository.MediaRepository;
 import com.mango.core.user.dto.response.BoardWriterResponseDto;
 import com.mango.core.user.entity.User;
 import com.mango.core.user.repository.UserRepository;
@@ -42,11 +46,15 @@ import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 // TODO. UserDetails를 어떻게 구현하는 지에 따라 User를 조회할 지 SecurityContext에서 꺼내쓸지 다름.
 
+@Slf4j
 @Service
 @Transactional(readOnly = true)
 @RequiredArgsConstructor
@@ -55,12 +63,14 @@ public class BoardServiceImpl implements BoardService {
     private final BoardRepository boardRepository;
     private final UserRepository userRepository;
     private final CategoryRepository categoryRepository;
-    private final ImageRepository imageRepository;
+    private final MediaRepository mediaRepository;
     private final VoteRepository voteRepository;
     private final UserVoteRepository userVoteRepository;
     private final RedisRecentBoardService redisRecentBoardService;
     private final RecentBoardRepository recentBoardRepository;
     private final RedisViewCountService redisViewCountService;
+    private final ItemMediaRepository itemMediaRepository;
+    private final MediaServiceClient mediaServiceClient;
 
     @Transactional
     @Override
@@ -74,18 +84,70 @@ public class BoardServiceImpl implements BoardService {
             .orElseThrow(
                 () -> new CustomException(ErrorCode.CATEGORY_NOT_FOUND));
 
+        List<Long> mediaIds = createBoardRequestDto.mediaIds();
+        if (mediaIds != null && !mediaIds.isEmpty()) {
+            // 1. 미디어 서버에서 정보 조회 (존재 확인 포함)
+            List<MediaResponseDto> mediaInfoList =
+                mediaServiceClient.getMediaList(mediaIds).getData();
+
+            if (mediaInfoList == null || mediaInfoList.size() != mediaIds.size()) {
+                throw new CustomException(ErrorCode.MEDIA_NOT_FOUND);
+            }
+
+            for (MediaResponseDto mediaInfo : mediaInfoList) {
+                // 2. 소유권 검사
+                if (!mediaInfo.userId().equals(userId)) {
+                    throw new CustomException(ErrorCode.MEDIA_ACCESS_DENIED);
+                }
+
+                // 3. 상태 확인
+                if (mediaInfo.status() == MediaStatus.FAILED ||
+                    mediaInfo.status() == MediaStatus.PENDING) {
+                    throw new CustomException(ErrorCode.MEDIA_NOT_PROCESSABLE);
+                }
+
+                // 4. 중복 연결 방지
+                if (itemMediaRepository.existsByMediaId(mediaInfo.id())) {
+                    throw new CustomException(ErrorCode.MEDIA_ALREADY_LINKED);
+                }
+            }
+        }
+
         Board board = Board.of(createBoardRequestDto.title(), createBoardRequestDto.content(),
             createBoardRequestDto.type(), user, category);
         Vote vote = Vote.builder().board(board).build();
 
-        if (createBoardRequestDto.imageIds() != null && !createBoardRequestDto.imageIds()
-            .isEmpty()) {
-            List<Image> images = imageRepository.findAllById(createBoardRequestDto.imageIds());
-            board.updateImages(images);
+        if (mediaIds != null && !mediaIds.isEmpty()) {
+            List<Media> mediaList = mediaRepository.findAllById(mediaIds);
+
+            Map<Long, Media> mediaMap = mediaList.stream()
+                .collect(Collectors.toMap(Media::getId, media -> media,
+                    (existing, replacement) -> existing));
+            List<Media> orderedMediaList = mediaIds.stream()
+                .map(mediaMap::get)
+                .filter(Objects::nonNull)
+                .toList();
+
+            board.updateMedia(orderedMediaList);
+
+            // 이미 완료/실패된 미디어가 있는지 체크하여 동기화
+            long actualCompletedCount = orderedMediaList.stream()
+                .filter(m -> m.getStatus() == MediaStatus.COMPLETED)
+                .count();
+
+            long actualFailedCount = orderedMediaList.stream()
+                .filter(m -> m.getStatus() == MediaStatus.FAILED)
+                .count();
+
+            if (actualCompletedCount > 0 || actualFailedCount > 0) {
+                board.reconcileMediaStatus((int) actualCompletedCount, (int) actualFailedCount);
+            }
+        } else {
+            board.updateMedia(null); // 미디어가 없으면 완료 처리 및 카운트 0
         }
 
-        voteRepository.save(vote);
         board = boardRepository.save(board);
+        voteRepository.save(vote);
 
         return new CreateBoardResponseDto(board.getId());
     }
@@ -110,9 +172,72 @@ public class BoardServiceImpl implements BoardService {
             board.updateCategory(category);
         }
 
-        if (updateBoardRequestDto.imageIds() != null) {
-            List<Image> images = imageRepository.findAllById(updateBoardRequestDto.imageIds());
-            board.updateImages(images);
+        if (updateBoardRequestDto.mediaIds() != null) {
+            List<Long> newMediaIds = updateBoardRequestDto.mediaIds();
+            List<Long> oldMediaIds = board.getItemMedia().stream()
+                .map(m -> m.getMedia().getId())
+                .toList();
+
+            // 신규 추가된 미디어 추출
+            List<Long> addedMediaIds = newMediaIds.stream()
+                .filter(id -> !oldMediaIds.contains(id))
+                .toList();
+
+            if (!addedMediaIds.isEmpty()) {
+                // 무결성 검증
+                List<MediaResponseDto> mediaInfoList =
+                    mediaServiceClient.getMediaList(addedMediaIds).getData();
+
+                if (mediaInfoList == null || mediaInfoList.size() != addedMediaIds.size()) {
+                    throw new CustomException(ErrorCode.MEDIA_NOT_FOUND);
+                }
+
+                for (MediaResponseDto mediaInfo : mediaInfoList) {
+                    if (!mediaInfo.userId().equals(userId)) {
+                        throw new CustomException(ErrorCode.MEDIA_ACCESS_DENIED);
+                    }
+                    if (mediaInfo.status() == MediaStatus.FAILED ||
+                        mediaInfo.status() == MediaStatus.PENDING) {
+                        throw new CustomException(ErrorCode.MEDIA_NOT_PROCESSABLE);
+                    }
+                    if (itemMediaRepository.existsByMediaId(mediaInfo.id())) {
+                        throw new CustomException(ErrorCode.MEDIA_ALREADY_LINKED);
+                    }
+                }
+            }
+
+            // 제거된 미디어 추출
+            List<Long> removedMediaIds = oldMediaIds.stream()
+                .filter(id -> !newMediaIds.contains(id))
+                .toList();
+
+            if (!removedMediaIds.isEmpty()) {
+                TransactionSynchronizationManager.registerSynchronization(
+                    new TransactionSynchronization() {
+                        @Override
+                        public void afterCommit() {
+                            try {
+                                mediaServiceClient.deleteMediaList(removedMediaIds);
+                            } catch (Exception e) {
+                                log.warn(
+                                    "게시글 수정 중 미디어 삭제 요청 실패 (After Commit): boardId={}, mediaIds={}",
+                                    boardId, removedMediaIds, e);
+                            }
+                        }
+                    });
+            }
+
+            List<Media> mediaList = mediaRepository.findAllById(newMediaIds);
+
+            Map<Long, Media> mediaMap = mediaList.stream()
+                .collect(Collectors.toMap(Media::getId, media -> media,
+                    (existing, replacement) -> existing));
+            List<Media> orderedMediaList = newMediaIds.stream()
+                .map(mediaMap::get)
+                .filter(Objects::nonNull)
+                .toList();
+
+            board.updateMedia(orderedMediaList);
         }
 
         return new UpdateBoardResponseDto(boardId);
@@ -121,11 +246,30 @@ public class BoardServiceImpl implements BoardService {
     @Transactional
     @Override
     public void deleteBoard(Long boardId, Long userId) {
-
         Board board = boardRepository.findById(boardId)
             .orElseThrow(() -> new CustomException(ErrorCode.BOARD_NOT_FOUND));
 
         validateWriter(board, userId);
+
+        // 미디어 삭제 연동
+        List<Long> mediaIds = board.getItemMedia().stream()
+            .map(m -> m.getMedia().getId())
+            .toList();
+        if (!mediaIds.isEmpty()) {
+            TransactionSynchronizationManager.registerSynchronization(
+                new TransactionSynchronization() {
+                    @Override
+                    public void afterCommit() {
+                        try {
+                            mediaServiceClient.deleteMediaList(mediaIds);
+                        } catch (Exception e) {
+                            log.warn(
+                                "게시글 삭제 후 미디어 삭제 요청 실패 (After Commit): boardId={}, mediaIds={}",
+                                boardId, mediaIds, e);
+                        }
+                    }
+                });
+        }
 
         boardRepository.delete(board);
     }
@@ -161,9 +305,29 @@ public class BoardServiceImpl implements BoardService {
             );
         }
 
-        ListResponseDto<BoardItemImageResponseDto> imageListResponseDto = ListResponseDto.from(
-            board.getItemImages().stream()
-                .map(img -> new BoardItemImageResponseDto(img.getId(), img.getPath()))
+        // 비동기 상태 불일치 처리
+        if (board.getMediaStatus() != MediaStatus.COMPLETED
+            && board.getMediaStatus() != MediaStatus.FAILED) {
+            long actualCompletedCount = board.getItemMedia().stream()
+                .filter(m -> m.getMedia().getStatus() == MediaStatus.COMPLETED)
+                .count();
+
+            long actualFailedCount = board.getItemMedia().stream()
+                .filter(m -> m.getMedia().getStatus() == MediaStatus.FAILED)
+                .count();
+
+            if (actualCompletedCount != board.getCompletedMediaCount() || actualFailedCount > 0) {
+                board.reconcileMediaStatus((int) actualCompletedCount, (int) actualFailedCount);
+                boardRepository.save(board);
+            }
+        }
+
+        ListResponseDto<BoardMediaResponseDto> mediaListResponseDto = ListResponseDto.from(
+            board.getItemMedia().stream()
+                .map(media -> new BoardMediaResponseDto(media.getMedia().getId(),
+                    media.getMedia().getPath(),
+                    media.getMedia().getThumbnailPath(),
+                    media.getMedia().getType() != null ? media.getMedia().getType().name() : null))
                 .toList()
         );
 
@@ -176,7 +340,10 @@ public class BoardServiceImpl implements BoardService {
             board.getContent(),
             board.getType(),
             currentViewCount,
-            imageListResponseDto,
+            mediaListResponseDto,
+            board.getMediaStatus().name(),
+            board.getTotalMediaCount(),
+            board.getCompletedMediaCount(),
             voteDetailResponseDto,
             board.getCreatedAt(),
             board.getModifiedAt(),
