@@ -4,6 +4,11 @@ package com.mango.core.user.service.impl;
 import com.mango.core.auth.service.AuthService;
 import com.mango.core.common.exception.CustomException;
 import com.mango.core.common.exception.ErrorCode;
+import com.mango.core.media.client.MediaServiceClient;
+import com.mango.core.media.dto.response.MediaResponseDto;
+import com.mango.core.media.entity.MediaType;
+import com.mango.core.user.dto.request.UpdateUserRequestDto;
+import com.mango.core.user.dto.response.UserProfileResponseDto;
 import com.mango.core.user.entity.User;
 import com.mango.core.user.repository.UserRepository;
 import com.mango.core.user.service.UserService;
@@ -18,6 +23,7 @@ public class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
     private final AuthService authService;
+    private final MediaServiceClient mediaServiceClient;
 
     @Override
     public boolean isNicknameAvailable(String nickname) {
@@ -44,7 +50,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional(readOnly = true)
-    public com.mango.core.user.dto.response.UserProfileResponseDto getUserProfile(Long userId,
+    public UserProfileResponseDto getUserProfile(Long userId,
         Long requesterId) {
         User user = userRepository.findById(userId)
             .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
@@ -54,6 +60,52 @@ public class UserServiceImpl implements UserService {
         }
 
         boolean isOwner = user.getId().equals(requesterId);
-        return com.mango.core.user.dto.response.UserProfileResponseDto.from(user, isOwner);
+        return UserProfileResponseDto.from(user, isOwner);
+    }
+
+    @Override
+    @Transactional
+    public UserProfileResponseDto updateUser(Long userId,
+        UpdateUserRequestDto requestDto) {
+        User user = userRepository.findById(userId)
+            .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
+
+        if (user.getIsDeleted()) {
+            throw new CustomException(ErrorCode.USER_NOT_FOUND);
+        }
+
+        if (requestDto.nickname() != null && !requestDto.nickname().equals(user.getNickname())) {
+            if (userRepository.existsByNickname(requestDto.nickname())) {
+                throw new CustomException(ErrorCode.NICKNAME_ALREADY_EXISTS);
+            }
+        }
+
+        String profileImageUrl = null;
+        if (requestDto.profileMediaId() != null) {
+            // 1. 미디어 정보 조회
+            MediaResponseDto mediaInfo = mediaServiceClient.getMediaDetail(
+                    requestDto.profileMediaId())
+                .getData();
+
+            if (mediaInfo == null) {
+                throw new CustomException(ErrorCode.MEDIA_NOT_FOUND);
+            }
+
+            // 2. 유효성 검사
+            // 타입 검사
+            if (mediaInfo.type() != MediaType.IMAGE) {
+                throw new CustomException(ErrorCode.MEDIA_NOT_PROCESSABLE, "프로필 이미지는 사진만 가능합니다.");
+            }
+            // 소유권 검사
+            if (!mediaInfo.userId().equals(userId)) {
+                throw new CustomException(ErrorCode.MEDIA_ACCESS_DENIED);
+            }
+
+            profileImageUrl = mediaInfo.path();
+        }
+
+        user.updateProfile(requestDto.nickname(), requestDto.description(), profileImageUrl);
+
+        return UserProfileResponseDto.from(user, true);
     }
 }
