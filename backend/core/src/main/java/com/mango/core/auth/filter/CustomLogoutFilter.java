@@ -103,7 +103,7 @@ public class CustomLogoutFilter extends GenericFilterBean {
         redisTemplate.delete(redisKey);
 
         // Refresh 토큰 Cookie 값 0
-        CookieUtil.addCookie(response, "refreshToken", null, 0, true, "/api/v1/auth");
+        CookieUtil.addCookie(response, "refreshToken", null, 0, true, "/core/api/v1/auth");
 
         response.setStatus(HttpServletResponse.SC_OK);
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);

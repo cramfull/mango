@@ -83,7 +83,7 @@ public class CustomOAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHa
                 Duration.ofDays(14));
 
             CookieUtil.addCookie(response, "refreshToken", refreshToken, 1209600,
-                true, "/api/v1/auth"); // 14일
+                true, "/core/api/v1/auth"); // 14일
 
             response.sendRedirect(clientUrl + loginSuccessRedirectPath);
         } else {
