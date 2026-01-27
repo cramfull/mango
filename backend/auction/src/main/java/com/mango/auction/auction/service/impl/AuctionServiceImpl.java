@@ -28,6 +28,7 @@ import com.mango.auction.bid.service.DeliveryService;
 import com.mango.auction.bid.service.impl.BidServiceImpl;
 import com.mango.auction.category.entity.Category;
 import com.mango.auction.category.repository.CategoryRepository;
+import com.mango.auction.chat.entity.ChatRoom;
 import com.mango.auction.common.dto.CursorInfo;
 import com.mango.auction.common.dto.CursorPageResponseDto;
 import com.mango.auction.common.dto.CursorRequestDto;
@@ -79,6 +80,12 @@ public class AuctionServiceImpl implements AuctionService {
             auctionCreateRequestDto.startAt()
         );
 
+        ChatRoom chatRoom = ChatRoom.builder()
+            .auction(auction)
+            .build();
+
+        auction.setChatRoom(chatRoom);
+        
         auctionRepository.save(auction);
 
         return AuctionDetailResponseDto.from(auction, 0L, true, false);
@@ -363,8 +370,8 @@ public class AuctionServiceImpl implements AuctionService {
         if (isUserBalanceSufficient(user.getBalance(), auctionBidRequestDto.requestPrice())) {
             throw new CustomException(ErrorCode.USER_HAS_NO_MONEY);
         }
-        if (isAuctionInProgress(auction.getAuctionStatus())){
-               throw new CustomException(ErrorCode.AUCTION_NOT_IN_PROGRESS);
+        if (isAuctionInProgress(auction.getAuctionStatus())) {
+            throw new CustomException(ErrorCode.AUCTION_NOT_IN_PROGRESS);
         }
         if (Boolean.TRUE.equals(auctionRedisService.isAuctionHasWinner(auctionId))) {
             throw new CustomException(ErrorCode.AUCTION_ALREADY_SOLD);
@@ -403,14 +410,18 @@ public class AuctionServiceImpl implements AuctionService {
             Long savedAmount = auctionBidRequestDto.requestPrice() - serverPrice;
             return new AuctionBidResponseDto(bid.getId(), savedAmount, bid.getPrice());
         } catch (Exception e) {
-            if(isRegistered) auctionRedisService.deleteAuctionWinner(auctionId);
+            if (isRegistered) {
+                auctionRedisService.deleteAuctionWinner(auctionId);
+            }
             throw e;
         }
     }
 
     private long calculatePrice(Auction auction, LocalDateTime arrivalTime) {
         long passedTime = Duration.between(auction.getStartAt(), arrivalTime).getSeconds();
-        if (passedTime < 0) return auction.getStartPrice();
+        if (passedTime < 0) {
+            return auction.getStartPrice();
+        }
         long dropPrice = passedTime * auction.getPriceDropPerSecond();
         return Math.max(auction.getStartPrice() - dropPrice, auction.getMinPrice());
     }
@@ -426,7 +437,7 @@ public class AuctionServiceImpl implements AuctionService {
     }
 
     private boolean isAuctionInProgress(AuctionStatus auctionStatus) {
-        return  auctionStatus.equals(AuctionStatus.PROGRESS);
+        return auctionStatus.equals(AuctionStatus.PROGRESS);
     }
 
     private boolean validateOwner(Auction auction, Long userId) {
