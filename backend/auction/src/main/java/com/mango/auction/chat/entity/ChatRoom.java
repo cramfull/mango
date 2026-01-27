@@ -10,6 +10,8 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.MapsId;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
 import lombok.AccessLevel;
@@ -27,15 +29,15 @@ import lombok.NoArgsConstructor;
 public class ChatRoom extends BaseTime {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @NotNull
+    @Builder.Default
     @Column(name = "is_active")
-    private boolean isActive;
+    private boolean isActive = true;  // TODO. 개발용으로 채팅 방 활성화 시켜놓기
 
-    @NotNull
-    @ManyToOne(fetch = FetchType.LAZY)
+    @OneToOne
+    @MapsId
     @JoinColumn(name = "auction_id")
     private Auction auction;
 }

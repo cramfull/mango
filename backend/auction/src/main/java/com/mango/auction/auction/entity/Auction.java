@@ -1,8 +1,10 @@
 package com.mango.auction.auction.entity;
 
 import com.mango.auction.category.entity.Category;
+import com.mango.auction.chat.entity.ChatRoom;
 import com.mango.auction.common.entity.BaseTime;
 import com.mango.auction.user.entity.User;
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -13,6 +15,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
 import java.time.Duration;
@@ -22,6 +25,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 import org.springframework.util.StringUtils;
 
 @Getter
@@ -88,6 +92,10 @@ public class Auction extends BaseTime {
     @Enumerated(value = EnumType.STRING)
     @Column(name = "auction_status")
     private AuctionStatus auctionStatus = AuctionStatus.READY;
+
+    @Setter
+    @OneToOne(mappedBy = "auction", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    private ChatRoom chatRoom;
 
     public static Auction create(User user, Category category, String title, String description,
         Long startPrice, Long minPrice, Integer freshness, LocalDateTime startAt) {
