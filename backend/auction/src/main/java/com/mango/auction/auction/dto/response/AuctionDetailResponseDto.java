@@ -2,7 +2,9 @@ package com.mango.auction.auction.dto.response;
 
 import com.mango.auction.auction.entity.Auction;
 import com.mango.auction.auction.entity.AuctionStatus;
+import com.mango.auction.media.dto.response.BoardMediaResponseDto;
 import java.time.LocalDateTime;
+import java.util.List;
 
 public record AuctionDetailResponseDto(
     Long id,
@@ -18,12 +20,18 @@ public record AuctionDetailResponseDto(
     LocalDateTime startAt,
     LocalDateTime endAt,
     AuctionStatus auctionStatus,
+    List<BoardMediaResponseDto> media,
+    String mediaStatus,
+    int totalMediaCount,
+    int completedMediaCount,
 
     Boolean isOwner,
     Boolean isLiked
-){
+) {
+
     // 조회 시
-    public static AuctionDetailResponseDto from(Auction auction, Long displayViewCount, Boolean isOwner, Boolean isLiked) {
+    public static AuctionDetailResponseDto from(Auction auction, Long displayViewCount,
+        Boolean isOwner, Boolean isLiked, List<BoardMediaResponseDto> media) {
         return new AuctionDetailResponseDto(
             auction.getId(),
             auction.getUser().getId(),
@@ -38,6 +46,10 @@ public record AuctionDetailResponseDto(
             auction.getStartAt(),
             auction.getEndAt(),
             auction.getAuctionStatus(),
+            media,
+            auction.getMediaStatus().name(),
+            auction.getTotalMediaCount(),
+            auction.getCompletedMediaCount(),
             isOwner,
             isLiked
         );

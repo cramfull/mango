@@ -32,7 +32,7 @@ public class StompErrorHandler extends StompSubProtocolErrorHandler {
         return super.handleClientMessageProcessingError(clientMessage, ex);
     }
 
-    private Message<byte[]  > prepareErrorMessage(String errorMessage) {
+    private Message<byte[]> prepareErrorMessage(String errorMessage) {
         StompHeaderAccessor accessor = StompHeaderAccessor.create(StompCommand.ERROR);
 
         accessor.setMessage(errorMessage);
