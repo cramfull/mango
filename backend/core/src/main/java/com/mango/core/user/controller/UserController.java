@@ -4,12 +4,14 @@ import com.mango.core.common.dto.BaseResponse;
 import com.mango.core.common.exception.CustomException;
 import com.mango.core.common.exception.ErrorCode;
 import com.mango.core.user.dto.response.CheckNicknameResponseDto;
+import com.mango.core.user.dto.response.UserProfileResponseDto;
 import com.mango.core.user.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -20,6 +22,15 @@ import org.springframework.web.bind.annotation.RestController;
 public class UserController {
 
     private final UserService userService;
+
+    @GetMapping("/{userId}")
+    public ResponseEntity<BaseResponse<UserProfileResponseDto>> getUserProfile(
+        @PathVariable Long userId,
+        @AuthenticationPrincipal Long currentUserId
+    ) {
+        UserProfileResponseDto userProfile = userService.getUserProfile(userId, currentUserId);
+        return ResponseEntity.ok(BaseResponse.success("유저 프로필 조회 성공", userProfile));
+    }
 
     @GetMapping("/check-nickname")
     public ResponseEntity<BaseResponse<CheckNicknameResponseDto>> checkNicknameDuplication(

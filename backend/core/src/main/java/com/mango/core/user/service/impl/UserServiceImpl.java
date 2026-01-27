@@ -1,6 +1,7 @@
 package com.mango.core.user.service.impl;
 
 
+import com.mango.core.auth.service.AuthService;
 import com.mango.core.common.exception.CustomException;
 import com.mango.core.common.exception.ErrorCode;
 import com.mango.core.user.entity.User;
@@ -16,7 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
-    private final com.mango.core.auth.service.AuthService authService;
+    private final AuthService authService;
 
     @Override
     public boolean isNicknameAvailable(String nickname) {
@@ -39,5 +40,20 @@ public class UserServiceImpl implements UserService {
         } else {
             user.delete();
         }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public com.mango.core.user.dto.response.UserProfileResponseDto getUserProfile(Long userId,
+        Long requesterId) {
+        User user = userRepository.findById(userId)
+            .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
+
+        if (user.getIsDeleted()) {
+            throw new CustomException(ErrorCode.USER_NOT_FOUND);
+        }
+
+        boolean isOwner = user.getId().equals(requesterId);
+        return com.mango.core.user.dto.response.UserProfileResponseDto.from(user, isOwner);
     }
 }
