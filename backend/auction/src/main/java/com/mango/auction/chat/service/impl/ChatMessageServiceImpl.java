@@ -61,6 +61,7 @@ public class ChatMessageServiceImpl implements ChatMessageService {
 
         return new ChatResponseDto(
             chatMessage.getId(),
+            userId,
             nickname,
             chatMessage.getContent(),
             chatMessage.getCreatedAt(),
