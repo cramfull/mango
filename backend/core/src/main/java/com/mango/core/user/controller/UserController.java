@@ -4,9 +4,11 @@ import com.mango.core.common.dto.BaseResponse;
 import com.mango.core.common.exception.CustomException;
 import com.mango.core.common.exception.ErrorCode;
 import com.mango.core.user.dto.request.UpdateUserRequestDto;
+import com.mango.core.user.dto.response.AddressResponseDto;
 import com.mango.core.user.dto.response.CheckNicknameResponseDto;
 import com.mango.core.user.dto.response.UserProfileResponseDto;
 import com.mango.core.user.service.UserService;
+import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -34,6 +36,14 @@ public class UserController {
     ) {
         UserProfileResponseDto userProfile = userService.getUserProfile(userId, currentUserId);
         return ResponseEntity.ok(BaseResponse.success("유저 프로필 조회 성공", userProfile));
+    }
+
+    @GetMapping("/addresses")
+    public ResponseEntity<BaseResponse<List<AddressResponseDto>>> getUserAddresses(
+        @AuthenticationPrincipal Long userId
+    ) {
+        List<AddressResponseDto> addresses = userService.getUserAddresses(userId);
+        return ResponseEntity.ok(BaseResponse.success("유저 배송지 목록 조회 성공", addresses));
     }
 
     @PatchMapping

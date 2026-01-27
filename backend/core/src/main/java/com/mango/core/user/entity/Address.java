@@ -68,7 +68,7 @@ public class Address {
             .zipcode(zipcode)
             .address(address)
             .addressDetail(addressDetail)
-            .alias("기본 배송지")
+            .alias(address)
             .isDefault(true)
             .build();
     }

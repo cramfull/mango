@@ -7,4 +7,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface AddressRepository extends JpaRepository<Address, Long> {
 
     void deleteByUser(User user);
+
+    java.util.List<Address> findAllByUser(User user);
 }

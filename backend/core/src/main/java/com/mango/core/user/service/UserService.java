@@ -1,7 +1,9 @@
 package com.mango.core.user.service;
 
 import com.mango.core.user.dto.request.UpdateUserRequestDto;
+import com.mango.core.user.dto.response.AddressResponseDto;
 import com.mango.core.user.dto.response.UserProfileResponseDto;
+import java.util.List;
 
 public interface UserService {
 
@@ -12,4 +14,6 @@ public interface UserService {
     UserProfileResponseDto getUserProfile(Long userId, Long requesterId);
 
     UserProfileResponseDto updateUser(Long userId, UpdateUserRequestDto requestDto);
+
+    List<AddressResponseDto> getUserAddresses(Long userId);
 }

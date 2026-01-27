@@ -8,10 +8,13 @@ import com.mango.core.media.client.MediaServiceClient;
 import com.mango.core.media.dto.response.MediaResponseDto;
 import com.mango.core.media.entity.MediaType;
 import com.mango.core.user.dto.request.UpdateUserRequestDto;
+import com.mango.core.user.dto.response.AddressResponseDto;
 import com.mango.core.user.dto.response.UserProfileResponseDto;
 import com.mango.core.user.entity.User;
+import com.mango.core.user.repository.AddressRepository;
 import com.mango.core.user.repository.UserRepository;
 import com.mango.core.user.service.UserService;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +27,7 @@ public class UserServiceImpl implements UserService {
     private final UserRepository userRepository;
     private final AuthService authService;
     private final MediaServiceClient mediaServiceClient;
+    private final AddressRepository addressRepository;
 
     @Override
     public boolean isNicknameAvailable(String nickname) {
@@ -107,5 +111,20 @@ public class UserServiceImpl implements UserService {
         user.updateProfile(requestDto.nickname(), requestDto.description(), profileImageUrl);
 
         return UserProfileResponseDto.from(user, true);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<AddressResponseDto> getUserAddresses(Long userId) {
+        User user = userRepository.findById(userId)
+            .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
+
+        if (user.getIsDeleted()) {
+            throw new CustomException(ErrorCode.USER_NOT_FOUND);
+        }
+
+        return addressRepository.findAllByUser(user).stream()
+            .map(AddressResponseDto::from)
+            .toList();
     }
 }
