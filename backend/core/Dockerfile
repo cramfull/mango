@@ -23,7 +23,7 @@ FROM bellsoft/liberica-openjdk-alpine:17
 WORKDIR /app
 
 # 빌드 단계에서 생성된 jar 파일만 복사 (이미지 경량화)
-COPY --from=builder /app/build/libs/*-SNAPSHOT.jar app.jar
+COPY --from=builder /app/build/libs/*.jar app.jar
 
 # 각 서비스에 맞는 포트 노출
 EXPOSE 8081
