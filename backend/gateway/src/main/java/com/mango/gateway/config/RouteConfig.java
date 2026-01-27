@@ -32,11 +32,24 @@ public class RouteConfig {
             // Path: /core/api/v1/** -> /api/v1/** (StripPrefix + Auth)
             // Core Service Public Boards (Must be BEFORE protected core route)
              .route("core-service-boards-public", r -> r
-                .predicate(exchange -> 
+                .predicate(exchange ->
                     exchange.getRequest().getURI().getPath().equals("/core/api/v1/boards") &&
                     exchange.getRequest().getMethod().name().equals("GET")
                 )
                 .filters(f -> f.stripPrefix(1))
+                .uri("lb://CORE"))
+
+            // Core Service Users (Optional Auth) - GET /api/v1/users/**
+            .route("core-service-users-public", r -> r
+                .path("/core/api/v1/users/**")
+                .and()
+                .method("GET")
+                .filters(f -> {
+                    AuthorizationHeaderFilter.Config config = new AuthorizationHeaderFilter.Config();
+                    config.setRequired(false);
+                    return f.stripPrefix(1)
+                        .filter(authorizationHeaderFilter.apply(config));
+                })
                 .uri("lb://CORE"))
 
             // Protected Endpoints (With Auth)
