@@ -1,0 +1,28 @@
+import Header from "../../components/header/Header";
+import BottomNav from "../../components/nav/BottomNav";
+import { Outlet } from "react-router-dom";
+import useIsApp from "../../pages/user/UserPageApp";
+
+const BidLayout = () => {
+  const isApp = useIsApp(768);
+
+  return (
+    <div className="min-h-screen bg-[#f7f4ee]">
+      <Header />
+
+      {!isApp ? (
+        <div className="mx-auto max-w-5xl px-4 md:px-12 lg:px-24 py-10">
+          <div className="min-h-[calc(100vh-160px)]">
+            <Outlet />
+          </div>
+        </div>
+      ) : (
+        <Outlet />
+      )}
+
+      <BottomNav />
+    </div>
+  );
+};
+
+export default BidLayout;
