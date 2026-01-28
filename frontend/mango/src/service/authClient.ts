@@ -9,7 +9,6 @@ const authClient = axios.create({
 // 요청 인터셉터
 authClient.interceptors.request.use((config) => {
   const authorization = useAuthStore.getState().accessToken;
-  console.log(authorization);
   if (authorization) {
     config.headers.Authorization = "Bearer " + authorization;
   }
