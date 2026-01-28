@@ -411,4 +411,7 @@ data/*.csv
 data/*.json
 !data/sample_*.json  # 샘플 데이터만 예외적으로 허용하고 싶을 때
 
+db_data/
+chroma_data/
+
 # End of https://www.toptal.com/developers/gitignore/api/visualstudiocode,macos,windows,intellij,python,jupyternotebooks,venv

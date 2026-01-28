@@ -14,3 +14,4 @@ chromadb
 
 # Utility
 pydantic
+tenacity
