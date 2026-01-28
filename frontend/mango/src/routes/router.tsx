@@ -40,6 +40,9 @@ import ChatPage from "../pages/chat/ChatPage";
 import MoneyLayout from "../pages/layout/MoneyLayout";
 import MoneyDetailPage from "../pages/money/withdraw/MoneyDetailPage";
 import MoneyWithdrawPage from "../pages/money/withdraw/MoneyWithdrawPage";
+import MoneyChargePage from "../pages/money/charge/MoneyChargePage";
+import ChargeSuccessPage from "../pages/money/charge/ChargeSuccessPage";
+import ChargeFailPage from "../pages/money/charge/ChargeFailPage";
 
 const router = createBrowserRouter([
   {
@@ -134,9 +137,14 @@ const router = createBrowserRouter([
       { path: "withdraw", element: <MoneyWithdrawPage /> },
 
       // 충전
-      // { path: "charge", element: <MoneyChargePage /> },
+      {
+        path: "charge",
+        element: <MoneyChargePage />,
+      },
     ],
   },
+  { path: "success", element: <ChargeSuccessPage /> },
+  { path: "fail", element: <ChargeFailPage /> },
 ]);
 
 export default function Router() {
