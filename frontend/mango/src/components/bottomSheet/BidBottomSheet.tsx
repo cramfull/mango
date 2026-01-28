@@ -2,12 +2,13 @@ import { useState } from "react";
 import Button from "../buttons/Button";
 
 interface BidContentProps {
-  title: string;
-  category: string;
-  price: number;
+  // title: string;
+  // category: string;
+  // price: number;
+  onClose: () => void;
 }
 
-const BidBottomSheet = ({ title, category, price }: BidContentProps) => {
+const BidBottomSheet = ({ onClose }: BidContentProps) => {
   const [isOpened, setIsOpened] = useState(false);
 
   return (
