@@ -81,9 +81,11 @@ public class Board extends BaseTime {
     private MediaStatus mediaStatus = MediaStatus.PENDING;
 
     @Builder.Default
+    @Column(name = "total_media__count")
     private int totalMediaCount = 0;
 
     @Builder.Default
+    @Column(name = "completed_media_count")
     private int completedMediaCount = 0;
 
     public static Board of(String title, String content, BoardType type, User user,
