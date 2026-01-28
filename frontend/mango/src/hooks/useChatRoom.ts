@@ -23,7 +23,7 @@ interface UseChatRoomProps {
   roomId: number;
 }
 
-export const useChatRoom = ({ roomId }: UseChatRoomProps) => {
+const useChatRoom = ({ roomId }: UseChatRoomProps) => {
   const { accessToken, login } = useAuthStore();
 
   const clientRef = useRef<Client | null>(null);
@@ -131,3 +131,5 @@ export const useChatRoom = ({ roomId }: UseChatRoomProps) => {
     isFetchingNextPage,
   };
 };
+
+export default useChatRoom;

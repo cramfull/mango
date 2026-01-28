@@ -5,13 +5,13 @@ import ByeImage from "../../assets/bye.svg";
 import Button from "../../components/buttons/Button";
 import BottomSheet from "../../components/bottomSheet/BottomSheet";
 import { useEffect, useState } from "react";
-import type { AuctionDetailType } from "../../type/auction/auctionDetailType";
+import type { AuctionDetailType } from "../../type/auction/auctions/auctionDetailType";
 import ChatContainer from "../../components/chat/ChatContainer";
 import BidBottomSheet from "../../components/bottomSheet/BidBottomSheet";
-import { getAuctionDetail } from "../../service/auction/auctionDetail/getAuctionDetail";
+import { getAuctionDetail } from "../../service/auction/auctions/getAuctionDetail";
 import ChatContent from "../../components/chat/ChatContent";
 import ChatInput from "../../components/chat/ChatInput";
-import { useChatRoom } from "../../hooks/useChatRoom";
+import useChatRoom from "../../hooks/useChatRoom";
 
 const AuctionDetailPage = () => {
   const { id } = useParams();

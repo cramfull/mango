@@ -1,7 +1,7 @@
 import BottomSheet from "../../components/bottomSheet/BottomSheet";
 import ChatContent from "../../components/chat/ChatContent";
 import ChatInput from "../../components/chat/ChatInput";
-import { useChatRoom } from "../../hooks/useChatRoom";
+import useChatRoom from "../../hooks/useChatRoom";
 
 const ChatPage = () => {
   const actionId = 1;
