@@ -26,4 +26,15 @@ public class RecommendServiceImpl implements RecommendService {
             log.error("[비동기] AI 서버 전송 중 오류 발생 : {}", e.getMessage());
         }
     }
+
+    @Async("recommendTaskExecutor")
+    @Override
+    public void deleteFromVectorDbAsync(String itemType, Long itemId) {
+        try {
+            boardRecommendClient.deleteFromVectorDb(itemType, itemId);
+            log.info("✅ [비동기] AI 서버 데이터 삭제 요청 완료 (Path: {}/{})", itemType, itemId);
+        } catch (Exception e) {
+            log.error("🚨 [비동기] AI 서버 삭제 요청 중 오류 발생: {}", e.getMessage());
+        }
+    }
 }

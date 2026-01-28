@@ -256,6 +256,18 @@ public class BoardServiceImpl implements BoardService {
             board.updateMedia(orderedMediaList);
         }
 
+        recommendService.sendToVectorDbAsync(
+            new ItemRecommendRequestDto(
+                board.getId(),
+                ItemType.BOARD,
+                SubType.valueOf(board.getType().name()),
+                board.getTitle(),
+                board.getContent(),
+                board.getCategory().getName(),
+                userId
+            )
+        );
+
         return new UpdateBoardResponseDto(boardId);
     }
 
@@ -288,6 +300,7 @@ public class BoardServiceImpl implements BoardService {
         }
 
         boardRepository.delete(board);
+        recommendService.deleteFromVectorDbAsync(board.getType().name(), boardId);
     }
 
     @Override
