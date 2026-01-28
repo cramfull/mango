@@ -33,6 +33,5 @@ COPY --from=builder /app/build/libs/*-SNAPSHOT.jar app.jar
 
 EXPOSE 8083
 
-# 3. 실행 시 'prod' 프로필 활성화
-# -Dspring.profiles.active=prod 옵션을 추가합니다.
-ENTRYPOINT ["java", "-Dspring.profiles.active=prod", "-jar", "app.jar"]
+# 3. 실행
+ENTRYPOINT ["java", "-jar", "app.jar"]
