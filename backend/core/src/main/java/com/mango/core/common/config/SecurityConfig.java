@@ -57,6 +57,8 @@ public class SecurityConfig {
                 .permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/boards")
                 .permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/users/**")
+                .permitAll()
                 .anyRequest().authenticated())
             .oauth2Login(oauth2 -> oauth2
                 .authorizationEndpoint(config -> config

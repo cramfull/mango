@@ -90,4 +90,18 @@ public class User extends BaseTime {
         this.nickname = nickname;
         this.isDeleted = false;
     }
+
+    public void updateProfile(String nickname, String description, String profileImage) {
+        if (nickname != null) {
+            this.nickname = nickname;
+        }
+        if (description != null) {
+            this.description = description;
+        }
+        // profileImage can be null if not updated, or a new URL if updated.
+        // Logic handled in Service: if profileMediaId is provided, profileImage will be passed here.
+        if (profileImage != null) {
+            this.profileImage = profileImage;
+        }
+    }
 }

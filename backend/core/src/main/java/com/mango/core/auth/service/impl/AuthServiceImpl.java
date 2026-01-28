@@ -229,6 +229,9 @@ public class AuthServiceImpl implements AuthService {
                 user.restore(/*effectiveEmail, */request.nickname());
                 // Dirty Checking에 의해 업데이트되지만 명시적으로 호출
                 userRepository.save(user);
+                
+                // [Address Cleanup] 재가입 시 기존 주소 데이터 삭제 (중복 누적 방지)
+                addressRepository.deleteByUser(user);
             }
             isCreated = true;
 
