@@ -12,7 +12,9 @@ public record BalanceResponseDto(
     String description,
     LocalDateTime createdAt
 ) {
-    public static BalanceResponseDto of(Long id, Long amount, BalanceType balanceType, String description, LocalDateTime createdAt) {
+
+    public static BalanceResponseDto of(Long id, Long amount, BalanceType balanceType,
+        String description, LocalDateTime createdAt) {
         return BalanceResponseDto.builder()
             .id(id)
             .amount(amount)

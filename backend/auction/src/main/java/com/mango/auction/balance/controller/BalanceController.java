@@ -24,7 +24,8 @@ public class BalanceController {
         @RequestParam(required = false) Long cursorId,
         @RequestParam(defaultValue = "20") int size
     ) {
-        CursorPageResponseDto<BalanceResponseDto> response = balanceService.getBalanceHistory(userId, cursorId, size);
+        CursorPageResponseDto<BalanceResponseDto> response = balanceService.getBalanceHistory(
+            userId, cursorId, size);
         return ResponseEntity.ok(BaseResponse.success("거래 내역 조회 성공", response));
     }
 }

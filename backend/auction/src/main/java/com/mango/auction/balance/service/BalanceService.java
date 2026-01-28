@@ -5,5 +5,6 @@ import com.mango.auction.common.dto.CursorPageResponseDto;
 
 public interface BalanceService {
 
-    CursorPageResponseDto<BalanceResponseDto> getBalanceHistory(Long userId, Long cursorId, int size);
+    CursorPageResponseDto<BalanceResponseDto> getBalanceHistory(Long userId, Long cursorId,
+        int size);
 }

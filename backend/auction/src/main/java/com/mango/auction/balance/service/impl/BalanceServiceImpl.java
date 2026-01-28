@@ -1,23 +1,19 @@
 package com.mango.auction.balance.service.impl;
 
+import static com.mango.auction.balance.entity.QBalance.balance;
+
 import com.mango.auction.balance.dto.response.BalanceResponseDto;
 import com.mango.auction.balance.entity.AdminBalanceHistory;
 import com.mango.auction.balance.entity.AdminBalanceType;
 import com.mango.auction.balance.entity.Balance;
-import com.mango.auction.balance.entity.BalanceType;
 import com.mango.auction.balance.entity.Charge;
 import com.mango.auction.balance.repository.AdminBalanceHistoryRepository;
-import com.mango.auction.balance.repository.BalanceRepository;
 import com.mango.auction.balance.repository.ChargeRepository;
 import com.mango.auction.balance.service.BalanceService;
 import com.mango.auction.bid.entity.Bid;
 import com.mango.auction.bid.repository.BidRepository;
 import com.mango.auction.common.dto.CursorInfo;
 import com.mango.auction.common.dto.CursorPageResponseDto;
-import com.mango.auction.common.exception.CustomException;
-import com.mango.auction.common.exception.ErrorCode;
-import com.mango.auction.user.entity.User;
-import com.mango.auction.user.repository.UserRepository;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import java.util.ArrayList;
@@ -30,24 +26,20 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import static com.mango.auction.balance.entity.QBalance.balance;
-
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class BalanceServiceImpl implements BalanceService {
 
-    private final BalanceRepository balanceRepository;
     private final BidRepository bidRepository;
     private final ChargeRepository chargeRepository;
     private final AdminBalanceHistoryRepository adminBalanceHistoryRepository;
     private final JPAQueryFactory queryFactory;
-    private final UserRepository userRepository;
 
     @Override
-    public CursorPageResponseDto<BalanceResponseDto> getBalanceHistory(Long userId, Long cursorId, int size) {
-        
-        // 1. Fetch Balances with Cursor Pagination
+    public CursorPageResponseDto<BalanceResponseDto> getBalanceHistory(Long userId, Long cursorId,
+        int size) {
+
         List<Balance> balances = queryFactory
             .selectFrom(balance)
             .where(
@@ -62,14 +54,14 @@ public class BalanceServiceImpl implements BalanceService {
         if (hasNext) {
             balances.remove(size);
         }
-        
+
         Long nextCursorId = hasNext ? balances.get(balances.size() - 1).getId() : null;
 
         if (balances.isEmpty()) {
-            return CursorPageResponseDto.of(new ArrayList<>(), false, null);
+            return CursorPageResponseDto.of(CursorInfo.of(false, null, null), null,
+                new ArrayList<>());
         }
 
-        // 2. Collect IDs for each type
         List<Long> bidIds = new ArrayList<>();
         List<Long> chargeIds = new ArrayList<>();
         List<Long> adminHistoryIds = new ArrayList<>();
@@ -82,7 +74,6 @@ public class BalanceServiceImpl implements BalanceService {
             }
         }
 
-        // 3. Bulk Fetch Reference Data
         Map<Long, Bid> bidMap = bidIds.isEmpty() ? Collections.emptyMap() :
             bidRepository.findAllById(bidIds).stream()
                 .collect(Collectors.toMap(Bid::getId, Function.identity()));
@@ -91,19 +82,21 @@ public class BalanceServiceImpl implements BalanceService {
             chargeRepository.findAllById(chargeIds).stream()
                 .collect(Collectors.toMap(Charge::getId, Function.identity()));
 
-        Map<Long, AdminBalanceHistory> adminMap = adminHistoryIds.isEmpty() ? Collections.emptyMap() :
-            adminBalanceHistoryRepository.findAllById(adminHistoryIds).stream()
-                .collect(Collectors.toMap(AdminBalanceHistory::getId, Function.identity()));
+        Map<Long, AdminBalanceHistory> adminMap =
+            adminHistoryIds.isEmpty() ? Collections.emptyMap() :
+                adminBalanceHistoryRepository.findAllById(adminHistoryIds).stream()
+                    .collect(Collectors.toMap(AdminBalanceHistory::getId, Function.identity()));
 
-        // 4. map to DTO
         List<BalanceResponseDto> responseDtos = balances.stream()
             .map(b -> mapToDto(b, bidMap, chargeMap, adminMap))
             .toList();
 
-        return CursorPageResponseDto.of(CursorInfo.of(hasNext, nextCursorId, null), null, responseDtos);
+        return CursorPageResponseDto.of(CursorInfo.of(hasNext, nextCursorId, null), null,
+            responseDtos);
     }
 
-    private BalanceResponseDto mapToDto(Balance balance, Map<Long, Bid> bidMap, Map<Long, Charge> chargeMap, Map<Long, AdminBalanceHistory> adminMap) {
+    private BalanceResponseDto mapToDto(Balance balance, Map<Long, Bid> bidMap,
+        Map<Long, Charge> chargeMap, Map<Long, AdminBalanceHistory> adminMap) {
         Long amount = 0L;
         Long refId = balance.getTypeRefId();
 
@@ -122,7 +115,7 @@ public class BalanceServiceImpl implements BalanceService {
                 if (adminMap.containsKey(refId)) {
                     AdminBalanceHistory history = adminMap.get(refId);
                     if (history.getAdminBalanceType() == AdminBalanceType.PAY) {
-                         amount = history.getAmount(); // 정산 (+)
+                        amount = history.getAmount(); // 정산 (+)
                     }
                 }
                 break;
