@@ -3,11 +3,13 @@ package com.mango.core.user.controller;
 import com.mango.core.common.dto.BaseResponse;
 import com.mango.core.common.exception.CustomException;
 import com.mango.core.common.exception.ErrorCode;
+import com.mango.core.user.dto.request.AddAddressRequestDto;
 import com.mango.core.user.dto.request.UpdateUserRequestDto;
 import com.mango.core.user.dto.response.AddressResponseDto;
 import com.mango.core.user.dto.response.CheckNicknameResponseDto;
 import com.mango.core.user.dto.response.UserProfileResponseDto;
 import com.mango.core.user.service.UserService;
+import java.net.URI;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +19,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -44,6 +47,18 @@ public class UserController {
     ) {
         List<AddressResponseDto> addresses = userService.getUserAddresses(userId);
         return ResponseEntity.ok(BaseResponse.success("유저 배송지 목록 조회 성공", addresses));
+    }
+
+    @PostMapping("/addresses")
+    public ResponseEntity<BaseResponse<Object>> addAddress(
+        @AuthenticationPrincipal Long userId,
+        @RequestBody AddAddressRequestDto requestDto
+    ) {
+        Long addressId = userService.addAddress(userId, requestDto);
+        URI location = URI.create("/core/api/v1/users/addresses/" + addressId);
+
+        return ResponseEntity.created(location)
+            .body(BaseResponse.success("배송지 추가 성공", Map.of("id", addressId)));
     }
 
     @PatchMapping

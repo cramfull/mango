@@ -72,4 +72,8 @@ public class Address {
             .isDefault(true)
             .build();
     }
+
+    public void changeDefaultStatus(boolean isDefault) {
+        this.isDefault = isDefault;
+    }
 }

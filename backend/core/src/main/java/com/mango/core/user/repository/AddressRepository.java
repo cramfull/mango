@@ -9,4 +9,6 @@ public interface AddressRepository extends JpaRepository<Address, Long> {
     void deleteByUser(User user);
 
     java.util.List<Address> findAllByUser(User user);
+
+    java.util.Optional<Address> findByUserAndIsDefaultTrue(User user);
 }

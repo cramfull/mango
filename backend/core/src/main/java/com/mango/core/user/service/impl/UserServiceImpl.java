@@ -7,9 +7,11 @@ import com.mango.core.common.exception.ErrorCode;
 import com.mango.core.media.client.MediaServiceClient;
 import com.mango.core.media.dto.response.MediaResponseDto;
 import com.mango.core.media.entity.MediaType;
+import com.mango.core.user.dto.request.AddAddressRequestDto;
 import com.mango.core.user.dto.request.UpdateUserRequestDto;
 import com.mango.core.user.dto.response.AddressResponseDto;
 import com.mango.core.user.dto.response.UserProfileResponseDto;
+import com.mango.core.user.entity.Address;
 import com.mango.core.user.entity.User;
 import com.mango.core.user.repository.AddressRepository;
 import com.mango.core.user.repository.UserRepository;
@@ -126,5 +128,36 @@ public class UserServiceImpl implements UserService {
         return addressRepository.findAllByUser(user).stream()
             .map(AddressResponseDto::from)
             .toList();
+    }
+
+    @Override
+    @Transactional
+    public Long addAddress(Long userId, AddAddressRequestDto requestDto) {
+        User user = userRepository.findById(userId)
+            .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
+
+        if (user.getIsDeleted()) {
+            throw new CustomException(ErrorCode.USER_NOT_FOUND);
+        }
+
+        // 기본 배송지 설정 처리
+        if (requestDto.isDefault()) {
+            addressRepository.findByUserAndIsDefaultTrue(user)
+                .ifPresent(address -> address.changeDefaultStatus(false));
+        }
+
+        Address address = Address.builder()
+            .user(user)
+            .name(requestDto.name())
+            .phoneNumber(requestDto.phoneNumber())
+            .zipcode(requestDto.zipcode())
+            .address(requestDto.address())
+            .addressDetail(requestDto.addressDetail())
+            .alias(requestDto.alias())
+            .isDefault(requestDto.isDefault())
+            .build();
+
+        addressRepository.save(address);
+        return address.getId();
     }
 }
