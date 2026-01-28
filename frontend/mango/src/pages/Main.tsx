@@ -13,17 +13,18 @@ import ArrowButton from "../components/buttons/ArrowButton";
 import AuctionSection from "../components/auction/AuctionSection";
 
 import SnapPostCard from "../components/auction/snap/SnapPostCard";
-import BoardPostCard from "../components/board/BoardPostCard";
+// import BoardPostCard from "../components/board/BoardPostCard";
+import type { AuctionItem } from "../components/auction/AuctionItemCard";
 
-type AuctionItem = {
-  id: string;
-  title: string;
-  img: string;
-  startPrice?: number;
-  currentPrice?: number;
-  timeText: string; // "02:00:02" 같은 표시용
-  status: "scheduled" | "live";
-};
+// type AuctionItem = {
+//   id: string;
+//   title: string;
+//   img: string;
+//   startPrice?: number;
+//   currentPrice?: number;
+//   timeText: string; // "02:00:02" 같은 표시용
+//   status: "scheduled" | "live";
+// };
 
 type CardItem = {
   id: string;
@@ -41,7 +42,7 @@ const MainPage = () => {
         img: "https://images.unsplash.com/photo-1519096845289-95806ee03a1a?auto=format&fit=crop&w=800&q=60",
         startPrice: 30000,
         timeText: "02:00:02",
-        status: "scheduled",
+        status: "PROGRESS",
       },
       {
         id: "a2",
@@ -49,7 +50,7 @@ const MainPage = () => {
         img: "https://images.unsplash.com/photo-1502741338009-cac2772e18bc?auto=format&fit=crop&w=800&q=60",
         startPrice: 30000,
         timeText: "02:00:02",
-        status: "scheduled",
+        status: "PROGRESS",
       },
     ],
     [],
@@ -64,7 +65,7 @@ const MainPage = () => {
         currentPrice: 25000,
         startPrice: 30000,
         timeText: "지금 입찰하기",
-        status: "live",
+        status: "PROGRESS",
       },
       {
         id: "b2",
@@ -73,7 +74,7 @@ const MainPage = () => {
         currentPrice: 25000,
         startPrice: 30000,
         timeText: "지금 입찰하기",
-        status: "live",
+        status: "PROGRESS",
       },
     ],
     [],
@@ -275,7 +276,7 @@ const PromoCard = ({
   );
 };
 
-const CarouselGrid = ({ cards }: { cards: CardItem[] }) => {
+const CarouselGrid = ({}: { cards: CardItem[] }) => {
   return (
     <div className="relative">
       <ArrowButton
@@ -292,9 +293,10 @@ const CarouselGrid = ({ cards }: { cards: CardItem[] }) => {
       />
 
       <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-        {cards.slice(0, 6).map((c) => (
-          <BoardPostCard key={c.id} post={c} />
-        ))}
+        {/* {cards.slice(0, 6).map((c) => (
+          // <BoardPostCard key={c.id} post={c} />
+          
+        ))} */}
       </div>
     </div>
   );

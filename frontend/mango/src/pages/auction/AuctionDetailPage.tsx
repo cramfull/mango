@@ -62,9 +62,9 @@ const AuctionDetailPage = () => {
     url: window.location.href,
   };
 
-  const handleBidClose = () => {
-    setBidOn(false);
-  };
+  // const handleBidClose = () => {
+  //   setBidOn(false);
+  // };
 
   const handleLinkButton = async () => {
     if (!navigator.share) {
@@ -178,7 +178,7 @@ const AuctionDetailPage = () => {
           />
 
           {/* 바텀시트 */}
-          <BidBottomSheet onClose={() => handleBidClose} />
+          <BidBottomSheet />
         </>
       )}
       {chatOpened && (
