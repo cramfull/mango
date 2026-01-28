@@ -7,8 +7,13 @@ public record ChatHistoryRequestDto(
     Integer size,
     ChatSortType by
 ) {
-    public ChatHistoryRequestDto{
-        if (size == null || size < 10) size = 20;
-        if (by == null) by = ChatSortType.UP;
+
+    public ChatHistoryRequestDto {
+        if (size == null || size < 10) {
+            size = 20;
+        }
+        if (by == null) {
+            by = ChatSortType.UP;
+        }
     }
 }

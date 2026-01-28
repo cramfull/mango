@@ -5,11 +5,17 @@ import com.mango.auction.auction.dto.response.AuctionLikeResponseDto;
 import com.mango.auction.auction.dto.response.AuctionReminderResponseDto;
 import com.mango.auction.auction.dto.response.AuctionSimpleResponseDto;
 import com.mango.auction.auction.dto.response.RecentAuctionResponseDto;
+import com.mango.auction.auction.entity.Auction;
 import com.mango.auction.common.dto.CursorRequestDto;
 import java.util.List;
+import java.util.Optional;
 
 public interface AuctionQueryRepository {
-    List<AuctionSimpleResponseDto> findAllWithCursor(Long userId, AuctionRequestDto auctionRequestDto);
+
+    Optional<Auction> findDetailById(Long auctionId);
+
+    List<AuctionSimpleResponseDto> findAllWithCursor(Long userId,
+        AuctionRequestDto auctionRequestDto);
 
     List<AuctionLikeResponseDto> findAllLikesWithCursor(Long userId,
         CursorRequestDto cursorRequestDto);
