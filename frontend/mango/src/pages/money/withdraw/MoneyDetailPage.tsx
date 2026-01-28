@@ -106,6 +106,7 @@ export default function MoneyDetailPage() {
 
   const handleChargeClick = () => {
     // TODO: 충전 연결
+    navigate("/money/charge");
   };
 
   return (
