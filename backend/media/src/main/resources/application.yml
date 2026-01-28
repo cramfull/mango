@@ -1,0 +1,68 @@
+server:
+  port: ${MEDIA_PORT}
+
+spring:
+  application:
+    name: media
+
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${MYSQL_HOST}:${MYSQL_PORT}/${MYSQL_DATABASE:mango_db}?serverTimezone=Asia/Seoul&useSSL=false&allowPublicKeyRetrieval=true
+    username: ${MYSQL_USER}
+    password: ${MYSQL_PASSWORD}
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: false
+        highlight_sql: false
+        dialect: org.hibernate.dialect.MySQLDialect
+        enable_lazy_load_no_trans: false
+        default_batch_fetch_size: 100
+
+  # Redis (로컬)
+  data:
+    redis:
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT}
+
+  # 파일 업로드 용량 제한
+  servlet:
+    multipart:
+      max-file-size: 5GB
+      max-request-size: 5GB
+
+  # AWS S3 Configuration
+  cloud:
+    aws:
+      s3:
+        bucket: ${S3_BUCKET_NAME}
+      region:
+        static: ap-northeast-2
+      credentials:
+        access-key: ${S3_ACCESS_KEY}
+        secret-key: ${S3_SECRET_KEY}
+      cloudfront:
+        domain: d2e4rrmokm08me.cloudfront.net
+
+# Eureka Registration (로컬)
+eureka:
+  instance:
+    prefer-ip-address: true
+  client:
+    fetch-registry: true
+    register-with-eureka: true
+    service-url:
+      defaultZone: http://${EUREKA_SERVER_NAME}:${EUREKA_PORT}/eureka/
+
+media:
+  ffmpeg:
+    # Alpine 리눅스에 설치된 ffmpeg는 환경변수 PATH에 등록되므로 명령어만 적습니다.
+    path: "ffmpeg"
+    ffprobe-path: "ffprobe"
+    # Dockerfile에서 생성한 내부 임시 폴더 경로
+    temp-dir: "/app/temp/media/"
