@@ -2,7 +2,7 @@ package com.mango.core.category.dto.response;
 
 import com.mango.core.category.entity.Category;
 
-public record CategoryResponseDto (
+public record CategoryResponseDto(
     Long id,
     String name
 ) {

@@ -1,8 +1,11 @@
-package com.mango.core.board.service.impl;
+package com.mango.core.shorts.service.impl;
 
-import com.mango.core.board.client.BoardRecommendClient;
-import com.mango.core.board.dto.request.ItemRecommendRequestDto;
-import com.mango.core.board.service.RecommendService;
+import com.mango.core.common.dto.CursorPageResponseDto;
+import com.mango.core.common.dto.CursorRequestDto;
+import com.mango.core.shorts.client.BoardRecommendClient;
+import com.mango.core.shorts.dto.request.ItemRecommendRequestDto;
+import com.mango.core.shorts.dto.response.ShortsResponseDto;
+import com.mango.core.shorts.service.RecommendService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;
@@ -36,5 +39,11 @@ public class RecommendServiceImpl implements RecommendService {
         } catch (Exception e) {
             log.error("🚨 [비동기] AI 서버 삭제 요청 중 오류 발생: {}", e.getMessage());
         }
+    }
+
+    @Override
+    public CursorPageResponseDto<ShortsResponseDto<?>> getShorts(Long userId,
+        CursorRequestDto cursorRequestDto) {
+        return null;
     }
 }
