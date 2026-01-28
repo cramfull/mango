@@ -128,7 +128,7 @@ const AppMain = ({
   onOpenProfile: () => void;
 }) => {
   return (
-    <div className="min-h-screen bg-[#f7f4ee] px-4 py-4">
+    <div className="min-h-screen px-4 py-4">
       <div className="flex items-center justify-between mb-4">
         <h1 className="text-lg font-extrabold pl-2 text-left">MY</h1>
         <button type="button" className="p-1" aria-label="설정">
@@ -163,7 +163,7 @@ const AppProfile = ({
   onSendMessage: () => void;
 }) => {
   return (
-    <div className="min-h-screen bg-[#f7f4ee] px-4 py-6">
+    <div className="min-h-screen px-4 py-6">
       <button
         type="button"
         onClick={onBack}
