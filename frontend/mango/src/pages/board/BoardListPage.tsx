@@ -117,7 +117,8 @@ export default function BoardListPage({ type }: Props) {
     if (sort === "latest") {
       copy.sort(
         (a, b) =>
-          new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+          new Date(b.created_at ?? 0).getTime() -
+          new Date(a.created_at ?? 0).getTime(),
       );
     } else {
       copy.sort((a, b) => (b.view_count ?? 0) - (a.view_count ?? 0));

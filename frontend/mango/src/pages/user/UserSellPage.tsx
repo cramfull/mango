@@ -126,7 +126,7 @@ function SegmentedTab({
 
 /* 카드 밑에 붙는 “배송 상태 줄” (AuctionItemCard 수정 없음) */
 function DeliveryRow({
-  item,
+  // item,
   deliveryDone,
   onConfirmDelivered,
 }: {
