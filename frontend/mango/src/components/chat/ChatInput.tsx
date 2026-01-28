@@ -9,8 +9,16 @@ const ChatInput = ({ sendMessage }: ChatInputProps) => {
   const [message, setMessage] = useState<SendMessageType>({
     content: "",
   });
+  const onSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!message.content.trim()) return;
+
+    sendMessage(message);
+    setMessage({ content: "" });
+  };
+
   return (
-    <div className="flex gap-2 px-3 py-4">
+    <form onSubmit={onSubmit} className="flex gap-2 px-3 py-4">
       <input
         type="text"
         value={message.content}
@@ -18,16 +26,10 @@ const ChatInput = ({ sendMessage }: ChatInputProps) => {
         placeholder="메세지를 입력해주세요"
         className="flex-1 border border-grayscale-light p-2 ml-2 rounded-md outline-none"
       />
-      <button
-        className="shrink-0"
-        onClick={() => {
-          sendMessage(message);
-          setMessage({ content: "" });
-        }}
-      >
+      <button type="submit" className="shrink-0">
         <img src="/icons/bottomSheet/chatSendIcon.svg" alt="send button" />
       </button>
-    </div>
+    </form>
   );
 };
 
