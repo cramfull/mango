@@ -4,7 +4,7 @@ import client from "../../client";
 
 const refreshToken = async () => {
   const response = await client.post<Response<TokenType>>(
-    "/api/v1/auth/refresh",
+    "/core/api/v1/auth/refresh",
     {},
     { withCredentials: true },
   );

@@ -5,7 +5,7 @@ import type { TokenType } from "../../../type/auth/tokenType";
 
 export const fetchSocialInfo = async () => {
   const response = await client.get<Response<SocialInfoType>>(
-    "/api/v1/auth/social-info",
+    "/core/api/v1/auth/social-info",
     {
       withCredentials: true,
     },
@@ -22,7 +22,7 @@ export const fetchNewSocialCompletion = async (
   addressDetail: string,
 ) => {
   const response = await client.post<Response<TokenType>>(
-    "/api/v1/auth/social-completion",
+    "/core/api/v1/auth/social-completion",
     {
       nickname: nickname,
       name: name,
@@ -39,7 +39,7 @@ export const fetchNewSocialCompletion = async (
 
 export const fetchSyncSocialCompletion = async (phone: string) => {
   const response = await client.post(
-    "/api/v1/auth/social-completion",
+    "/core/api/v1/auth/social-completion",
     {
       phone: phone,
     },
