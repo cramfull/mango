@@ -3,6 +3,9 @@ package com.mango.core.board.service.impl;
 import com.mango.core.board.constant.BoardSortType;
 import com.mango.core.board.dto.request.BoardListRequestDto;
 import com.mango.core.board.dto.request.CreateBoardRequestDto;
+import com.mango.core.board.dto.request.ItemRecommendRequestDto;
+import com.mango.core.board.dto.request.ItemRecommendRequestDto.ItemType;
+import com.mango.core.board.dto.request.ItemRecommendRequestDto.SubType;
 import com.mango.core.board.dto.request.UpdateBoardRequestDto;
 import com.mango.core.board.dto.response.BoardDetailResponseDto;
 import com.mango.core.board.dto.response.BoardListResponseDto;
@@ -18,6 +21,7 @@ import com.mango.core.board.repository.RecentBoardRepository;
 import com.mango.core.board.repository.UserVoteRepository;
 import com.mango.core.board.repository.VoteRepository;
 import com.mango.core.board.service.BoardService;
+import com.mango.core.board.service.RecommendService;
 import com.mango.core.board.service.RedisRecentBoardService;
 import com.mango.core.board.service.RedisViewCountService;
 import com.mango.core.category.dto.response.CategoryResponseDto;
@@ -71,6 +75,7 @@ public class BoardServiceImpl implements BoardService {
     private final RedisViewCountService redisViewCountService;
     private final ItemMediaRepository itemMediaRepository;
     private final MediaServiceClient mediaServiceClient;
+    private final RecommendService recommendService;
 
     @Transactional
     @Override
@@ -149,6 +154,17 @@ public class BoardServiceImpl implements BoardService {
         board = boardRepository.save(board);
         voteRepository.save(vote);
 
+        recommendService.sendToVectorDbAsync(
+            new ItemRecommendRequestDto(
+                board.getId(),
+                ItemType.BOARD,
+                SubType.valueOf(board.getType().name()),
+                board.getTitle(),
+                board.getContent(),
+                board.getCategory().getName(),
+                userId
+            )
+        );
         return new CreateBoardResponseDto(board.getId());
     }
 

@@ -1,0 +1,29 @@
+package com.mango.core.board.service.impl;
+
+import com.mango.core.board.client.BoardRecommendClient;
+import com.mango.core.board.dto.request.ItemRecommendRequestDto;
+import com.mango.core.board.service.RecommendService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.scheduling.annotation.Async;
+import org.springframework.stereotype.Service;
+
+@RequiredArgsConstructor
+@Service
+@Slf4j
+public class RecommendServiceImpl implements RecommendService {
+
+    private final BoardRecommendClient boardRecommendClient;
+
+    @Async("recommendTaskExecutor")
+    @Override
+    public void sendToVectorDbAsync(ItemRecommendRequestDto itemRecommendRequestDto) {
+        try {
+            log.info("[비동기] AI 서버 데이터 전송 시작 (ID: {})", itemRecommendRequestDto.id());
+            boardRecommendClient.sendToVectorDb(itemRecommendRequestDto);
+            log.info("[비동기] AI 서버 전송 완료");
+        } catch (Exception e) {
+            log.error("[비동기] AI 서버 전송 중 오류 발생 : {}", e.getMessage());
+        }
+    }
+}

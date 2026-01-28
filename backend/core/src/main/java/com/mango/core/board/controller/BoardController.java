@@ -23,6 +23,7 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
@@ -37,11 +38,12 @@ public class BoardController {
 
     @PostMapping
     public ResponseEntity<BaseResponse<CreateBoardResponseDto>> saveBoard(
-        @RequestBody @Valid CreateBoardRequestDto createBoardRequestDto) {
+        @RequestBody @Valid CreateBoardRequestDto createBoardRequestDto,
+        @RequestHeader("X-USER-ID") Long userId) {
 
         CreateBoardResponseDto createBoardResponseDto = boardService.saveBoard(
             createBoardRequestDto,
-            1L); // TODO. 이런 거 Auth 개발시 추후 수정해야 함.
+            userId);
 
         URI location = ServletUriComponentsBuilder
             .fromCurrentRequest()
@@ -56,33 +58,37 @@ public class BoardController {
     @PatchMapping("/{boardId}")
     public ResponseEntity<BaseResponse<UpdateBoardResponseDto>> updateBoard(
         @PathVariable long boardId, @RequestBody @Valid
-    UpdateBoardRequestDto updateBoardRequestDto) {
+    UpdateBoardRequestDto updateBoardRequestDto, @RequestHeader("X-USER-ID") Long userId) {
 
-        UpdateBoardResponseDto updateBoardResponseDto = boardService.updateBoard(boardId, 1L,
+        UpdateBoardResponseDto updateBoardResponseDto = boardService.updateBoard(boardId,
+            userId,
             updateBoardRequestDto); // TODO. 권한
 
         return ResponseEntity.ok(BaseResponse.success("게시글 수정에 성공했습니다.", updateBoardResponseDto));
     }
 
     @DeleteMapping("/{boardId}")
-    public ResponseEntity<BaseResponse<Void>> deleteBoard(@PathVariable Long boardId) {
+    public ResponseEntity<BaseResponse<Void>> deleteBoard(@PathVariable Long boardId,
+        @RequestHeader("X-USER-ID") Long userId) {
 
-        boardService.deleteBoard(boardId, 1L);
+        boardService.deleteBoard(boardId, userId);
 
         return ResponseEntity.ok(BaseResponse.success("게시글 삭제에 성공했습니다."));
     }
 
     @GetMapping("/{boardId}")
     public ResponseEntity<BaseResponse<BoardDetailResponseDto>> getBoardDetail(
-        @PathVariable Long boardId) {
-        BoardDetailResponseDto boardDetailResponseDto = boardService.getBoardDetail(boardId, 1L);
+        @PathVariable Long boardId, @RequestHeader("X-USER-ID") Long userId) {
+        BoardDetailResponseDto boardDetailResponseDto = boardService.getBoardDetail(boardId,
+            userId);
 
         return ResponseEntity.ok(BaseResponse.success("게시글 조회에 성공했습니다.", boardDetailResponseDto));
     }
 
     @GetMapping("/history")
-    public ResponseEntity<BaseResponse<ListResponseDto<RecentBoardResponseDto>>> getRecentBoards() {
-        ListResponseDto<RecentBoardResponseDto> listResponseDto = boardService.getRecentBoards(1L);
+    public ResponseEntity<BaseResponse<ListResponseDto<RecentBoardResponseDto>>> getRecentBoards(
+        @RequestHeader("X-USER-ID") Long userId) {
+        ListResponseDto<RecentBoardResponseDto> listResponseDto = boardService.getRecentBoards(userId);
 
         return ResponseEntity.ok(BaseResponse.success("최근 본 게시글 목록 조회에 성공했습니다.", listResponseDto));
     }
@@ -100,10 +106,10 @@ public class BoardController {
 
     @GetMapping("/users")
     public ResponseEntity<BaseResponse<CursorPageResponseDto<BoardListResponseDto>>> getBoardListByUser(
-        BoardListRequestDto boardListRequestDto) {
+        BoardListRequestDto boardListRequestDto, @RequestHeader("X-USER-ID") Long userId) {
 
         CursorPageResponseDto<BoardListResponseDto> cursorPageResponseDto = boardService.getBoardListByUserId(
-            boardListRequestDto, 1L);
+            boardListRequestDto, userId);
 
         return ResponseEntity.ok(
             BaseResponse.success("유저가 작성한 게시글 목록 조회에 성공했습니다.", cursorPageResponseDto));

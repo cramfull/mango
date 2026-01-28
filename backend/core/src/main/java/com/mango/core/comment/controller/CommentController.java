@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -34,10 +35,11 @@ public class CommentController {
 
     @PostMapping
     public ResponseEntity<BaseResponse<CreateCommentResponseDto>> writeComment(
-        @RequestBody @Valid CreateCommentRequestDto createCommentRequestDto) {
+        @RequestBody @Valid CreateCommentRequestDto createCommentRequestDto,
+        @RequestHeader("X-USER-ID") Long userId) {
 
         CreateCommentResponseDto createCommentResponseDto = commentService.saveComment(
-            createCommentRequestDto, 1L);
+            createCommentRequestDto, userId);
 
         return ResponseEntity.ok(BaseResponse.success("댓글 등록에 성공했습니다.", createCommentResponseDto));
     }
@@ -45,27 +47,30 @@ public class CommentController {
     @PatchMapping("/{commentId}")
     public ResponseEntity<BaseResponse<UpdateCommentResponseDto>> updateComment(
         @PathVariable Long commentId,
-        @RequestBody @Valid UpdateCommentRequestDto updateCommentRequestDto) {
+        @RequestBody @Valid UpdateCommentRequestDto updateCommentRequestDto,
+        @RequestHeader("X-USER-ID") Long userId) {
 
         UpdateCommentResponseDto updateCommentResponseDto = commentService.updateComment(commentId,
-            updateCommentRequestDto, 1L);
+            updateCommentRequestDto, userId);
 
         return ResponseEntity.ok(BaseResponse.success("댓글 수정에 성공했습니다.", updateCommentResponseDto));
     }
 
     @DeleteMapping("/{commentId}")
-    public ResponseEntity<BaseResponse<Void>> deleteComment(@PathVariable Long commentId) {
+    public ResponseEntity<BaseResponse<Void>> deleteComment(@PathVariable Long commentId,
+        @RequestHeader("X-USER-ID") Long userId) {
 
-        commentService.deleteComment(commentId, 1L);
+        commentService.deleteComment(commentId, userId);
 
         return ResponseEntity.ok(BaseResponse.success("댓글 삭제에 성공했습니다."));
     }
 
     @PostMapping("/{commentId}/likes")
     public ResponseEntity<BaseResponse<CommentLikeResponseDto>> likeComment(
-        @PathVariable Long commentId) {
+        @PathVariable Long commentId, @RequestHeader("X-USER-ID") Long userId) {
 
-        CommentLikeResponseDto commentLikeResponseDto = commentService.likeComment(commentId, 1L);
+        CommentLikeResponseDto commentLikeResponseDto = commentService.likeComment(commentId,
+            userId);
 
         return ResponseEntity.ok(
             BaseResponse.success("댓글 좋아요가 성공적으로 반영됐습니다.", commentLikeResponseDto));
@@ -73,10 +78,10 @@ public class CommentController {
 
     @DeleteMapping("/{commentId}/likes")
     public ResponseEntity<BaseResponse<CommentLikeResponseDto>> deleteLikeComment(
-        @PathVariable Long commentId) {
+        @PathVariable Long commentId, @RequestHeader("X-USER-ID") Long userId) {
 
         CommentLikeResponseDto commentLikeResponseDto = commentService.deleteLikeComment(commentId,
-            1L);
+            userId);
 
         return ResponseEntity.ok(BaseResponse.success("댓글 좋아요가 취소됐습니다.", commentLikeResponseDto));
 
