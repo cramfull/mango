@@ -18,9 +18,8 @@
 # Generated files
 .idea/**/contentModel.xml
 
-resources/
 
-application.yml
+application-local.yml
 
 # Sensitive or high-churn files
 .idea/**/dataSources/
