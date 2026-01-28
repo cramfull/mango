@@ -2,6 +2,7 @@ package com.mango.core.user.service.impl;
 
 
 import com.mango.core.auth.service.AuthService;
+import com.mango.core.common.dto.CursorPageResponseDto;
 import com.mango.core.common.exception.CustomException;
 import com.mango.core.common.exception.ErrorCode;
 import com.mango.core.media.client.MediaServiceClient;
@@ -11,6 +12,7 @@ import com.mango.core.user.dto.request.AddAddressRequestDto;
 import com.mango.core.user.dto.request.UpdateAddressRequestDto;
 import com.mango.core.user.dto.request.UpdateUserRequestDto;
 import com.mango.core.user.dto.response.AddressResponseDto;
+import com.mango.core.user.dto.response.BalanceHistoryResponseDto;
 import com.mango.core.user.dto.response.UserProfileResponseDto;
 import com.mango.core.user.entity.Address;
 import com.mango.core.user.entity.User;
@@ -229,8 +231,6 @@ public class UserServiceImpl implements UserService {
         Address address = addressRepository.findByUserAndIsDefaultTrue(user)
             .orElseThrow(() -> new CustomException(ErrorCode.ADDRESS_NOT_FOUND));
 
-        return AddressResponseDto.from(address);
-    }
         return AddressResponseDto.from(address);
     }
 
