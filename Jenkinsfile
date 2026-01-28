@@ -55,8 +55,8 @@ pipeline {
 				                // 빌드 결과물(dist/)을 Nginx 경로로 복사
 				                // 볼륨 마운트 설정(-v /var/www/mango:/var/www/mango)이 되어 있어야 합니다.
 				                script {
-				                    sh "cp -r dist/* ${env.DEPLOY_PATH}/"
-				                    echo "Frontend deployment to ${env.DEPLOY_PATH} completed successfully."
+				                    sh "cp -r dist/* ${env.DEPLOY_PATH}/frontend/dist/"
+				                    echo "Frontend deployment to ${env.DEPLOY_PATH}/frontend/dist/ completed successfully."
 				                }
 				            }
 				        }
