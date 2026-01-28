@@ -44,6 +44,8 @@
 # *.iml
 # *.ipr
 
+application-local.yml
+
 # CMake
 cmake-build-*/
 
