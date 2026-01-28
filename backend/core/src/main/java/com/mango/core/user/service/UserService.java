@@ -24,4 +24,6 @@ public interface UserService {
     void updateAddress(Long userId, Long addressId, UpdateAddressRequestDto requestDto);
 
     void deleteAddress(Long userId, Long addressId);
+
+    AddressResponseDto getDefaultAddress(Long currentUserId);
 }

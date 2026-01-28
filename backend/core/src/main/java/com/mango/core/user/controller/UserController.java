@@ -50,6 +50,14 @@ public class UserController {
         return ResponseEntity.ok(BaseResponse.success("유저 배송지 목록 조회 성공", addresses));
     }
 
+    @GetMapping("/addresses/default")
+    public ResponseEntity<BaseResponse<AddressResponseDto>> getDefaultAddress(
+        @AuthenticationPrincipal Long userId
+    ) {
+        AddressResponseDto address = userService.getDefaultAddress(userId);
+        return ResponseEntity.ok(BaseResponse.success("기본 배송지 조회 성공", address));
+    }
+
     @PostMapping("/addresses")
     public ResponseEntity<BaseResponse<Object>> addAddress(
         @AuthenticationPrincipal Long userId,

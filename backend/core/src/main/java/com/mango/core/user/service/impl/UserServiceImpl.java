@@ -214,4 +214,20 @@ public class UserServiceImpl implements UserService {
 
         addressRepository.delete(address);
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public AddressResponseDto getDefaultAddress(Long userId) {
+        User user = userRepository.findById(userId)
+            .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
+
+        if (user.getIsDeleted()) {
+            throw new CustomException(ErrorCode.USER_NOT_FOUND);
+        }
+
+        Address address = addressRepository.findByUserAndIsDefaultTrue(user)
+            .orElseThrow(() -> new CustomException(ErrorCode.ADDRESS_NOT_FOUND));
+
+        return AddressResponseDto.from(address);
+    }
 }
