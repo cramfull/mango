@@ -36,6 +36,7 @@ import BoardLayout from "../pages/layout/BoardLayout";
 import AuctionDetailPage from "../pages/auction/AuctionDetailPage";
 import BidLayout from "../pages/layout/BidLayout";
 import BidDetailPage from "../pages/bid/BidDetailPage";
+import ChatPage from "../pages/chat/ChatPage";
 
 const router = createBrowserRouter([
   {
@@ -115,6 +116,10 @@ const router = createBrowserRouter([
       // 낙찰 상세(구매자/판매자 공용: role에 따라 화면 분기)
       { path: "detail/:bidId", element: <BidDetailPage /> },
     ],
+  },
+  {
+    path: "chat",
+    element: <ChatPage />,
   },
 ]);
 
