@@ -1,9 +1,9 @@
-import ChatContent from "./ChatContent";
+// import ChatContent from "./ChatContent";
 
 const ChatContainer = () => {
   return (
     <section className="sticky top-30 flex flex-col p-4 m-10 h-100 justify-between items-center border border-grayscale-light rounded-xl">
-      <ChatContent />
+      {/* <ChatContent  /> */}
       <form className="flex w-full gap-2">
         <input
           type="text"

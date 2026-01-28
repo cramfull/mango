@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import AuctionItemCard, {
   type AuctionItem,
 } from "../../components/auction/AuctionItemCard";
