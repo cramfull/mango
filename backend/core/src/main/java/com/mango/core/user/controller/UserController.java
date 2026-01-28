@@ -4,6 +4,7 @@ import com.mango.core.common.dto.BaseResponse;
 import com.mango.core.common.exception.CustomException;
 import com.mango.core.common.exception.ErrorCode;
 import com.mango.core.user.dto.request.AddAddressRequestDto;
+import com.mango.core.user.dto.request.UpdateAddressRequestDto;
 import com.mango.core.user.dto.request.UpdateUserRequestDto;
 import com.mango.core.user.dto.response.AddressResponseDto;
 import com.mango.core.user.dto.response.CheckNicknameResponseDto;
@@ -59,6 +60,16 @@ public class UserController {
 
         return ResponseEntity.created(location)
             .body(BaseResponse.success("배송지 추가 성공", Map.of("id", addressId)));
+    }
+
+    @PatchMapping("/addresses/{addressId}")
+    public ResponseEntity<BaseResponse<Object>> updateAddress(
+        @AuthenticationPrincipal Long userId,
+        @PathVariable Long addressId,
+        @RequestBody UpdateAddressRequestDto requestDto
+    ) {
+        userService.updateAddress(userId, addressId, requestDto);
+        return ResponseEntity.ok(BaseResponse.success("배송지 수정 성공", Map.of()));
     }
 
     @PatchMapping

@@ -76,4 +76,29 @@ public class Address {
     public void changeDefaultStatus(boolean isDefault) {
         this.isDefault = isDefault;
     }
+
+    public void update(String name, String phoneNumber, String zipcode, String address,
+        String addressDetail, String alias, Boolean isDefault) {
+        if (name != null) {
+            this.name = name;
+        }
+        if (phoneNumber != null) {
+            this.phoneNumber = phoneNumber;
+        }
+        if (zipcode != null) {
+            this.zipcode = zipcode;
+        }
+        if (address != null) {
+            this.address = address;
+        }
+        if (addressDetail != null) {
+            this.addressDetail = addressDetail;
+        }
+        if (alias != null) {
+            this.alias = alias;
+        }
+        if (isDefault != null) {
+            this.isDefault = isDefault;
+        }
+    }
 }

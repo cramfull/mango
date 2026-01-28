@@ -8,6 +8,7 @@ import com.mango.core.media.client.MediaServiceClient;
 import com.mango.core.media.dto.response.MediaResponseDto;
 import com.mango.core.media.entity.MediaType;
 import com.mango.core.user.dto.request.AddAddressRequestDto;
+import com.mango.core.user.dto.request.UpdateAddressRequestDto;
 import com.mango.core.user.dto.request.UpdateUserRequestDto;
 import com.mango.core.user.dto.response.AddressResponseDto;
 import com.mango.core.user.dto.response.UserProfileResponseDto;
@@ -38,15 +39,12 @@ public class UserServiceImpl implements UserService {
 
     @Override
     public void deleteUser(Long userId) {
-        // 1. 유저 조회
         User user = userRepository.findById(userId)
             .orElseThrow(() -> new CustomException(
                 ErrorCode.USER_NOT_FOUND));
 
-        // 2. 소셜 언링크 및 리프레시 토큰 삭제
         authService.unlinkSocialAccount(user);
 
-        // 3. 유저 soft delete
         if (user.getIsDeleted()) {
             throw new CustomException(ErrorCode.USER_ALREADY_DELETED);
         } else {
@@ -88,7 +86,6 @@ public class UserServiceImpl implements UserService {
 
         String profileImageUrl = null;
         if (requestDto.profileMediaId() != null) {
-            // 1. 미디어 정보 조회
             MediaResponseDto mediaInfo = mediaServiceClient.getMediaDetail(
                     requestDto.profileMediaId())
                 .getData();
@@ -97,12 +94,9 @@ public class UserServiceImpl implements UserService {
                 throw new CustomException(ErrorCode.MEDIA_NOT_FOUND);
             }
 
-            // 2. 유효성 검사
-            // 타입 검사
             if (mediaInfo.type() != MediaType.IMAGE) {
                 throw new CustomException(ErrorCode.MEDIA_NOT_PROCESSABLE, "프로필 이미지는 사진만 가능합니다.");
             }
-            // 소유권 검사
             if (!mediaInfo.userId().equals(userId)) {
                 throw new CustomException(ErrorCode.MEDIA_ACCESS_DENIED);
             }
@@ -140,7 +134,6 @@ public class UserServiceImpl implements UserService {
             throw new CustomException(ErrorCode.USER_NOT_FOUND);
         }
 
-        // 기본 배송지 설정 처리
         if (requestDto.isDefault()) {
             addressRepository.findByUserAndIsDefaultTrue(user)
                 .ifPresent(address -> address.changeDefaultStatus(false));
@@ -159,5 +152,42 @@ public class UserServiceImpl implements UserService {
 
         addressRepository.save(address);
         return address.getId();
+    }
+
+    @Override
+    @Transactional
+    public void updateAddress(Long userId, Long addressId, UpdateAddressRequestDto requestDto) {
+        User user = userRepository.findById(userId)
+            .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
+
+        if (user.getIsDeleted()) {
+            throw new CustomException(ErrorCode.USER_NOT_FOUND);
+        }
+
+        Address address = addressRepository.findById(addressId)
+            .orElseThrow(() -> new CustomException(ErrorCode.ADDRESS_NOT_FOUND));
+
+        if (!address.getUser().getId().equals(userId)) {
+            throw new CustomException(ErrorCode.ADDRESS_NOT_FOUND);
+        }
+
+        if (Boolean.TRUE.equals(requestDto.isDefault())) {
+            addressRepository.findByUserAndIsDefaultTrue(user)
+                .ifPresent(existingDefault -> {
+                    if (!existingDefault.getId().equals(addressId)) {
+                        existingDefault.changeDefaultStatus(false);
+                    }
+                });
+        }
+
+        address.update(
+            requestDto.name(),
+            requestDto.phoneNumber(),
+            requestDto.zipcode(),
+            requestDto.address(),
+            requestDto.addressDetail(),
+            requestDto.alias(),
+            requestDto.isDefault()
+        );
     }
 }
