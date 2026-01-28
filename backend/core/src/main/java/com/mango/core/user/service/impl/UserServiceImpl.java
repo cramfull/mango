@@ -30,6 +30,7 @@ public class UserServiceImpl implements UserService {
     private final UserRepository userRepository;
     private final AuthService authService;
     private final MediaServiceClient mediaServiceClient;
+    private final com.mango.core.auction.client.AuctionServiceClient auctionServiceClient;
     private final AddressRepository addressRepository;
 
     @Override
@@ -229,5 +230,12 @@ public class UserServiceImpl implements UserService {
             .orElseThrow(() -> new CustomException(ErrorCode.ADDRESS_NOT_FOUND));
 
         return AddressResponseDto.from(address);
+    }
+        return AddressResponseDto.from(address);
+    }
+
+    @Override
+    public CursorPageResponseDto<BalanceHistoryResponseDto> getBalanceHistory(Long userId, Long cursorId, int size) {
+        return auctionServiceClient.getBalanceHistory(userId, cursorId, size).getData();
     }
 }

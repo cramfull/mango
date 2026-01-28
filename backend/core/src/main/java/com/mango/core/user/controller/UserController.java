@@ -7,9 +7,11 @@ import com.mango.core.user.dto.request.AddAddressRequestDto;
 import com.mango.core.user.dto.request.UpdateAddressRequestDto;
 import com.mango.core.user.dto.request.UpdateUserRequestDto;
 import com.mango.core.user.dto.response.AddressResponseDto;
+import com.mango.core.user.dto.response.BalanceHistoryResponseDto;
 import com.mango.core.user.dto.response.CheckNicknameResponseDto;
 import com.mango.core.user.dto.response.UserProfileResponseDto;
 import com.mango.core.user.service.UserService;
+import com.mango.core.common.dto.CursorPageResponseDto;
 import java.net.URI;
 import java.util.List;
 import java.util.Map;
@@ -56,6 +58,16 @@ public class UserController {
     ) {
         AddressResponseDto address = userService.getDefaultAddress(userId);
         return ResponseEntity.ok(BaseResponse.success("기본 배송지 조회 성공", address));
+    }
+
+    @GetMapping("/balances/history")
+    public ResponseEntity<BaseResponse<CursorPageResponseDto<BalanceHistoryResponseDto>>> getBalanceHistory(
+        @AuthenticationPrincipal Long userId,
+        @RequestParam(required = false) Long cursorId,
+        @RequestParam(defaultValue = "20") int size
+    ) {
+        CursorPageResponseDto<BalanceHistoryResponseDto> response = userService.getBalanceHistory(userId, cursorId, size);
+        return ResponseEntity.ok(BaseResponse.success("거래 내역 조회 성공", response));
     }
 
     @PostMapping("/addresses")

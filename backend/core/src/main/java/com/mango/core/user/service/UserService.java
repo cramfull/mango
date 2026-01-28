@@ -26,4 +26,6 @@ public interface UserService {
     void deleteAddress(Long userId, Long addressId);
 
     AddressResponseDto getDefaultAddress(Long currentUserId);
+
+    CursorPageResponseDto<BalanceHistoryResponseDto> getBalanceHistory(Long userId, Long cursorId, int size);
 }
