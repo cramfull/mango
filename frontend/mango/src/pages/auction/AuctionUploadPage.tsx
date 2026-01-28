@@ -1,38 +1,34 @@
 import { useEffect, useState } from "react";
 import Button from "../../components/buttons/Button";
+import type { MediaType } from "../../type/media/mediaType";
+import useCategories from "../../hooks/useCategories";
 
 interface PreviewProps {
   url: string;
-  FileType: "image" | "video";
+  FileType: MediaType;
 }
 
 const AuctionUploadPage = () => {
+  const { categories, isLoading } = useCategories();
+
   //#region 상태 관리
   const [isDisabled, setIsDisabled] = useState(true);
 
+  // 상품 상태
   const [previewList, setPreviewList] = useState<PreviewProps[]>([]);
+
+  const [mediaList, setMediaList] = useState<Number[] | null>(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [selected, setSelected] = useState(0);
   const [freshness, setFreshness] = useState(50);
 
+  // 경매 상태
   const [startDate, setStartDate] = useState("");
   const [startPrice, setStartPrice] = useState<number>();
   const [endPrice, setEndPrice] = useState<number>();
 
   //#endregion
-
-  useEffect(() => {
-    if (
-      !!previewList.length &&
-      !!title &&
-      !!description &&
-      !!startDate &&
-      !!startPrice &&
-      !!endPrice
-    )
-      return setIsDisabled(false);
-    else return setIsDisabled(true);
-  });
 
   const handleAddPreview = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files; // FileList | null
@@ -48,7 +44,7 @@ const AuctionUploadPage = () => {
 
       newPreview.push({
         url: URL.createObjectURL(files[i]),
-        FileType: isVideo ? "video" : "image",
+        FileType: isVideo ? "VIDEO" : "IMAGE",
       });
     }
 
@@ -67,6 +63,20 @@ const AuctionUploadPage = () => {
     });
   };
 
+  useEffect(() => {
+    if (
+      !!previewList.length &&
+      !!title &&
+      !!description &&
+      !!startDate &&
+      !!startPrice &&
+      !!endPrice
+    )
+      return setIsDisabled(false);
+    else return setIsDisabled(true);
+  });
+
+  if (isLoading) return <div>로딩 중. . .</div>;
   return (
     <>
       <main className="px-6 flex flex-col items-center lg:py-4">
@@ -100,7 +110,7 @@ const AuctionUploadPage = () => {
                   key={item.url}
                   className="relative size-20 rounded-sm border border-grayscale-border overflow-hidden shrink-0"
                 >
-                  {item.FileType === "image" ? (
+                  {item.FileType === "IMAGE" ? (
                     <img
                       src={item.url}
                       alt="preview"
@@ -164,7 +174,6 @@ const AuctionUploadPage = () => {
                 설명
               </label>
               <textarea
-                name="description"
                 id="description"
                 value={description}
                 placeholder="설명을 입력해주세요."
@@ -177,12 +186,20 @@ const AuctionUploadPage = () => {
                 카테고리
               </label>
               <select
-                name="category"
                 id="category"
+                value={selected}
+                onChange={(e) => setSelected(Number(e.target.value))}
                 className="p-3 border border-grayscale-light rounded-lg outline-none font-normal"
+                required
               >
-                <option value="">유아</option>
-                <option value="">가전</option>
+                <option value={0} disabled selected>
+                  카테고리를 선택하세요
+                </option>
+                {categories?.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
               </select>
             </div>
             <div className="flex flex-col gap-2 py-4">
@@ -230,6 +247,7 @@ const AuctionUploadPage = () => {
                 경매 일정
               </label>
               <input
+                id="startDate"
                 type="datetime-local"
                 value={startDate}
                 onChange={(e) => setStartDate(e.currentTarget.value)}
@@ -238,11 +256,12 @@ const AuctionUploadPage = () => {
               />
             </div>
             <div className="flex flex-col gap-2">
-              <label htmlFor="startDate" className="text-left">
+              <label htmlFor="startPrice" className="text-left">
                 시작가
               </label>
               <div className="relative flex p-3 border border-grayscale-light rounded-lg outline-none font-normal">
                 <input
+                  id="startPrice"
                   type="number"
                   className="flex-1 outline-none mr-5"
                   value={startPrice !== 0 ? startPrice : ""}
@@ -254,11 +273,12 @@ const AuctionUploadPage = () => {
               </div>
             </div>
             <div className="flex flex-col gap-2">
-              <label htmlFor="startDate" className="text-left">
+              <label htmlFor="endPrice" className="text-left">
                 종료가
               </label>
               <div className="relative flex p-3 border border-grayscale-light rounded-lg outline-none font-normal">
                 <input
+                  id="endPrice"
                   type="number"
                   className="flex-1 outline-none mr-5"
                   value={endPrice !== 0 ? endPrice : ""}

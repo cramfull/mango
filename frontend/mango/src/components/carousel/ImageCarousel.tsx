@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { AuctionType } from "../../type/auction/auctionType";
+import type { AuctionType } from "../../type/auction/auctions/auctionType";
 
 type ImageCarouselProps = {
   images: string[];
