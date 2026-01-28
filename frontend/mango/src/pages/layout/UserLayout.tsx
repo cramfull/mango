@@ -21,7 +21,7 @@ const UserLayout = () => {
   const containerClass = isMyPage ? "max-w-6xl px-6" : "max-w-7xl px-55";
 
   return (
-    <div className="min-h-screen bg-[#f7f4ee]">
+    <div className={`min-h-screen ${isApp ? "bg-white" : "bg-[#f7f4ee]"}`}>
       <Header />
       {!isApp ? (
         <div className={`${containerClass} mx-auto py-10`}>

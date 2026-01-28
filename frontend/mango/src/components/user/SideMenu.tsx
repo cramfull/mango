@@ -131,16 +131,27 @@ const SideMenu: React.FC<Props> = ({
             </div>
           </button>
 
-          <div className="border-t border-black/10 flex items-center p-4">
+          <button
+            type="button"
+            onClick={() => navigate("/money")}
+            className="
+              w-full border-t border-black/10
+              flex items-center p-4
+              text-left
+              active:bg-black/5
+            "
+          >
             <img src={MangoLogo} alt="MANGO" className="h-4 w-auto" />
-            <div className="font-bold ml-1">PAY</div>
+            <div className="ml-1 font-bold">PAY</div>
+
             <div className="ml-auto text-sm font-medium">
               {money.toLocaleString()}원
             </div>
+
             <div className="ml-px">
               <ArrowButton dir="right" className="text-primary-accent" />
             </div>
-          </div>
+          </button>
         </div>
 
         <Section title="나의 거래" view="app">

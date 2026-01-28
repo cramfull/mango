@@ -37,6 +37,9 @@ import AuctionDetailPage from "../pages/auction/AuctionDetailPage";
 import BidLayout from "../pages/layout/BidLayout";
 import BidDetailPage from "../pages/bid/BidDetailPage";
 import ChatPage from "../pages/chat/ChatPage";
+import MoneyLayout from "../pages/layout/MoneyLayout";
+import MoneyDetailPage from "../pages/money/withdraw/MoneyDetailPage";
+import MoneyWithdrawPage from "../pages/money/withdraw/MoneyWithdrawPage";
 
 const router = createBrowserRouter([
   {
@@ -105,7 +108,6 @@ const router = createBrowserRouter([
       { path: "bye/:postId", element: <ByeBoardDetailPage /> },
     ],
   },
-
   {
     path: "bid",
     element: <BidLayout />,
@@ -120,6 +122,20 @@ const router = createBrowserRouter([
   {
     path: "chat",
     element: <ChatPage />,
+  },
+  {
+    path: "money",
+    element: <MoneyLayout />,
+    children: [
+      // 망고머니 상세 / 내역 페이지
+      { index: true, element: <MoneyDetailPage /> },
+
+      // 인출
+      { path: "withdraw", element: <MoneyWithdrawPage /> },
+
+      // 충전
+      // { path: "charge", element: <MoneyChargePage /> },
+    ],
   },
 ]);
 
