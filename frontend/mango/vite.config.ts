@@ -21,5 +21,8 @@ export default defineConfig(({ mode }: ConfigEnv) => {
       cors: true,
     },
     plugins: [react(), tailwindcss()],
+    define: {
+      global: "window",
+    },
   };
 });

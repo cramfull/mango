@@ -10,13 +10,18 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@stomp/stompjs": "^7.2.1",
     "@tanstack/react-query": "^5.90.19",
     "@tosspayments/tosspayments-sdk": "^2.5.0",
+    "@types/stompjs": "^2.3.10",
     "axios": "^1.13.2",
+    "jwt-decode": "^4.0.0",
     "react": "^19.2.0",
     "react-daum-postcode": "^3.2.0",
     "react-dom": "^19.2.0",
+    "react-intersection-observer": "^10.0.2",
     "react-router-dom": "^7.12.0",
+    "sockjs-client": "^1.6.1",
     "tailwind-scrollbar-hide": "^4.0.0",
     "zustand": "^5.0.10"
   },
@@ -26,6 +31,7 @@
     "@types/node": "^24.10.1",
     "@types/react": "^19.2.5",
     "@types/react-dom": "^19.2.3",
+    "@types/sockjs-client": "^1.5.4",
     "@vitejs/plugin-react": "^5.1.1",
     "eslint": "^9.39.1",
     "eslint-plugin-react-hooks": "^7.0.1",

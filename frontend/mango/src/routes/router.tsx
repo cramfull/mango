@@ -36,6 +36,7 @@ import BoardLayout from "../pages/layout/BoardLayout";
 import AuctionDetailPage from "../pages/auction/AuctionDetailPage";
 import BidLayout from "../pages/layout/BidLayout";
 import BidDetailPage from "../pages/bid/BidDetailPage";
+import ChatPage from "../pages/chat/ChatPage";
 import MoneyLayout from "../pages/layout/MoneyLayout";
 import MoneyDetailPage from "../pages/money/withdraw/MoneyDetailPage";
 import MoneyWithdrawPage from "../pages/money/withdraw/MoneyWithdrawPage";
@@ -107,7 +108,6 @@ const router = createBrowserRouter([
       { path: "bye/:postId", element: <ByeBoardDetailPage /> },
     ],
   },
-
   {
     path: "bid",
     element: <BidLayout />,
@@ -119,7 +119,10 @@ const router = createBrowserRouter([
       { path: "detail/:bidId", element: <BidDetailPage /> },
     ],
   },
-
+  {
+    path: "chat",
+    element: <ChatPage />,
+  },
   {
     path: "money",
     element: <MoneyLayout />,

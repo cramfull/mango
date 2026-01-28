@@ -9,9 +9,23 @@ import type { AuctionDetailType } from "../../type/auction/auctionDetailType";
 import ChatContainer from "../../components/chat/ChatContainer";
 import BidBottomSheet from "../../components/bottomSheet/BidBottomSheet";
 import { getAuctionDetail } from "../../service/auction/auctionDetail/getAuctionDetail";
+import ChatContent from "../../components/chat/ChatContent";
+import ChatInput from "../../components/chat/ChatInput";
+import { useChatRoom } from "../../hooks/useChatRoom";
 
 const AuctionDetailPage = () => {
   const { id } = useParams();
+  const {
+    connected,
+    messages,
+    sendMessage,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useChatRoom({
+    roomId: Number(id),
+  });
+
   const images = [BuyImage, ByeImage, BuyImage, ByeImage];
 
   const [auctionDetail, setAuctionDetail] = useState<AuctionDetailType | null>(
@@ -176,7 +190,21 @@ const AuctionDetailPage = () => {
           />
 
           {/* 바텀시트 */}
-          <BottomSheet />
+          <BottomSheet>
+            <BottomSheet.Header>Title</BottomSheet.Header>
+            <BottomSheet.Content>
+              <ChatContent
+                connected={connected}
+                messages={messages}
+                fetchNextPage={fetchNextPage}
+                hasNextPage={hasNextPage}
+                isFetchingNextPage={isFetchingNextPage}
+              />
+            </BottomSheet.Content>
+            <BottomSheet.Footer>
+              <ChatInput sendMessage={sendMessage} />
+            </BottomSheet.Footer>
+          </BottomSheet>
         </>
       )}
     </>
