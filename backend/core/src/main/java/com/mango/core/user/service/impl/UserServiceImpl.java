@@ -190,4 +190,28 @@ public class UserServiceImpl implements UserService {
             requestDto.isDefault()
         );
     }
+
+    @Override
+    @Transactional
+    public void deleteAddress(Long userId, Long addressId) {
+        User user = userRepository.findById(userId)
+            .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
+
+        if (user.getIsDeleted()) {
+            throw new CustomException(ErrorCode.USER_NOT_FOUND);
+        }
+
+        Address address = addressRepository.findById(addressId)
+            .orElseThrow(() -> new CustomException(ErrorCode.ADDRESS_NOT_FOUND));
+
+        if (!address.getUser().getId().equals(userId)) {
+            throw new CustomException(ErrorCode.ADDRESS_NOT_FOUND);
+        }
+
+        if (Boolean.TRUE.equals(address.getIsDefault())) {
+            throw new CustomException(ErrorCode.DEFAULT_ADDRESS_CANNOT_DELETE);
+        }
+
+        addressRepository.delete(address);
+    }
 }

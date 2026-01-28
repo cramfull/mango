@@ -22,4 +22,6 @@ public interface UserService {
     Long addAddress(Long userId, AddAddressRequestDto requestDto);
 
     void updateAddress(Long userId, Long addressId, UpdateAddressRequestDto requestDto);
+
+    void deleteAddress(Long userId, Long addressId);
 }

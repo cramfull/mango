@@ -72,6 +72,15 @@ public class UserController {
         return ResponseEntity.ok(BaseResponse.success("배송지 수정 성공", Map.of()));
     }
 
+    @DeleteMapping("/addresses/{addressId}")
+    public ResponseEntity<BaseResponse<Object>> deleteAddress(
+        @AuthenticationPrincipal Long userId,
+        @PathVariable Long addressId
+    ) {
+        userService.deleteAddress(userId, addressId);
+        return ResponseEntity.ok(BaseResponse.success("배송지 삭제 성공", Map.of()));
+    }
+
     @PatchMapping
     public ResponseEntity<BaseResponse<UserProfileResponseDto>> updateUser(
         @AuthenticationPrincipal Long userId,
