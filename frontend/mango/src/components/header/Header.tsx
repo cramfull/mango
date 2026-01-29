@@ -1,4 +1,4 @@
-import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import useAuthStore from "../../store/auth/useAuthStore";
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
@@ -63,15 +63,12 @@ const Header = ({ title }: { title?: string }) => {
           </div>
 
           <div className="flex items-center gap-4 text-sm text-grayscale-warm">
-            <span
+            <Link
+              to={"/auction/upload"}
               className="cursor-pointer hover:text-black"
-              onClick={() => {
-                // TODO: 글쓰기 페이지 연결
-                console.log("write");
-              }}
             >
               경매 물품 등록
-            </span>
+            </Link>
             <span> | </span>
             {userType === "User" ? (
               <span
