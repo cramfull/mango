@@ -1,5 +1,6 @@
 package com.mango.core.board.service;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -26,15 +27,23 @@ public class RedisRecentBoardService {
 
     public List<Long> getRecentBoardIds(Long userId) {
         String key = RECENT_BOARD_KEY_PREFIX + userId;
+        String deletedKey = "recent_board:deleted";
 
         Set<String> ids = redisTemplate.opsForZSet().reverseRange(key, 0, 19);
+        if (ids == null || ids.isEmpty()) return List.of();
 
-        if (ids.isEmpty()) {
-            return List.of();
-        }
+        // 삭제된 ID 목록 가져오기
+        Set<String> deletedIds = redisTemplate.opsForSet().members(deletedKey);
 
         return ids.stream()
+            .filter(id -> deletedIds == null || !deletedIds.contains(id)) // 삭제 목록에 없는 것만 통과
             .map(Long::valueOf)
             .collect(Collectors.toList());
+    }
+
+    public void addToDeletedSet(Long boardId) {
+        String deletedKey = "recent_board:deleted";
+        redisTemplate.opsForSet().add(deletedKey, String.valueOf(boardId));
+        redisTemplate.expire(deletedKey, Duration.ofDays(1));
     }
 }

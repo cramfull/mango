@@ -300,6 +300,16 @@ public class BoardServiceImpl implements BoardService {
         }
 
         boardRepository.delete(board);
+
+        TransactionSynchronizationManager.registerSynchronization(
+            new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    redisRecentBoardService.addToDeletedSet(boardId);
+                }
+            }
+        );
+
         recommendService.deleteFromVectorDbAsync(board.getType().name(), boardId);
     }
 

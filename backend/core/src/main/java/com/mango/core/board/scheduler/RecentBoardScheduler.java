@@ -26,6 +26,7 @@ public class RecentBoardScheduler {
     private final StringRedisTemplate redisTemplate;
     private final JdbcTemplate jdbcTemplate;
     private final TransactionTemplate transactionTemplate;
+    private static final String DELETED_BOARD_SET = "recent_board:deleted";
 
     private static final String RECENT_BOARD_KEY_PREFIX = "recent_board:user:";
     private static final String SYNC_USER_SET = "recent_board:sync:users";
@@ -50,38 +51,30 @@ public class RecentBoardScheduler {
 
     @Scheduled(fixedDelay = 10000)
     public void syncRecentBoardsToDb() {
+        // 1. 전체 삭제 목록 미리 확보 (성능 최적화)
+        Set<String> deletedIds = redisTemplate.opsForSet().members(DELETED_BOARD_SET);
         Set<String> userIds = redisTemplate.opsForSet().members(SYNC_USER_SET);
-        if (userIds.isEmpty()) {
-            return;
-        }
 
-        log.info("최근 본 게시글 동기화 시작: 대상 유저 {}명", userIds.size());
+        if (userIds == null || userIds.isEmpty()) return;
 
         for (String userIdStr : userIds) {
             Long userId = Long.parseLong(userIdStr);
-
-            try {
-                transactionTemplate.executeWithoutResult(status -> {
-                    syncUserTask(userId);
-                });
-
-                redisTemplate.opsForSet().remove(SYNC_USER_SET, userIdStr);
-                log.info("최근 본 게시글 유저 {} 동기화 성공", userId);
-
-            } catch (Exception e) {
-                log.error("유저 {} 동기화 실패: {}", userId, e.getMessage());
-            }
+            transactionTemplate.executeWithoutResult(status -> {
+                syncUserTask(userId, deletedIds);
+            });
+            redisTemplate.opsForSet().remove(SYNC_USER_SET, userIdStr);
         }
     }
 
-    private void syncUserTask(Long userId) {
+    private void syncUserTask(Long userId, Set<String> deletedIds) {
         String redisKey = RECENT_BOARD_KEY_PREFIX + userId;
-        Set<String> boardIds = redisTemplate.opsForZSet().reverseRange(redisKey, 0, 19);
-
-        if (boardIds.isEmpty()) {
-            return;
+        if (deletedIds != null && !deletedIds.isEmpty()) {
+            redisTemplate.opsForZSet().remove(redisKey, deletedIds.toArray());
         }
 
+        Set<String> boardIds = redisTemplate.opsForZSet().reverseRange(redisKey, 0, 19);
+
+        if (boardIds == null || boardIds.isEmpty()) return;
         List<Long> idList = boardIds.stream().map(Long::valueOf).toList();
 
         jdbcTemplate.batchUpdate(UPSERT_SQL, new BatchPreparedStatementSetter() {
