@@ -1,4 +1,4 @@
-package com.mango.core.board.dto.request;
+package com.mango.core.shorts.dto.request;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 

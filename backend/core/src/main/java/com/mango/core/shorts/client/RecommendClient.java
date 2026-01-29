@@ -1,14 +1,16 @@
-package com.mango.core.board.client;
+package com.mango.core.shorts.client;
 
-import com.mango.core.board.dto.request.ItemRecommendRequestDto;
+import com.mango.core.shorts.dto.request.ItemRecommendRequestDto;
+import com.mango.core.shorts.dto.request.PersonalItemRequestDto;
+import com.mango.core.shorts.dto.response.RecommendListResponseDto;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
-@FeignClient(name = "RECOMMEND")
-public interface BoardRecommendClient {
+@FeignClient(name = "AI")
+public interface RecommendClient {
 
     @PostMapping("/api/v1/items/")
     void sendToVectorDb(
@@ -17,4 +19,9 @@ public interface BoardRecommendClient {
     @DeleteMapping("/api/v1/items/{itemType}/{itemId}")
     void deleteFromVectorDb(@PathVariable("itemType") String itemType,
         @PathVariable("itemId") Long itemId);
+
+    @PostMapping("/api/v1/items/recommend")
+    RecommendListResponseDto getRecommendList(
+        @RequestBody PersonalItemRequestDto personalItemRequestDto);
+
 }
