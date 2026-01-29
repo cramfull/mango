@@ -1,0 +1,117 @@
+import torch
+from PIL import Image
+from transformers import CLIPProcessor, CLIPModel
+import requests
+from io import BytesIO
+import logging
+
+# 로깅 설정
+logger = logging.getLogger(__name__)
+
+class ClipService:
+    _instance = None
+    
+    # 16개 확정 카테고리 (한국어 -> 영어 매핑이 필요할 수 있으나, CLIP 다국어 모델 혹은 영문 태그 사용 권장)
+    # 현재는 정확도를 위해 영문으로 변환하여 임베딩하거나, Multilingual CLIP을 상정
+    # 여기서는 'openai/clip-vit-base-patch32' (영문 기반)을 사용한다고 가정하고, 카테고리를 직관적인 영어로 매핑합니다.
+    CATEGORIES = {
+        "Digital": "디지털기기",
+        "Home Appliances": "생활가전",
+        "Furniture/Interior": "가구/인테리어",
+        "Kitchenware": "생활/주방",
+        "Baby/Kids": "유아동",
+        "Women's Clothing": "여성의류",
+        "Women's Accessories": "여성잡화",
+        "Men's Fashion": "남성패션/잡화",
+        "Beauty": "뷰티/미용",
+        "Sports/Leisure": "스포츠/레저",
+        "Hobbies/Games": "취미/게임/음반",
+        "Books": "도서",
+        "Tickets/Coupons": "티켓/교환권/e쿠폰",
+        "Health Supplements": "건강기능식품",
+        "Pet Supplies": "반려동물용품",
+        "Others": "기타"
+    }
+    
+    def __new__(cls):
+        if cls._instance is None:
+            cls._instance = super(ClipService, cls).__new__(cls)
+            cls._instance.model = None
+            cls._instance.processor = None
+            cls._instance.category_embeddings = None
+            cls._instance.labels = list(cls.CATEGORIES.keys())
+        return cls._instance
+
+    def load_model(self):
+        """서버 시작 시 모델 로드 및 임베딩 캐싱"""
+        if self.model is None:
+            logger.info("⚡ Loading CLIP Model...")
+            try:
+                self.model = CLIPModel.from_pretrained("openai/clip-vit-base-patch32")
+                self.processor = CLIPProcessor.from_pretrained("openai/clip-vit-base-patch32")
+                self.precompute_embeddings()
+                logger.info("✅ CLIP Model Loaded & Embeddings Cached")
+            except Exception as e:
+                logger.error(f"❌ Failed to load CLIP model: {e}")
+                raise e
+
+    def precompute_embeddings(self):
+        """카테고리 텍스트 임베딩 미리 계산"""
+        inputs = self.processor(text=self.labels, return_tensors="pt", padding=True)
+        with torch.no_grad():
+            outputs = self.model.get_text_features(**inputs)
+            # 호환성 처리: Tensor가 아닌 객체로 반환될 경우 (transformers 버전에 따라 상이)
+            if hasattr(outputs, "pooler_output"):
+                text_features = outputs.pooler_output
+            elif hasattr(outputs, "last_hidden_state"): # 혹시 몰라 추가
+                text_features = outputs.last_hidden_state 
+            else:
+                text_features = outputs
+
+        # 정규화 (Cosine Similarity 계산 용)
+        self.category_embeddings = text_features / text_features.norm(p=2, dim=-1, keepdim=True)
+
+    def predict_category(self, image_url: str) -> tuple[str, float]:
+        """이미지 URL을 받아 (카테고리, 신뢰도) 반환"""
+        try:
+            # 1. 이미지 다운로드 (Timeout 3초)
+            response = requests.get(image_url, timeout=3)
+            response.raise_for_status()
+            image = Image.open(BytesIO(response.content))
+
+            # 2. 이미지 임베딩 추출
+            inputs = self.processor(images=image, return_tensors="pt")
+            with torch.no_grad():
+                outputs = self.model.get_image_features(**inputs)
+                # 호환성 처리: Tensor가 아닌 객체로 반환될 경우
+                if hasattr(outputs, "pooler_output"):
+                    image_features = outputs.pooler_output
+                elif hasattr(outputs, "last_hidden_state"):
+                     image_features = outputs.last_hidden_state
+                else:
+                    image_features = outputs
+            
+            # 정규화
+            image_features = image_features / image_features.norm(p=2, dim=-1, keepdim=True)
+
+            # 3. 유사도 계산 (Dot Product)
+            # image_features: [1, 512], category_embeddings: [16, 512] -> [1, 16]
+            similarity = (100.0 * image_features @ self.category_embeddings.T).softmax(dim=-1)
+            
+            # 4. 가장 높은 확률의 카테고리 선정
+            values, indices = similarity[0].topk(1)
+            top_index = indices[0].item()
+            score = values[0].item() # 0~1 사이의 확률값 (Softmax 결과에 따라 다름, 여기선 scaling 없이 0~1로 가정하거나 확인 필요. 100.0 scaling 있으니 확인 필요. Softmax 결과는 항상 0~1 사이.)
+            
+            predicted_label = self.labels[top_index]
+            korean_category = self.CATEGORIES[predicted_label]
+            
+            logger.info(f"🔍 CLIP Prediction: {predicted_label} -> {korean_category} ({score:.4f})")
+            
+            return korean_category, score
+
+        except Exception as e:
+            logger.error(f"⚠️ CLIP Analysis Failed: {e}")
+            return "기타", 0.0 # 실패 시 기본값
+
+clip_service = ClipService()

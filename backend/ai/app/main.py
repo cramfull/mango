@@ -3,7 +3,9 @@ from fastapi import FastAPI
 from contextlib import asynccontextmanager
 from py_eureka_client import eureka_client
 from app.core.config import settings
-from app.api import items
+from app.api import endpoints
+from app.api import analyze
+from app.services.clip_service import clip_service
 import logging
 
 @asynccontextmanager
@@ -11,16 +13,20 @@ async def lifespan(app: FastAPI):
     # [Startup] 서버가 시작될 때 실행
     logging.info("🚀 파이썬 AI 서버 시작 및 유레카 등록 시도")
     try:
+        # 1. Eureka Registration
         await eureka_client.init_async(
             eureka_server=settings.EUREKA_SERVER,
             app_name=settings.APP_NAME,
             instance_port=settings.PORT,
-            # 이전에 논의한 연결 문제를 위해 instance_host 추가 권장
             instance_host=settings.HOST
         )
         logging.info(f"✅ 유레카 등록 완료: {settings.APP_NAME}")
+        
+        # 2. Load CLIP Model (Level 3 Optimization)
+        clip_service.load_model()
+        
     except Exception as e:
-        logging.error(f"❌ 유레카 등록 실패: {e}")
+        logging.error(f"❌ Startup 실패: {e}")
 
     yield # --- 서버가 돌아가는 지점 ---
 
@@ -35,7 +41,9 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-app.include_router(items.router, prefix="/api/v1/items", tags=["아이템 관리"])
+# 라우터 등록
+app.include_router(endpoints.router, prefix="/api/v1/ai", tags=["기존 추천 서비스"])
+app.include_router(analyze.router, prefix="/api/v1/ai", tags=["AI Assist (New)"])
 
 @app.get("/health")
 def health_check():
