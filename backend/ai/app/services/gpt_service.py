@@ -1,14 +1,15 @@
 from openai import AsyncOpenAI
 from app.core.config import settings
 import logging
+import json
+from app.services.clip_service import ClipService
+from app.db.chromadb import get_chroma_client
 
 logger = logging.getLogger(__name__)
 
 class GPTService:
     def __init__(self):
         # [GMS Integration] 
-        # OpenAI SDK가 GMS를 통과하도록 Base URL과 API Key 수정
-        # GMS_BASE_URL: https://gms.ssafy.io/gmsapi/  <-- Trailing Slash 포함 가정
         gms_openai_base = f"{settings.GMS_BASE_URL}api.openai.com/v1"
         
         logger.info(f"🔌 GMS 연결 설정: {gms_openai_base}")
@@ -17,21 +18,89 @@ class GPTService:
             api_key=settings.GMS_API_KEY,
             base_url=gms_openai_base
         )
+        
+        # [RAG Components]
+        self.clip_service = ClipService()
+        self.chroma_client = get_chroma_client()
+        # RAG용 컬렉션 가져오기 (없으면 생성)
+        try:
+            self.style_collection = self.chroma_client.get_or_create_collection(name="mango_styles")
+        except Exception as e:
+            logger.error(f"❌ Failed to load mango_styles collection: {e}")
+            self.style_collection = None
+
+    def get_similar_styles(self, image_url: str, k: int = 1) -> list:
+        """
+        입력 이미지와 가장 유사한 스타일(분위기)의 판매글을 DB에서 검색
+        """
+        if not self.style_collection:
+            return []
+            
+        try:
+            # 1. 이미지 임베딩 생성 (Local CLIP)
+            embedding_tensor = self.clip_service.get_image_embedding(image_url)
+            if embedding_tensor is None:
+                return []
+                
+            query_embedding = embedding_tensor[0].tolist()
+            
+            # 2. ChromaDB 검색 (Cosine Similarity)
+            results = self.style_collection.query(
+                query_embeddings=[query_embedding],
+                n_results=k
+            )
+            
+            # 3. 결과 파싱
+            # results['metadatas'] = [[{...}, {...}]] 형태로 반환됨
+            if results and results['metadatas']:
+                return results['metadatas'][0]
+            return []
+            
+        except Exception as e:
+            logger.error(f"⚠️ Style Retrieval Failed: {e}")
+            return []
 
     async def generate_draft(self, image_url: str) -> dict:
         """
-        이미지를 보고 판매글 제목과 내용을 생성
+        이미지를 보고 판매글 제목과 내용을 생성 (RAG 적용)
         Returns: {"title": "...", "content": "..."}
         """
-        prompt = """
-        너는 중고거래 판매글을 아주 잘 쓰는 전문 마케터야.
-        이 사진의 물건을 보고, 사람들의 이목을 끌 수 있는 '제목'과 '본문'을 작성해줘.
+        # [RAG] 유사 스타일 검색 (Few-shot Learning)
+        similar_items = self.get_similar_styles(image_url, k=1)
         
-        조건:
-        1. 제목은 20자 이내로 간결하고 매력적으로 이모지 하나정도 포함해서.
-        2. 본문은 제품의 상태, 특징, 장점을 포함하여 3~4문장으로 정중하고 친절하게.
-        3. 응답 형식은 JSON으로: {"title": "...", "content": "..."}
-        4. 거짓 정보를 지어내지 말고, 사진에 보이는 대로만 묘사해.
+        style_guide = ""
+        if similar_items:
+            ref = similar_items[0]
+            logger.info(f"🎨 Reference Pattern Found: {ref.get('title')} ({ref.get('manner_temp')}°C)")
+            style_guide = f"""
+            [스타일 참고 - 이 말투와 형식을 100% 벤치마킹해]
+            - 참고한 제목: "{ref.get('title')}"
+            - 참고한 본문: "{ref.get('content')}"
+            
+            주의: 위 내용은 '말투'와 '구조'만 참고하고, 실제 내용은 아래 사진 속 물건에 맞춰서 바꿔.
+            '최고의 선택', '특가' 같은 쇼핑몰 멘트 절대 쓰지 마. 이웃 간의 대화처럼 담백하게 써.
+            """
+        else:
+            logger.info("ℹ️ No reference style found. Using default style.")
+
+        prompt = f"""
+        너는 당근마켓에서 매너온도 99.9도인 신뢰받는 개인 판매자야.
+        전문 업자나 마케터처럼 보이면 절대 안 돼. 
+        사진 속 물건을 보고, 이웃에게 정보를 전달하는 느낌으로 '제목'과 '본문'을 작성해.
+        
+        {style_guide}
+        
+        [작성 조건 - 엄격 준수]
+        1. **제목**: "제품명 + 상태 + 판매합니다" 또는 "판매" 로 끝나게. (예: "아이폰14 프로맥스 256G S급 판매합니다")
+        2. **본문**: 
+           - **문체**: 무조건 **"~합니다", "~습니다", "~했습니다"** 체로 끝낼 것. ("~음", "~함", "~해요" 금지)
+           - **내용**: 팩트 위주로 서술.
+             * 상태: (사진 기반 추론) "기스 없이 깨끗합니다", "사용감 있습니다" 
+             * 기간: "구매한 지 1년 되었습니다", "보관만 했습니다"
+             * 사유: "이사로 인해 정리합니다", "잘 사용하지 않아 판매합니다"
+             * 구성: "박스 포함 풀박스입니다", "단품입니다"
+        3. **금지어**: "최고의", "완벽한", "강추", "문의주세요", "기회" (마케팅 용어 절대 사용 금지)
+        4. 응답 형식: JSON {{"title": "...", "content": "..."}}
         """
 
         try:
@@ -62,7 +131,6 @@ class GPTService:
             )
             
             content = response.choices[0].message.content
-            import json
             result = json.loads(content)
             
             logger.info("✅ GPT 생성 완료")

@@ -71,28 +71,41 @@ class ClipService:
         # 정규화 (Cosine Similarity 계산 용)
         self.category_embeddings = text_features / text_features.norm(p=2, dim=-1, keepdim=True)
 
-    def predict_category(self, image_url: str) -> tuple[str, float]:
-        """이미지 URL을 받아 (카테고리, 신뢰도) 반환"""
+    def get_image_embedding(self, image_url: str):
+        """이미지 URL에서 임베딩 벡터 추출 (List[float])"""
         try:
-            # 1. 이미지 다운로드 (Timeout 3초)
+            # 1. 이미지 다운로드
             response = requests.get(image_url, timeout=3)
             response.raise_for_status()
             image = Image.open(BytesIO(response.content))
-
-            # 2. 이미지 임베딩 추출
+            
+            # 2. 임베딩 생성
             inputs = self.processor(images=image, return_tensors="pt")
             with torch.no_grad():
                 outputs = self.model.get_image_features(**inputs)
-                # 호환성 처리: Tensor가 아닌 객체로 반환될 경우
                 if hasattr(outputs, "pooler_output"):
                     image_features = outputs.pooler_output
                 elif hasattr(outputs, "last_hidden_state"):
-                     image_features = outputs.last_hidden_state
+                    image_features = outputs.last_hidden_state
                 else:
                     image_features = outputs
             
             # 정규화
             image_features = image_features / image_features.norm(p=2, dim=-1, keepdim=True)
+            
+            # Tensor -> List 변환
+            return image_features # Tensor 반환 (내부 연산용)
+            
+        except Exception as e:
+            logger.error(f"⚠️ Embedding Generation Failed: {e}")
+            return None
+
+    def predict_category(self, image_url: str) -> tuple[str, float]:
+        """이미지 URL을 받아 (카테고리, 신뢰도) 반환"""
+        try:
+            image_features = self.get_image_embedding(image_url)
+            if image_features is None:
+                return "기타", 0.0
 
             # 3. 유사도 계산 (Dot Product)
             # image_features: [1, 512], category_embeddings: [16, 512] -> [1, 16]
@@ -101,7 +114,7 @@ class ClipService:
             # 4. 가장 높은 확률의 카테고리 선정
             values, indices = similarity[0].topk(1)
             top_index = indices[0].item()
-            score = values[0].item() # 0~1 사이의 확률값 (Softmax 결과에 따라 다름, 여기선 scaling 없이 0~1로 가정하거나 확인 필요. 100.0 scaling 있으니 확인 필요. Softmax 결과는 항상 0~1 사이.)
+            score = values[0].item()
             
             predicted_label = self.labels[top_index]
             korean_category = self.CATEGORIES[predicted_label]
