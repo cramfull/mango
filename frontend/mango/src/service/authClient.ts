@@ -39,25 +39,29 @@ authClient.interceptors.response.use(
     if (error.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true;
 
-      // 이미 refresh 중이면 큐에 쌓기
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
           failedQueue.push({ resolve, reject });
-        }).then(() => authClient(originalRequest));
+        }).then((token) => {
+          originalRequest.headers.Authorization = "Bearer " + token;
+          return authClient(originalRequest);
+        });
       }
 
       isRefreshing = true;
 
       try {
         const { login } = useAuthStore.getState();
-        await login();
+        const newToken = await login();
 
-        processQueue(null);
+        processQueue(null, newToken);
+        originalRequest.headers.Authorization = "Bearer " + newToken;
         return authClient(originalRequest); // 원래 요청 재시도
       } catch (refreshError) {
         const { logout } = useAuthStore.getState();
         logout();
-        processQueue(refreshError, null);
+
+        window.location.href = "/auth/signin";
 
         return Promise.reject(refreshError);
       } finally {
