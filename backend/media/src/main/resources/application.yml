@@ -60,6 +60,10 @@ eureka:
       defaultZone: http://${EUREKA_SERVER_NAME}:${EUREKA_PORT}/eureka/
 
 media:
+  async:
+    core-pool-size: ${MEDIA_ASYNC_CORE_POOL_SIZE}
+    max-pool-size: ${MEDIA_ASYNC_MAX_POOL_SIZE}
+    queue-capacity: ${MEDIA_ASYNC_QUEUE_CAPACITY}
   ffmpeg:
     # Alpine 리눅스에 설치된 ffmpeg는 환경변수 PATH에 등록되므로 명령어만 적습니다.
     path: "ffmpeg"
