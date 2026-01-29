@@ -2,6 +2,7 @@ package com.mango.auction.chat.service.impl;
 
 import com.mango.auction.auction.entity.Auction;
 import com.mango.auction.auction.repository.AuctionRepository;
+import com.mango.auction.chat.constant.ChatConstants;
 import com.mango.auction.chat.constant.ChatSortType;
 import com.mango.auction.chat.dto.request.ChatHistoryRequestDto;
 import com.mango.auction.chat.dto.request.ChatRequestDto;
@@ -19,10 +20,15 @@ import com.mango.auction.common.exception.CustomException;
 import com.mango.auction.common.exception.ErrorCode;
 import com.mango.auction.user.entity.User;
 import com.mango.auction.user.repository.UserRepository;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.redisson.api.RRateLimiter;
+import org.redisson.api.RateIntervalUnit;
+import org.redisson.api.RateType;
+import org.redisson.api.RedissonClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,8 +41,8 @@ public class ChatMessageServiceImpl implements ChatMessageService {
     private final AuctionRepository auctionRepository;
     private final ChatRoomRepository chatRoomRepository;
     private final UserRepository userRepository;
+    private final RedissonClient redissonClient;
 
-    //TODO. 일단 userRepoository 쓰려 함.. 나중에 feign으로 고치던가 할 듯
     @Transactional
     @Override
     public ChatResponseDto saveAndConvert(Long auctionId, Long userId, String nickname,
@@ -61,6 +67,7 @@ public class ChatMessageServiceImpl implements ChatMessageService {
 
         return new ChatResponseDto(
             chatMessage.getId(),
+            auctionId,
             userId,
             nickname,
             chatMessage.getContent(),
@@ -102,5 +109,26 @@ public class ChatMessageServiceImpl implements ChatMessageService {
             new SortInfo(chatHistoryRequestDto.by().name(), "SERVER_DEFAULT"),
             contents
         );
+    }
+
+    @Override
+    public boolean isAllowed(Long userId) {
+        String key = ChatConstants.CHAT_USER_LIMITER_PREFIX + userId;
+        RRateLimiter rateLimiter = redissonClient.getRateLimiter(key);
+
+        if (!rateLimiter.tryAcquire()) {
+
+            if (!rateLimiter.isExists()) {
+                rateLimiter.trySetRate(RateType.OVERALL, 3, 1, RateIntervalUnit.SECONDS);
+                rateLimiter.expire(Duration.ofHours(1));
+
+                return rateLimiter.tryAcquire();
+            }
+
+            return false;
+        }
+
+        rateLimiter.expire(Duration.ofHours(1));
+        return true;
     }
 }
