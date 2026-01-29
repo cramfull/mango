@@ -63,6 +63,11 @@ public class User extends BaseTime {
     @Builder.Default
     private Long balance = 0L;
 
+    @NotNull
+    @Builder.Default
+    @Column(name = "is_deleted")
+    private Boolean isDeleted = false;
+
     public void payAuctionBids(Long price) {
         this.balance -= price;
         if (this.balance < 0) {
