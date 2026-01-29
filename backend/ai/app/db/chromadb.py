@@ -66,3 +66,7 @@ class ChromaDBManager:
 
 # 어디서든 편하게 꺼내 쓸 수 있도록 인스턴스 미리 생성 (싱글톤)
 db_manager = ChromaDBManager()
+
+def get_chroma_client():
+    """다른 모듈에서 ChromaDB Client에 직접 접근할 때 사용 (예: 별도 컬렉션 생성)"""
+    return db_manager.client
