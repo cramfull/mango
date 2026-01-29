@@ -2,22 +2,29 @@ import { useEffect, useState } from "react";
 import Button from "../../components/buttons/Button";
 import type { MediaType } from "../../type/media/mediaType";
 import useCategories from "../../hooks/useCategories";
+import { postMedia } from "../../service/media/fetchMedia";
+import postAuction from "../../service/auction/auctions/fetchAuctionRegister";
+import useMediaStatus from "../../hooks/useMediaStatus";
 
 interface PreviewProps {
   url: string;
   FileType: MediaType;
 }
 
-const AuctionUploadPage = () => {
-  const { categories, isLoading } = useCategories();
+type UploadItem = {
+  file: File;
+  preview: PreviewProps;
+};
 
+const AuctionUploadPage = () => {
   //#region 상태 관리
   const [isDisabled, setIsDisabled] = useState(true);
 
   // 상품 상태
-  const [previewList, setPreviewList] = useState<PreviewProps[]>([]);
+  const [items, setItems] = useState<UploadItem[]>([]);
+  const [mediaIds, setMediaIds] = useState<number[]>([]);
+  const [uploading, setUploading] = useState(false);
 
-  const [mediaList, setMediaList] = useState<Number[] | null>(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [selected, setSelected] = useState(0);
@@ -25,69 +32,132 @@ const AuctionUploadPage = () => {
 
   // 경매 상태
   const [startDate, setStartDate] = useState("");
-  const [startPrice, setStartPrice] = useState<number>();
-  const [endPrice, setEndPrice] = useState<number>();
+  const [startPrice, setStartPrice] = useState<number>(0);
+  const [minPrice, setMinPrice] = useState<number>(0);
 
   //#endregion
 
-  const handleAddPreview = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files; // FileList | null
-    if (!files) return;
+  const MAX_COUNT = 5;
+  const handleAddFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.files) return;
 
-    let newPreview: PreviewProps[] = [];
+    const currentCount = items.length;
+    const availableCount = MAX_COUNT - currentCount;
 
-    for (let i = 0; i < files.length; i++) {
-      const isVideo = files[i].type.startsWith("video/");
-      const isImage = files[i].type.startsWith("image/");
+    // 새로 선택한 파일 중 5개만
+    const selectedFiles = Array.from(e.target.files).slice(0, availableCount);
 
-      if (!isVideo && !isImage) continue;
+    // 1. UploadItem 생성 (preview)
+    const newItems: UploadItem[] = selectedFiles
+      .filter(
+        (file) =>
+          file.type.startsWith("image/") || file.type.startsWith("video/"),
+      )
+      .map((file) => ({
+        file,
+        preview: {
+          url: URL.createObjectURL(file),
+          FileType: file.type.startsWith("video/") ? "VIDEO" : "IMAGE",
+        },
+      }));
 
-      newPreview.push({
-        url: URL.createObjectURL(files[i]),
-        FileType: isVideo ? "VIDEO" : "IMAGE",
+    // 2. UI에 반영
+    setItems((prev) => [...prev, ...newItems]);
+
+    // 3. 파일 업로드
+    try {
+      setUploading(true);
+
+      const response = await postMedia(selectedFiles);
+      const uploadedMediaIds = response;
+
+      setMediaIds((prev) => [...prev, ...uploadedMediaIds]);
+    } catch (err) {
+      console.error("미디어 업로드 실패", err);
+
+      // 실패 시 preview 롤백
+      setItems((prev) => {
+        newItems.forEach((item) => URL.revokeObjectURL(item.preview.url));
+        return prev.slice(0, prev.length - newItems.length);
       });
+    } finally {
+      setUploading(false);
     }
 
-    // 이미지 최대 5개 제한
-    setPreviewList((prev) => {
-      const merged = [...prev, ...newPreview].slice(0, 5);
-      return merged;
+    // 같은 파일 다시 선택 가능하게 초기화
+    e.target.value = "";
+  };
+
+  const handleDeleteItem = (index: number) => {
+    setItems((prev) => {
+      URL.revokeObjectURL(prev[index].preview.url);
+      return prev.filter((_, i) => i !== index);
     });
   };
 
-  const handleDeletePreview = (id: number) => {
-    setPreviewList((prev) => {
-      // 메모리 해제
-      URL.revokeObjectURL(prev[id].url);
-      return prev.filter((_, index) => index !== id);
-    });
+  const handlePostItem = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+
+    if (uploading) return;
+    if (!isAllCompleted) {
+      alert("아직 업로드 중입니다!");
+      return;
+    }
+
+    try {
+      const response = await postAuction(
+        selected,
+        title,
+        description,
+        startPrice,
+        minPrice,
+        startDate,
+        freshness,
+        mediaIds,
+      );
+      console.log(response);
+    } catch (err) {
+      console.log(err);
+    }
   };
 
   useEffect(() => {
     if (
-      !!previewList.length &&
+      !!items.length &&
       !!title &&
       !!description &&
+      !!selected &&
       !!startDate &&
       !!startPrice &&
-      !!endPrice
+      !!minPrice
     )
       return setIsDisabled(false);
     else return setIsDisabled(true);
   });
 
+  const { categories, isLoading } = useCategories();
+  const { isAllCompleted, isAnyFailed } = useMediaStatus(mediaIds);
+
+  useEffect(() => {
+    console.log(isAllCompleted, isAnyFailed);
+  }, [isAllCompleted, isAnyFailed]);
+
   if (isLoading) return <div>로딩 중. . .</div>;
   return (
     <>
       <main className="px-6 flex flex-col items-center lg:py-4">
-        <form className="w-full lg:max-w-150">
+        <form
+          id="post-auction"
+          onSubmit={handlePostItem}
+          className="w-full lg:max-w-150"
+        >
           <section className="flex flex-col gap-4 py-3 font-bold border border-transparent border-b-grayscale-border">
             <h1 className="text-xl text-left">상품정보</h1>
 
             {/** 이미지 업로드 영역 */}
             <div className="flex gap-3 overflow-x-auto">
               {/* 업로드 버튼 */}
-              {previewList.length < 5 && (
+              {items.length < 5 && (
                 <label
                   htmlFor="previews"
                   className="flex items-center justify-center bg-grayscale-border size-20 rounded-sm border border-grayscale-border cursor-pointer shrink-0"
@@ -98,28 +168,28 @@ const AuctionUploadPage = () => {
                       alt="image upload"
                     />
                     <p className="tracking-widest text-grayscale-default">
-                      {previewList.length}/5
+                      {items.length}/5
                     </p>
                   </div>
                 </label>
               )}
 
               {/* 미리보기 리스트 */}
-              {previewList.map((item, index) => (
+              {items.map((item, index) => (
                 <div
-                  key={item.url}
+                  key={item.preview.url}
                   className="relative size-20 rounded-sm border border-grayscale-border overflow-hidden shrink-0"
                 >
-                  {item.FileType === "IMAGE" ? (
+                  {item.preview.FileType === "IMAGE" ? (
                     <img
-                      src={item.url}
+                      src={item.preview.url}
                       alt="preview"
                       className="w-full h-full object-cover"
                     />
                   ) : (
                     <div className="relative w-full h-full">
                       <video
-                        src={item.url}
+                        src={item.preview.url}
                         className="w-full h-full object-cover"
                         muted
                         playsInline
@@ -139,7 +209,7 @@ const AuctionUploadPage = () => {
                   {/* 삭제 버튼 */}
                   <button
                     type="button"
-                    onClick={() => handleDeletePreview(index)}
+                    onClick={() => handleDeleteItem(index)}
                     className="absolute top-1 right-1 size-5 flex items-center justify-center rounded-full bg-black/60 text-white text-xs"
                   >
                     ✕
@@ -152,7 +222,7 @@ const AuctionUploadPage = () => {
                 id="previews"
                 className="hidden"
                 multiple
-                onChange={handleAddPreview}
+                onChange={handleAddFiles}
               />
             </div>
 
@@ -192,7 +262,7 @@ const AuctionUploadPage = () => {
                 className="p-3 border border-grayscale-light rounded-lg outline-none font-normal"
                 required
               >
-                <option value={0} disabled selected>
+                <option value={0} disabled>
                   카테고리를 선택하세요
                 </option>
                 {categories?.map((item) => (
@@ -273,17 +343,17 @@ const AuctionUploadPage = () => {
               </div>
             </div>
             <div className="flex flex-col gap-2">
-              <label htmlFor="endPrice" className="text-left">
+              <label htmlFor="minPrice" className="text-left">
                 종료가
               </label>
               <div className="relative flex p-3 border border-grayscale-light rounded-lg outline-none font-normal">
                 <input
-                  id="endPrice"
+                  id="minPrice"
                   type="number"
                   className="flex-1 outline-none mr-5"
-                  value={endPrice !== 0 ? endPrice : ""}
+                  value={minPrice !== 0 ? minPrice : ""}
                   onChange={(e) => {
-                    setEndPrice(Number(e.currentTarget.value));
+                    setMinPrice(Number(e.currentTarget.value));
                   }}
                 />
                 <span className="absolute right-4">원</span>
@@ -291,7 +361,7 @@ const AuctionUploadPage = () => {
             </div>
           </section>
           <Button
-            onClick={() => {}}
+            formId="post-auction"
             className="hidden my-4 lg:block"
             disabled={isDisabled}
           >
@@ -300,7 +370,7 @@ const AuctionUploadPage = () => {
         </form>
       </main>
       <div className="sticky inset-x-0 bottom-0 p-4 bg-white border border-transparent border-t-grayscale-border lg:hidden">
-        <Button onClick={() => {}} disabled={isDisabled}>
+        <Button formId="post-auction" disabled={isDisabled}>
           상품 등록하기
         </Button>
       </div>

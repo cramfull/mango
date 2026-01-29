@@ -14,7 +14,7 @@ const postAuction = async (
   mediaIds: number[],
 ) => {
   const response = await authClient.post<Response<AuctionRegisterResType>>(
-    "/api/v1/auctions",
+    "/auction/api/v1/auctions",
     {
       categoryId: categoryId,
       title: title,
