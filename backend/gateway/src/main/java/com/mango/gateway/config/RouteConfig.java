@@ -25,7 +25,8 @@ public class RouteConfig {
                     "/core/api/v1/users/check-nickname",
                     "/core/login/**",
                     "/core/oauth2/**",
-                    "/core/error")
+                    "/core/error",
+                    "/core/api/v1/search/**")
                 .filters(f -> f.stripPrefix(1))
                 .uri("lb://CORE"))
 
