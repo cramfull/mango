@@ -12,6 +12,7 @@ import static com.mango.auction.user.entity.QUser.user;
 import com.mango.auction.auction.dto.request.AuctionRequestDto;
 import com.mango.auction.auction.dto.response.AuctionLikeResponseDto;
 import com.mango.auction.auction.dto.response.AuctionReminderResponseDto;
+import com.mango.auction.auction.dto.response.AuctionShortsResponseDto;
 import com.mango.auction.auction.dto.response.AuctionSimpleResponseDto;
 import com.mango.auction.auction.dto.response.RecentAuctionResponseDto;
 import com.mango.auction.auction.entity.Auction;
@@ -20,11 +21,15 @@ import com.mango.auction.auction.entity.ReminderStatus;
 import com.mango.auction.auction.repository.query.AuctionQueryRepository;
 import com.mango.auction.category.dto.response.CategoryResponseDto;
 import com.mango.auction.common.dto.CursorRequestDto;
+import com.mango.auction.media.dto.response.BoardMediaResponseDto;
+import com.mango.auction.media.dto.response.MediaResponseDto;
 import com.querydsl.core.types.Projections;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.core.types.dsl.CaseBuilder;
+import com.querydsl.jpa.JPAExpressions;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import java.time.LocalDateTime;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -272,6 +277,56 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
             .limit(cursorRequestDto.size() + 1)
             .fetch();
     }
+
+    @Override
+    public List<AuctionShortsResponseDto> findAllShorts(Long userId, List<Long> auctionIdList) {
+        if (auctionIdList == null || auctionIdList.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        return jpaQueryFactory
+            .select(Projections.constructor(AuctionShortsResponseDto.class,
+                auction.id,
+                auction.user.id,
+                // 1. 카테고리 정보 조립
+                Projections.constructor(CategoryResponseDto.class, category.id, category.name),
+                auction.title,
+                auction.description,
+                // 2. 썸네일 정보 (BoardMediaResponseDto 타입으로 매핑)
+                Projections.constructor(BoardMediaResponseDto.class,
+                    media.id,
+                    media.path,          // mediaUrl
+                    media.thumbnailPath, // thumbnailUrl
+                    media.type.stringValue()
+                ),
+                auction.startPrice,
+                auction.minPrice,
+                auction.freshness,
+                auction.viewCount,
+                auction.openAt,
+                auction.startAt,
+                auction.endAt,
+                auction.auctionStatus, // DTO의 status 필드와 매핑
+                // 3. 찜 여부 실시간 확인 (userId 기반)
+                JPAExpressions.selectOne()
+                    .from(auctionLike)
+                    .where(
+                        auctionLike.auction.id.eq(auction.id).and(auctionLike.user.id.eq(userId)))
+                    .exists()
+            ))
+            .from(auction)
+            .leftJoin(auction.category, category)
+            // sequence가 1인 미디어만 조인하여 성능 최적화
+            .leftJoin(auction.productMedia, productMedia).on(productMedia.sequence.eq(1))
+            .leftJoin(productMedia.media, media)
+            .where(
+                auction.id.in(auctionIdList),
+                // 쇼츠 노출 조건: OPENED 또는 PROGRESS 상태만
+                auction.auctionStatus.in(AuctionStatus.OPENED, AuctionStatus.PROGRESS)
+            )
+            .fetch();
+    }
+
 
     private BooleanExpression inCategories(List<Long> categoryIds) {
         if (categoryIds == null || categoryIds.isEmpty()) {

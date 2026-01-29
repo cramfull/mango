@@ -4,10 +4,12 @@ import com.mango.auction.auction.dto.request.AuctionBidRequestDto;
 import com.mango.auction.auction.dto.request.AuctionCreateRequestDto;
 import com.mango.auction.auction.dto.request.AuctionRequestDto;
 import com.mango.auction.auction.dto.request.AuctionUpdateRequestDto;
+import com.mango.auction.auction.dto.response.AuctionActivityResponseDto;
 import com.mango.auction.auction.dto.response.AuctionBidResponseDto;
 import com.mango.auction.auction.dto.response.AuctionDetailResponseDto;
 import com.mango.auction.auction.dto.response.AuctionLikeResponseDto;
 import com.mango.auction.auction.dto.response.AuctionReminderResponseDto;
+import com.mango.auction.auction.dto.response.AuctionShortsResponseDto;
 import com.mango.auction.auction.dto.response.AuctionSimpleResponseDto;
 import com.mango.auction.auction.dto.response.RecentAuctionResponseDto;
 import com.mango.auction.auction.service.AuctionService;
@@ -19,6 +21,8 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Path;
 import java.net.URI;
 import java.time.LocalDateTime;
+import java.util.Collections;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -31,6 +35,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -200,4 +205,19 @@ public class AuctionController {
         return ResponseEntity.ok(BaseResponse.success("경매 낙찰 성공", auctionBidResponseDto));
     }
 
+    @GetMapping("/activity/{userId}")
+    public AuctionActivityResponseDto getAuctionActivity(@PathVariable("userId") Long userId) {
+        AuctionActivityResponseDto auctionActivityResponseDto = new AuctionActivityResponseDto(
+            Collections.emptyList(), Collections.emptyList(), Collections.emptyList());
+
+        return auctionActivityResponseDto;
+    }
+
+    @PostMapping("/shorts")
+    List<AuctionShortsResponseDto> getAuctionShortsBulk(@RequestBody List<Long> auctionIdList,
+        @RequestParam(value = "userId", required = false) Long userId) {
+        List<AuctionShortsResponseDto> auctionShortsResponseDtoList = null;
+
+        return auctionShortsResponseDtoList;
+    }
 }
