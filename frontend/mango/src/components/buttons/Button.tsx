@@ -28,16 +28,18 @@ const getSizeStyle = (size: ButtonSize) => {
 };
 
 interface ButtonProps {
+  formId?: string;
   variant?: ButtonVariant;
   size?: ButtonSize;
   icon?: ReactNode;
   disabled?: boolean;
   className?: string;
-  onClick: () => void;
+  onClick?: () => void;
   children: ReactNode;
 }
 
 const Button = ({
+  formId,
   variant = "primary",
   size = "md",
   icon,
@@ -51,6 +53,8 @@ const Button = ({
   const sizeStyle = getSizeStyle(size);
   return (
     <button
+      form={formId}
+      type="submit"
       onClick={onClick}
       className={`w-full rounded-lg ${sizeStyle} ${btnStyle} ${className}`}
       disabled={disabled}
