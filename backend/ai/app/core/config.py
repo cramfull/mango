@@ -7,7 +7,7 @@ class Settings(BaseSettings):
     # .env 파일에서 읽어올 항목들 (기본값 설정 가능)
     
     # [APP CONFIG]
-    APP_NAME: str = "recommend"
+    APP_NAME: str = "AI"
     PORT: int = 8000
     DEBUG: bool = True
     HOST: str
