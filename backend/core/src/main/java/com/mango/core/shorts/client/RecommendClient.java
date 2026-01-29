@@ -9,18 +9,18 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
-@FeignClient(name = "AI")
+@FeignClient(name = "AI", contextId = "recommendClient")
 public interface RecommendClient {
 
-    @PostMapping("/api/v1/items/")
+    @PostMapping("/api/v1/ai/")
     void sendToVectorDb(
         @RequestBody ItemRecommendRequestDto itemRecommendRequestDto);
 
-    @DeleteMapping("/api/v1/items/{itemType}/{itemId}")
+    @DeleteMapping("/api/v1/ai/{itemType}/{itemId}")
     void deleteFromVectorDb(@PathVariable("itemType") String itemType,
         @PathVariable("itemId") Long itemId);
 
-    @PostMapping("/api/v1/items/recommend")
+    @PostMapping("/api/v1/ai/recommend")
     RecommendListResponseDto getRecommendList(
         @RequestBody PersonalItemRequestDto personalItemRequestDto);
 
