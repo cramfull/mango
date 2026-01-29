@@ -13,4 +13,5 @@ public interface RecommendService {
 
     CursorPageResponseDto<ShortsResponseDto<?>> getShorts(Long userId,
         CursorRequestDto cursorRequestDto);
+
 }
