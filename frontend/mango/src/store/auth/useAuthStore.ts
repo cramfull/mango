@@ -9,7 +9,7 @@ type UserType = "User" | null;
 interface AuthStore {
   userType: UserType;
   accessToken: string | null; // 로그인 시 받는 데이터
-  login: () => Promise<void>;
+  login: () => Promise<string>;
   setUserType: (type: UserType) => void;
   logout: () => void;
 }
@@ -28,6 +28,7 @@ const useAuthStore = create<AuthStore>()(
             accessToken: response.accessToken,
             userType: "User",
           });
+          return response.accessToken;
         } catch (err) {
           set({ userType: null, accessToken: null });
           throw err;

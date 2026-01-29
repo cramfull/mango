@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { AuctionType } from "../../type/auction/auctionType";
+import type { AuctionType } from "../../type/auction/auctions/auctionType";
 
 type ImageCarouselProps = {
   images: string[];
@@ -38,7 +38,7 @@ const ImageCarousel = ({ images, auctionStatus }: ImageCarouselProps) => {
         ))}
       </div>
 
-      {auctionStatus === "ready" && (
+      {auctionStatus === "READY" && (
         <div className="absolute inset-0 flex justify-center items-center bg-black/30 text-primary-main text-6xl font-bold overflow-auto">
           COMING SOON!!
         </div>

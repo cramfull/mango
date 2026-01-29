@@ -1,4 +1,4 @@
-import useBottomSheet from "../../store/bottomSheet/useBottomSheet";
+import useBottomSheetStore from "../../store/bottomSheet/useBottomSheetStore";
 
 interface BottomSheetProps {
   children: React.ReactNode;
@@ -17,7 +17,7 @@ const BottomSheet = ({ children }: BottomSheetProps) => {
 };
 
 const BottomSheetHeader = ({ children }: BottomSheetProps) => {
-  const { isOpened, openBottomSheet, closeBottomSheet } = useBottomSheet();
+  const { isOpened, openBottomSheet, closeBottomSheet } = useBottomSheetStore();
   return (
     <div
       onClick={() => {
@@ -38,7 +38,7 @@ const BottomSheetHeader = ({ children }: BottomSheetProps) => {
 };
 
 const BottomSheetContent = ({ children }: BottomSheetProps) => {
-  const { isOpened } = useBottomSheet();
+  const { isOpened } = useBottomSheetStore();
 
   return (
     <div

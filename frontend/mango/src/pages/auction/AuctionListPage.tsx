@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import AuctionItemCard from "../../components/auction/AuctionItemCard";
 import type { AuctionItem } from "../../components/auction/AuctionItemCard";
+import gethAuctionList from "../../service/auction/auctions/fetchAuctionList";
 
 type TabKey = "READY" | "OPENED" | "PROGRESS";
 
@@ -85,6 +86,19 @@ export default function AuctionListPage() {
         timeText: formatScheduledText(a.startAt),
       }));
   }, [tab]);
+
+  const handleList = async () => {
+    try {
+      const response = await gethAuctionList({});
+      console.log(response);
+    } catch (err) {
+      console.log(err);
+    }
+  };
+
+  useEffect(() => {
+    handleList();
+  }, []);
 
   return (
     <>

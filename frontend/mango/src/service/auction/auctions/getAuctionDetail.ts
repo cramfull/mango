@@ -1,4 +1,4 @@
-import type { AuctionDetailType } from "../../../type/auction/auctionDetailType";
+import type { AuctionDetailType } from "../../../type/auction/auctions/auctionDetailType";
 import type Response from "../../../type/response";
 import client from "../../client";
 

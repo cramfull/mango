@@ -1,4 +1,4 @@
-import type { AuctionType } from "./auctionType";
+import type { AuctionType } from "../auctionType";
 
 export interface AuctionDetailType {
   id: number;

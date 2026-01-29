@@ -21,8 +21,7 @@ const ProfileSetupPage = () => {
 
   // 기본 social 정보
   const [socialInfo, setSocialInfo] = useState<SocialInfoType | null>(null);
-
-  // 휴대폰 번호
+  const [name, setName] = useState("");
   const [phoneNum, setPhoneNum] = useState("");
   const [secCode, setSecCode] = useState("");
   const [nickname, setNickname] = useState("");
@@ -136,6 +135,7 @@ const ProfileSetupPage = () => {
     if (
       !!isChecked &&
       !!isAvailable &&
+      !!name &&
       !!fullAddress &&
       !!zonecode &&
       !!detailAddress
@@ -255,6 +255,19 @@ const ProfileSetupPage = () => {
           )}
         </div>
 
+        <div className="flex flex-col text-left gap-2">
+          <label htmlFor="name">이름</label>
+          <input
+            placeholder="이름 입력"
+            type="text"
+            id="name"
+            name="name"
+            value={name}
+            onChange={(e) => setName(e.currentTarget.value)}
+            className="border border-transparent border-b-grayscale-warm w-full p-2 tracking-widest outline-none disabled:bg-grayscale-border"
+          />
+        </div>
+
         <div className="flex flex-col gap-2">
           {/** 기본 배송지 입력 */}
           <div className="flex gap-2">
@@ -289,11 +302,10 @@ const ProfileSetupPage = () => {
             />
           </div>
         </div>
-      </div>
-      <div className="w-full sm:max-w-100">
         <Button onClick={handleSignup} disabled={isDisabled}>
           회원가입하기
         </Button>
+        <div className="w-full sm:max-w-100"></div>
       </div>
     </main>
   );

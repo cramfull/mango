@@ -6,10 +6,10 @@ interface BottomSheetState {
   closeBottomSheet: () => void;
 }
 
-const useBottomSheet = create<BottomSheetState>((set) => ({
+const useBottomSheetStore = create<BottomSheetState>((set) => ({
   isOpened: false,
   openBottomSheet: () => set({ isOpened: true }),
   closeBottomSheet: () => set({ isOpened: false }),
 }));
 
-export default useBottomSheet;
+export default useBottomSheetStore;
