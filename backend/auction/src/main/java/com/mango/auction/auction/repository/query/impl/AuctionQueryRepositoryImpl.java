@@ -130,6 +130,8 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
             .fetch();
     }
 
+
+    @Deprecated
     @Override
     public List<RecentAuctionResponseDto> findAllRecentWithCursor(Long userId,
         CursorRequestDto cursorRequestDto) {
@@ -270,6 +272,45 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
             )
             .orderBy(auction.id.desc())
             .limit(cursorRequestDto.size() + 1)
+            .fetch();
+    }
+
+    @Override
+    public List<AuctionSimpleResponseDto> findAuctionsWithAuctionIds(Long userId, List<Long> auctionIds) {
+        if (auctionIds == null || auctionIds.isEmpty()) {
+            return List.of();
+        }
+
+        return jpaQueryFactory
+            .select(
+                Projections.constructor(
+                    AuctionSimpleResponseDto.class,
+                    auction.id,
+                    auction.title,
+                    auction.startPrice,
+                    auction.minPrice,
+                    auction.viewCount,
+                    auction.openAt,
+                    auction.startAt,
+                    auction.endAt,
+                    auction.auctionStatus,
+                    Projections.constructor(
+                        CategoryResponseDto.class,
+                        category.id,
+                        category.name
+                    ),
+                    auction.user.id.eq(userId),
+                    auctionLike.id.isNotNull(),
+                    auction.mediaStatus,
+                    auction.totalMediaCount,
+                    auction.completedMediaCount
+                ))
+            .from(auction)
+            .join(auction.category, category)
+            .leftJoin(auctionLike).on(
+                auctionLike.auction.eq(auction)
+                    .and(auctionLike.user.id.eq(userId)))
+            .where(auction.id.in(auctionIds))
             .fetch();
     }
 

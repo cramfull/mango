@@ -31,4 +31,6 @@ public interface AuctionQueryRepository {
     List<AuctionSimpleResponseDto> findAllUsersAuctions(Long userId,
         CursorRequestDto cursorRequestDto
     );
+
+    List<AuctionSimpleResponseDto> findAuctionsWithAuctionIds(Long userId, List<Long> auctionIds);
 }
