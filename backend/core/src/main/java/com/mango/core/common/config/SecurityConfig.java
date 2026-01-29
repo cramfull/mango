@@ -1,8 +1,8 @@
 package com.mango.core.common.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.mango.core.auth.filter.CustomLogoutFilter;
 import com.mango.core.auth.exception.CustomAuthenticationEntryPoint;
+import com.mango.core.auth.filter.CustomLogoutFilter;
 import com.mango.core.auth.filter.JwtAuthenticationFilter;
 import com.mango.core.auth.handler.CustomOAuth2SuccessHandler;
 import com.mango.core.auth.jwt.JwtProvider;
@@ -19,9 +19,6 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.authentication.logout.LogoutFilter;
-import org.springframework.web.cors.CorsConfiguration;
-import org.springframework.web.cors.CorsConfigurationSource;
-import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 @Configuration
 @EnableWebSecurity
@@ -52,12 +49,13 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/", "/error", "/login/**", "/oauth2/**",
                     "/api/v1/auth/**",
-                    "/api/v1/users/check-nickname",
-                    "/api/v1/boards")
+                    "/api/v1/users/check-nickname")
                 .permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/boards")
                 .permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/users/**")
+                .permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/search/**")
                 .permitAll()
                 .anyRequest().authenticated())
             .oauth2Login(oauth2 -> oauth2

@@ -1,4 +1,4 @@
-package com.mango.core.media.constant;
+package com.mango.core.media.entity;
 
 public enum MediaStatus {
     PENDING,    // 초기 상태

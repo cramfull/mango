@@ -1,6 +1,5 @@
 package com.mango.core.media.entity;
 
-import com.mango.core.media.constant.MediaStatus;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
