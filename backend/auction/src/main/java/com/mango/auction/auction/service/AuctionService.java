@@ -12,6 +12,7 @@ import com.mango.auction.auction.dto.response.AuctionSimpleResponseDto;
 import com.mango.auction.auction.dto.response.RecentAuctionResponseDto;
 import com.mango.auction.common.dto.CursorPageResponseDto;
 import com.mango.auction.common.dto.CursorRequestDto;
+import com.mango.auction.common.dto.ListResponseDto;
 import java.time.LocalDateTime;
 
 public interface AuctionService {
@@ -31,8 +32,7 @@ public interface AuctionService {
     CursorPageResponseDto<AuctionLikeResponseDto> getAuctionLikesWithCursor(Long userId,
         CursorRequestDto cursorRequestDto);
 
-    CursorPageResponseDto<RecentAuctionResponseDto> getAuctionRecentWithCursor(Long userId,
-        CursorRequestDto cursorRequestDto);
+    ListResponseDto<AuctionSimpleResponseDto> getRecentAuctions(Long userId);
 
     CursorPageResponseDto<AuctionReminderResponseDto> getAuctionReminderWithCursor(Long userId,
         CursorRequestDto cursorRequestDto);

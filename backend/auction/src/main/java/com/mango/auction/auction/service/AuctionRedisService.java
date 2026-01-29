@@ -1,5 +1,8 @@
 package com.mango.auction.auction.service;
 
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
@@ -12,6 +15,10 @@ public class AuctionRedisService {
 
     private final String AUCTION_VIEW_COUNT_PREFIX = "auction:view_count:";
     private final String AUCTION_WINNER_PREFIX = "auction_winner:";
+
+    private final String RECENT_AUCTION_VIEW_PREFIX = "recent_auction:user:";
+
+    private final String SYNC_USER_SET = "recent_auction:sync:users";
 
     public void incrementViewCount(Long auctionId) {
         String key = AUCTION_VIEW_COUNT_PREFIX + auctionId;
@@ -34,5 +41,28 @@ public class AuctionRedisService {
 
     public void deleteAuctionWinner(Long auctionId) {
         redisTemplate.delete(AUCTION_WINNER_PREFIX + auctionId.toString());
+    }
+
+    public void addRecentAuctionView(Long userId, Long auctionId) {
+        String key = RECENT_AUCTION_VIEW_PREFIX + userId;
+        long now = System.currentTimeMillis();
+
+        redisTemplate.opsForZSet().add(key, String.valueOf(auctionId), now);
+        redisTemplate.opsForZSet().removeRange(key, 0, -21);
+        redisTemplate.opsForSet().add(SYNC_USER_SET, String.valueOf(userId));
+    }
+
+    public List<Long> getUsersRecentAuctionIds(Long userId) {
+        String key = RECENT_AUCTION_VIEW_PREFIX + userId;
+
+        Set<String> ids = redisTemplate.opsForZSet().reverseRange(key, 0, 19);
+
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+
+        return ids.stream()
+            .map(Long::valueOf)
+            .collect(Collectors.toList());
     }
 }
