@@ -1,6 +1,6 @@
 package com.mango.core.media.dto.response;
 
-import com.mango.core.media.constant.MediaStatus;
+import com.mango.core.media.entity.MediaStatus;
 import com.mango.core.media.entity.MediaType;
 import lombok.Builder;
 

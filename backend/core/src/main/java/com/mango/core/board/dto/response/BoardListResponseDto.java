@@ -1,7 +1,7 @@
 package com.mango.core.board.dto.response;
 
 import com.mango.core.category.dto.response.CategoryResponseDto;
-import com.mango.core.media.constant.MediaStatus;
+import com.mango.core.media.entity.MediaStatus;
 import com.mango.core.user.dto.response.BoardWriterResponseDto;
 import java.time.LocalDateTime;
 

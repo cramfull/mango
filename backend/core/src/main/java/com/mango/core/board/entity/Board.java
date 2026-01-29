@@ -2,9 +2,9 @@ package com.mango.core.board.entity;
 
 import com.mango.core.category.entity.Category;
 import com.mango.core.common.entity.BaseTime;
-import com.mango.core.media.constant.MediaStatus;
 import com.mango.core.media.entity.ItemMedia;
 import com.mango.core.media.entity.Media;
+import com.mango.core.media.entity.MediaStatus;
 import com.mango.core.user.entity.User;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
