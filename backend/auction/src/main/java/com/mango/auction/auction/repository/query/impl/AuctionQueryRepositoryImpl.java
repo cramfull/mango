@@ -12,6 +12,7 @@ import static com.mango.auction.user.entity.QUser.user;
 import com.mango.auction.auction.dto.request.AuctionRequestDto;
 import com.mango.auction.auction.dto.response.AuctionLikeResponseDto;
 import com.mango.auction.auction.dto.response.AuctionReminderResponseDto;
+import com.mango.auction.auction.dto.response.AuctionShortsResponseDto;
 import com.mango.auction.auction.dto.response.AuctionSimpleResponseDto;
 import com.mango.auction.auction.dto.response.RecentAuctionResponseDto;
 import com.mango.auction.auction.entity.Auction;
@@ -20,11 +21,15 @@ import com.mango.auction.auction.entity.ReminderStatus;
 import com.mango.auction.auction.repository.query.AuctionQueryRepository;
 import com.mango.auction.category.dto.response.CategoryResponseDto;
 import com.mango.auction.common.dto.CursorRequestDto;
+import com.mango.auction.media.dto.response.BoardMediaResponseDto;
+import com.mango.auction.media.dto.response.MediaResponseDto;
 import com.querydsl.core.types.Projections;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.core.types.dsl.CaseBuilder;
+import com.querydsl.jpa.JPAExpressions;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import java.time.LocalDateTime;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -130,6 +135,19 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
             .fetch();
     }
 
+
+    @Override
+    public List<Long> findRecentlyFinishedAuctionIds() {
+        return jpaQueryFactory
+            .select(auction.id)
+            .from(auction)
+            .where(
+                auction.auctionStatus.eq(AuctionStatus.EXPIRED)
+                    .or(auction.auctionStatus.eq(AuctionStatus.SOLD)),
+                auction.endAt.after(LocalDateTime.now().minusMinutes(1).minusSeconds(20))
+            )
+            .fetch();
+    }
 
     @Deprecated
     @Override
@@ -276,7 +294,8 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
     }
 
     @Override
-    public List<AuctionSimpleResponseDto> findAuctionsWithAuctionIds(Long userId, List<Long> auctionIds) {
+    public List<AuctionSimpleResponseDto> findAuctionsWithAuctionIds(Long userId,
+        List<Long> auctionIds) {
         if (auctionIds == null || auctionIds.isEmpty()) {
             return List.of();
         }
@@ -313,6 +332,54 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
             .where(auction.id.in(auctionIds))
             .fetch();
     }
+
+    @Override
+    public List<AuctionShortsResponseDto> findAllShorts(Long userId, List<Long> auctionIdList) {
+        if (auctionIdList == null || auctionIdList.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        return jpaQueryFactory
+            .select(Projections.constructor(AuctionShortsResponseDto.class,
+                auction.id,
+                auction.user.id,
+                // 1. 카테고리 정보 조립
+                Projections.constructor(CategoryResponseDto.class, category.id, category.name),
+                auction.title,
+                auction.description,
+                // 2. 썸네일 정보 (BoardMediaResponseDto 타입으로 매핑)
+                Projections.constructor(BoardMediaResponseDto.class,
+                    media.id,
+                    media.path,          // mediaUrl
+                    media.thumbnailPath, // thumbnailUrl
+                    media.type.stringValue()
+                ),
+                auction.startPrice,
+                auction.minPrice,
+                auction.freshness,
+                auction.viewCount,
+                auction.openAt,
+                auction.startAt,
+                auction.endAt,
+                auction.auctionStatus, // DTO의 status 필드와 매핑
+                // 3. 찜 여부 실시간 확인 (userId 기반)
+                JPAExpressions.selectOne()
+                    .from(auctionLike)
+                    .where(
+                        auctionLike.auction.id.eq(auction.id).and(auctionLike.user.id.eq(userId)))
+                    .exists()
+            ))
+            .from(auction)
+            .leftJoin(auction.category, category)
+            .leftJoin(auction.productMedia, productMedia).on(productMedia.sequence.eq(1))
+            .leftJoin(productMedia.media, media)
+            .where(
+                auction.id.in(auctionIdList),
+                auction.auctionStatus.in(AuctionStatus.OPENED, AuctionStatus.PROGRESS, AuctionStatus.READY)
+            )
+            .fetch();
+    }
+
 
     private BooleanExpression inCategories(List<Long> categoryIds) {
         if (categoryIds == null || categoryIds.isEmpty()) {

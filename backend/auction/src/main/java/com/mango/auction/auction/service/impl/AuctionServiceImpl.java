@@ -5,6 +5,7 @@ import com.mango.auction.auction.dto.request.AuctionBidRequestDto;
 import com.mango.auction.auction.dto.request.AuctionCreateRequestDto;
 import com.mango.auction.auction.dto.request.AuctionRequestDto;
 import com.mango.auction.auction.dto.request.AuctionUpdateRequestDto;
+import com.mango.auction.auction.dto.request.ItemRecommendRequestDto;
 import com.mango.auction.auction.dto.response.AuctionBidResponseDto;
 import com.mango.auction.auction.dto.response.AuctionDetailResponseDto;
 import com.mango.auction.auction.dto.response.AuctionLikeResponseDto;
@@ -44,6 +45,7 @@ import com.mango.auction.media.entity.Media;
 import com.mango.auction.media.entity.ProductMedia;
 import com.mango.auction.media.repository.MediaRepository;
 import com.mango.auction.media.repository.ProductMediaRepository;
+import com.mango.auction.shorts.service.RecommendService;
 import com.mango.auction.user.entity.User;
 import com.mango.auction.user.repository.UserRepository;
 import jakarta.persistence.EntityManager;
@@ -84,6 +86,7 @@ public class AuctionServiceImpl implements AuctionService {
     private final BidService bidService;
     private final MediaServiceClient mediaServiceClient;
     private final ChatRoomRepository chatRoomRepository;
+    private final RecommendService recommendService;
     private final EntityManager entityManager;
     @Override
     public AuctionDetailResponseDto createAuction(Long userId,
@@ -186,6 +189,8 @@ public class AuctionServiceImpl implements AuctionService {
                 medium.getMedia().getThumbnailPath(),
                 medium.getMedia().getType() != null ? medium.getMedia().getType().name() : null))
             .toList();
+
+        recommendService.sendToVectorDbAsync(ItemRecommendRequestDto.fromAuction(auction));
 
         return AuctionDetailResponseDto.from(auction, 0L, true, false, mediaResponse);
     }
@@ -356,6 +361,8 @@ public class AuctionServiceImpl implements AuctionService {
                 medium.getMedia().getType() != null ? medium.getMedia().getType().name() : null))
             .toList();
 
+        recommendService.sendToVectorDbAsync(ItemRecommendRequestDto.fromAuction(auction));
+
         return AuctionDetailResponseDto.from(auction, displayViewCount, true, isLiked, media);
     }
 
@@ -393,6 +400,7 @@ public class AuctionServiceImpl implements AuctionService {
         }
 
         auctionRepository.delete(auction);
+        recommendService.deleteFromVectorDbAsync("AUCTION", auctionId);
     }
 
     @Override
@@ -536,6 +544,8 @@ public class AuctionServiceImpl implements AuctionService {
         }
 
         entityManager.clear();
+
+        syncFinishedAuctionsToAi();
     }
 
     @Override
@@ -695,5 +705,14 @@ public class AuctionServiceImpl implements AuctionService {
 
     private boolean validateOwner(Auction auction, Long userId) {
         return userId.equals(auction.getUser().getId());
+    }
+
+    private void syncFinishedAuctionsToAi() {
+        List<Long> finishedIds = auctionRepository.findRecentlyFinishedAuctionIds();
+
+        if (!finishedIds.isEmpty()) {
+            log.info("🗑️ 종료된 경매 {}건에 대해 벌크 삭제 요청", finishedIds.size());
+            recommendService.deleteFromVectorDbBulkAsync("AUCTION", finishedIds);
+        }
     }
 }

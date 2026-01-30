@@ -4,13 +4,16 @@ import com.mango.auction.auction.dto.request.AuctionBidRequestDto;
 import com.mango.auction.auction.dto.request.AuctionCreateRequestDto;
 import com.mango.auction.auction.dto.request.AuctionRequestDto;
 import com.mango.auction.auction.dto.request.AuctionUpdateRequestDto;
+import com.mango.auction.auction.dto.response.AuctionActivityResponseDto;
 import com.mango.auction.auction.dto.response.AuctionBidResponseDto;
 import com.mango.auction.auction.dto.response.AuctionDetailResponseDto;
 import com.mango.auction.auction.dto.response.AuctionLikeResponseDto;
 import com.mango.auction.auction.dto.response.AuctionReminderResponseDto;
+import com.mango.auction.auction.dto.response.AuctionShortsResponseDto;
 import com.mango.auction.auction.dto.response.AuctionSimpleResponseDto;
 import com.mango.auction.auction.dto.response.RecentAuctionResponseDto;
 import com.mango.auction.auction.service.AuctionService;
+import com.mango.auction.auction.service.AuctionShortsService;
 import com.mango.auction.common.dto.BaseResponse;
 import com.mango.auction.common.dto.CursorPageResponseDto;
 import com.mango.auction.common.dto.CursorRequestDto;
@@ -20,6 +23,8 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.ws.rs.Path;
 import java.net.URI;
 import java.time.LocalDateTime;
+import java.util.Collections;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -33,6 +38,7 @@ import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -43,6 +49,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 public class AuctionController {
 
     private final AuctionService auctionService;
+    private final AuctionShortsService auctionShortsService;
 
     @PostMapping
     public ResponseEntity<BaseResponse<AuctionDetailResponseDto>> createAuction(
@@ -142,7 +149,8 @@ public class AuctionController {
     public ResponseEntity<BaseResponse<ListResponseDto<AuctionSimpleResponseDto>>> getAuctionRecent(
         @RequestHeader("X-USER-ID") Long userId
     ) {
-        ListResponseDto<AuctionSimpleResponseDto> recentAuctions = auctionService.getRecentAuctions(userId);
+        ListResponseDto<AuctionSimpleResponseDto> recentAuctions = auctionService.getRecentAuctions(
+            userId);
         return ResponseEntity.ok(BaseResponse.success("최근 본 경매 리스트 조회 성공", recentAuctions));
     }
 
@@ -193,10 +201,25 @@ public class AuctionController {
         @ModelAttribute AuctionBidRequestDto auctionBidRequestDto,
         @RequestAttribute LocalDateTime arrivalTime
     ) {
-        AuctionBidResponseDto auctionBidResponseDto = auctionService.bidsOnAuctions(userId, auctionId,
+        AuctionBidResponseDto auctionBidResponseDto = auctionService.bidsOnAuctions(userId,
+            auctionId,
             auctionBidRequestDto, arrivalTime);
 
         return ResponseEntity.ok(BaseResponse.success("경매 낙찰 성공", auctionBidResponseDto));
     }
 
+    @GetMapping("/activity/{userId}")
+    public AuctionActivityResponseDto getAuctionActivity(@PathVariable("userId") Long userId) {
+
+        return auctionShortsService.getAuctionActivity(
+            userId);
+    }
+
+    @PostMapping("/shorts")
+    List<AuctionShortsResponseDto> getAuctionShortsBulk(@RequestBody List<Long> auctionIdList,
+        @RequestParam(value = "userId") Long userId) {
+
+        return auctionShortsService.getAuctionShortsBulk(
+            auctionIdList, userId);
+    }
 }

@@ -2,8 +2,13 @@ package com.mango.auction.auction.repository;
 
 import com.mango.auction.auction.entity.Auction;
 import com.mango.auction.auction.repository.query.AuctionQueryRepository;
+import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
-public interface AuctionRepository extends JpaRepository<Auction, Long> , AuctionQueryRepository {
+public interface AuctionRepository extends JpaRepository<Auction, Long>, AuctionQueryRepository {
 
+    @Query("SELECT a.id FROM Auction a WHERE a.user.id = :userId")
+    List<Long> findAllIdsByUserId(@Param("userId") Long userId);
 }

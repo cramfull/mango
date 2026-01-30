@@ -3,6 +3,7 @@ package com.mango.auction.auction.repository.query;
 import com.mango.auction.auction.dto.request.AuctionRequestDto;
 import com.mango.auction.auction.dto.response.AuctionLikeResponseDto;
 import com.mango.auction.auction.dto.response.AuctionReminderResponseDto;
+import com.mango.auction.auction.dto.response.AuctionShortsResponseDto;
 import com.mango.auction.auction.dto.response.AuctionSimpleResponseDto;
 import com.mango.auction.auction.dto.response.RecentAuctionResponseDto;
 import com.mango.auction.auction.entity.Auction;
@@ -33,4 +34,8 @@ public interface AuctionQueryRepository {
     );
 
     List<AuctionSimpleResponseDto> findAuctionsWithAuctionIds(Long userId, List<Long> auctionIds);
+
+    List<AuctionShortsResponseDto> findAllShorts(Long userId, List<Long> auctionIdList);
+
+    List<Long> findRecentlyFinishedAuctionIds();
 }
