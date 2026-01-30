@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 
 public record ChatResponseDto(
     Long messageId,
+    Long roomId,
     Long senderId,
 
     String nickname,

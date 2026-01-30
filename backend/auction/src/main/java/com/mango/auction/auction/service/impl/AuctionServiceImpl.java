@@ -19,6 +19,7 @@ import com.mango.auction.auction.entity.ReminderType;
 import com.mango.auction.auction.repository.AuctionLikeRepository;
 import com.mango.auction.auction.repository.AuctionReminderRepository;
 import com.mango.auction.auction.repository.AuctionRepository;
+import com.mango.auction.auction.repository.RecentAuctionRepository;
 import com.mango.auction.auction.service.AuctionRedisService;
 import com.mango.auction.auction.service.AuctionService;
 import com.mango.auction.bid.entity.Bid;
@@ -27,9 +28,11 @@ import com.mango.auction.bid.service.DeliveryService;
 import com.mango.auction.category.entity.Category;
 import com.mango.auction.category.repository.CategoryRepository;
 import com.mango.auction.chat.entity.ChatRoom;
+import com.mango.auction.chat.repository.ChatRoomRepository;
 import com.mango.auction.common.dto.CursorInfo;
 import com.mango.auction.common.dto.CursorPageResponseDto;
 import com.mango.auction.common.dto.CursorRequestDto;
+import com.mango.auction.common.dto.ListResponseDto;
 import com.mango.auction.common.dto.SortInfo;
 import com.mango.auction.common.exception.CustomException;
 import com.mango.auction.common.exception.ErrorCode;
@@ -45,10 +48,13 @@ import com.mango.auction.user.entity.User;
 import com.mango.auction.user.repository.UserRepository;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Function;
 import java.util.stream.Collectors;
+import javax.swing.ListModel;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -69,13 +75,14 @@ public class AuctionServiceImpl implements AuctionService {
     private final AuctionLikeRepository auctionLikeRepository;
     private final AuctionReminderRepository auctionReminderRepository;
     private final DeliveryService deliveryService;
-
+    private final RecentAuctionRepository recentAuctionRepository;
 
     private final ProductMediaRepository productMediaRepository;
     private final MediaRepository mediaRepository;
 
     private final BidService bidService;
     private final MediaServiceClient mediaServiceClient;
+    private final ChatRoomRepository chatRoomRepository;
 
     @Override
     public AuctionDetailResponseDto createAuction(Long userId,
@@ -194,6 +201,7 @@ public class AuctionServiceImpl implements AuctionService {
         Long displayViewCount = auction.getViewCount() + viewCountDelta;
 
         // 최근 본 경매 추가
+        auctionRedisService.addRecentAuctionView(userId, auctionId);
 
         Boolean isOwner = auction.getUser().getId().equals(userId);
         Boolean isLiked = auctionLikeRepository.existsByUserIdAndAuctionId(userId, auctionId);
@@ -465,25 +473,34 @@ public class AuctionServiceImpl implements AuctionService {
 
     @Override
     @Transactional(readOnly = true)
-    public CursorPageResponseDto<RecentAuctionResponseDto> getAuctionRecentWithCursor(Long userId,
-        CursorRequestDto cursorRequestDto) {
-        List<RecentAuctionResponseDto> contents = auctionRepository.findAllRecentWithCursor(
-            userId, cursorRequestDto);
-        boolean hasNext = contents.size() > cursorRequestDto.size();
-        if (hasNext) {
-            contents.remove(cursorRequestDto.size().intValue());
+    public ListResponseDto<AuctionSimpleResponseDto> getRecentAuctions(Long userId) {
+        List<Long> recentAuctionIds = new ArrayList<>(
+            auctionRedisService.getUsersRecentAuctionIds(userId));
+
+        if (recentAuctionIds.size() < 20) {
+            int limit = 20 - recentAuctionIds.size();
+
+            List<Long> dbAuctionIds = recentAuctionRepository.findRecentAuctionId(userId,
+                recentAuctionIds, limit);
+            recentAuctionIds.addAll(dbAuctionIds);
         }
 
-        Long nextCursorId = null;
-        if (hasNext && !contents.isEmpty()) {
-            RecentAuctionResponseDto lastItem = contents.get(contents.size() - 1);
-            nextCursorId = lastItem.auctionHistoryId();
+        if (recentAuctionIds.isEmpty()) {
+            return new ListResponseDto<>(0, List.of());
         }
-        return CursorPageResponseDto.of(
-            CursorInfo.of(hasNext, nextCursorId, null),
-            new SortInfo("createdAt", "desc"),
-            contents
-        );
+
+        List<AuctionSimpleResponseDto> auctionSimpleResponseDtoList = auctionRepository.findAuctionsWithAuctionIds(
+            userId, recentAuctionIds);
+
+        Map<Long, AuctionSimpleResponseDto> auctionSimpleResponseMap = auctionSimpleResponseDtoList.stream()
+            .collect(Collectors.toMap(AuctionSimpleResponseDto::id, Function.identity()));
+
+        List<AuctionSimpleResponseDto> sortedAuctionSimpleList = recentAuctionIds.stream()
+            .map(auctionSimpleResponseMap::get)
+            .filter(Objects::nonNull)
+            .toList();
+
+        return ListResponseDto.from(sortedAuctionSimpleList);
     }
 
     @Override
@@ -511,7 +528,11 @@ public class AuctionServiceImpl implements AuctionService {
 
     @Override
     public void updateAuctionStatus() {
-        auctionRepository.updateAuctionStatus();
+        long updatedCount = auctionRepository.updateAuctionStatus();
+        log.info("auction status 업데이트 숫자 : {}", updatedCount);
+        if (updatedCount > 0) {
+            chatRoomRepository.updateChatRoomStatus();
+        }
     }
 
     @Override
