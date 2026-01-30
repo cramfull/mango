@@ -136,6 +136,19 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
     }
 
 
+    @Override
+    public List<Long> findRecentlyFinishedAuctionIds() {
+        return jpaQueryFactory
+            .select(auction.id)
+            .from(auction)
+            .where(
+                auction.auctionStatus.eq(AuctionStatus.EXPIRED)
+                    .or(auction.auctionStatus.eq(AuctionStatus.SOLD)),
+                auction.endAt.after(LocalDateTime.now().minusMinutes(1).minusSeconds(20))
+            )
+            .fetch();
+    }
+
     @Deprecated
     @Override
     public List<RecentAuctionResponseDto> findAllRecentWithCursor(Long userId,
@@ -281,7 +294,8 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
     }
 
     @Override
-    public List<AuctionSimpleResponseDto> findAuctionsWithAuctionIds(Long userId, List<Long> auctionIds) {
+    public List<AuctionSimpleResponseDto> findAuctionsWithAuctionIds(Long userId,
+        List<Long> auctionIds) {
         if (auctionIds == null || auctionIds.isEmpty()) {
             return List.of();
         }
@@ -357,13 +371,11 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
             ))
             .from(auction)
             .leftJoin(auction.category, category)
-            // sequence가 1인 미디어만 조인하여 성능 최적화
             .leftJoin(auction.productMedia, productMedia).on(productMedia.sequence.eq(1))
             .leftJoin(productMedia.media, media)
             .where(
                 auction.id.in(auctionIdList),
-                // 쇼츠 노출 조건: OPENED 또는 PROGRESS 상태만
-                auction.auctionStatus.in(AuctionStatus.OPENED, AuctionStatus.PROGRESS)
+                auction.auctionStatus.in(AuctionStatus.OPENED, AuctionStatus.PROGRESS, AuctionStatus.READY)
             )
             .fetch();
     }
