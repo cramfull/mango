@@ -20,6 +20,7 @@ import com.mango.core.board.repository.query.BoardQueryRepository;
 import com.mango.core.category.dto.response.CategoryResponseDto;
 import com.mango.core.media.dto.response.BoardMediaResponseDto;
 import com.mango.core.media.entity.QItemMedia;
+import com.mango.core.media.entity.QMedia;
 import com.mango.core.shorts.dto.response.BoardShortsResponseDto;
 import com.mango.core.user.dto.response.BoardWriterResponseDto;
 import com.querydsl.core.group.GroupBy;
@@ -74,20 +75,19 @@ public class BoardQueryRepositoryImpl implements BoardQueryRepository {
         BoardListRequestDto boardListRequestDto, Long userId) {
         BoardSortType sortType = boardListRequestDto.by();
         QItemMedia subItemMedia = new QItemMedia("subItemMedia");
+        QMedia subMedia = new QMedia("subMedia");
 
         return queryFactory
             .select(Projections.constructor(BoardListResponseDto.class,
                 board.id,
                 board.title,
                 ExpressionUtils.as(
-                    JPAExpressions.select(media.thumbnailPath)
-                        .from(itemMedia)
-                        .join(itemMedia.media, media)
-                        .where(itemMedia.id.eq(
-                            JPAExpressions.select(subItemMedia.id.min())
-                                .from(subItemMedia)
-                                .where(subItemMedia.board.eq(board))
-                        )), "thumbnailUrl"),
+                    JPAExpressions.select(subMedia.thumbnailPath.coalesce(subMedia.path))
+                        .from(subItemMedia)
+                        .join(subItemMedia.media, subMedia)
+                        .where(subItemMedia.board.eq(board)
+                            .and(subItemMedia.sequence.eq(1))
+                        ), "thumbnailUrl"),
                 board.viewCount,
                 ExpressionUtils.as(
                     JPAExpressions.select(comment.count())
@@ -178,20 +178,19 @@ public class BoardQueryRepositoryImpl implements BoardQueryRepository {
     public List<BoardListResponseDto> findAllByCursor(BoardListRequestDto boardListRequestDto) {
         BoardSortType sortType = boardListRequestDto.by();
         QItemMedia subItemMedia = new QItemMedia("subItemMedia");
+        QMedia subMedia = new QMedia("subMedia");
 
         return queryFactory
             .select(Projections.constructor(BoardListResponseDto.class,
                 board.id,
                 board.title,
                 ExpressionUtils.as(
-                    JPAExpressions.select(media.thumbnailPath)
-                        .from(itemMedia)
-                        .join(itemMedia.media, media)
-                        .where(itemMedia.id.eq(
-                            JPAExpressions.select(subItemMedia.id.min())
-                                .from(subItemMedia)
-                                .where(subItemMedia.board.eq(board))
-                        )), "thumbnailUrl"),
+                    JPAExpressions.select(subMedia.thumbnailPath.coalesce(subMedia.path))
+                        .from(subItemMedia)
+                        .join(subItemMedia.media, subMedia)
+                        .where(subItemMedia.board.eq(board)
+                            .and(subItemMedia.sequence.eq(1))
+                        ), "thumbnailUrl"),
                 board.viewCount,
                 ExpressionUtils.as(
                     JPAExpressions.select(comment.count())
