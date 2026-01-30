@@ -48,6 +48,7 @@ import com.mango.auction.media.repository.ProductMediaRepository;
 import com.mango.auction.shorts.service.RecommendService;
 import com.mango.auction.user.entity.User;
 import com.mango.auction.user.repository.UserRepository;
+import jakarta.persistence.EntityManager;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -86,6 +87,7 @@ public class AuctionServiceImpl implements AuctionService {
     private final MediaServiceClient mediaServiceClient;
     private final ChatRoomRepository chatRoomRepository;
     private final RecommendService recommendService;
+    private final EntityManager entityManager;
     @Override
     public AuctionDetailResponseDto createAuction(Long userId,
         AuctionCreateRequestDto auctionCreateRequestDto) {
@@ -540,6 +542,8 @@ public class AuctionServiceImpl implements AuctionService {
         if (updatedCount > 0) {
             chatRoomRepository.updateChatRoomStatus();
         }
+
+        entityManager.clear();
 
         syncFinishedAuctionsToAi();
     }
