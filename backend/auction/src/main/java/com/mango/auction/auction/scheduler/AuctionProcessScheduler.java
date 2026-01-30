@@ -17,9 +17,11 @@ public class AuctionProcessScheduler {
     @Scheduled(cron = "0 * * * * *")
     @SchedulerLock(name = "auction_task_lock", lockAtMostFor = "50s", lockAtLeastFor = "10s")
     public void scheduleAuctionTasks() {
+        log.info("옥션 스테이터스 동기화 시작");
         // auctions status update
         auctionService.updateAuctionStatus();
 
+        log.info("옥션 스테이터스 동기화 끝");
         // 알림 로직
         // 대상 조회
         // 발송 ( kafka 발행 )
