@@ -529,7 +529,7 @@ public class AuctionServiceImpl implements AuctionService {
     @Override
     public void updateAuctionStatus() {
         long updatedCount = auctionRepository.updateAuctionStatus();
-
+        log.info("auction status 업데이트 숫자 : {}", updatedCount);
         if (updatedCount > 0) {
             chatRoomRepository.updateChatRoomStatus();
         }
