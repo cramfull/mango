@@ -1,6 +1,10 @@
 pipeline {
     agent any
 
+    tools {
+        jdk 'jdk17'
+    }
+
     options {
         // Jenkins 설정에 등록된 GitLab Connection Name
         gitLabConnection('gitlab-connection-mango')
@@ -51,8 +55,8 @@ pipeline {
 				                // 빌드 결과물(dist/)을 Nginx 경로로 복사
 				                // 볼륨 마운트 설정(-v /var/www/mango:/var/www/mango)이 되어 있어야 합니다.
 				                script {
-				                    sh "cp -r dist/* ${env.DEPLOY_PATH}/"
-				                    echo "Frontend deployment to ${env.DEPLOY_PATH} completed successfully."
+				                    sh "cp -r dist/* ${env.DEPLOY_PATH}/frontend/dist/"
+				                    echo "Frontend deployment to ${env.DEPLOY_PATH}/frontend/dist/ completed successfully."
 				                }
 				            }
 				        }
@@ -91,17 +95,17 @@ pipeline {
                         sh "cp \$DOTENV ${env.DEPLOY_PATH}/.env"
                     }
                     
-                    // 2. 지정된 파일명(-f docker-compose.apps.yml)으로 실행
+                    // 2. 지정된 파일명(-f docker-compose.app.yml)으로 실행
                     def serviceName = env.BRANCH_NAME.tokenize('/')[1]
                     dir("${env.DEPLOY_PATH}") {
                         // -f 옵션으로 특정 컴포즈 파일을 지정합니다.
-                        sh "docker compose -f docker-compose.apps.yml pull ${serviceName}"
+                        sh "docker compose -f docker-compose.app.yml pull ${serviceName}"
                         
                         if (serviceName == 'auction') {
 			                    // 경매 서버는 항상 2대 유지하며 배포
-			                    sh "docker compose -f docker-compose.apps.yml up -d --scale auction=2 ${serviceName}"
+			                    sh "docker compose -f docker-compose.app.yml up -d --scale auction=2 ${serviceName}"
 				                } else {
-			                    sh "docker compose -f docker-compose.apps.yml up -d ${serviceName}"
+			                    sh "docker compose -f docker-compose.app.yml up -d ${serviceName}"
 				                }
 
                         sh "docker image prune -f"
