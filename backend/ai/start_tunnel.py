@@ -32,7 +32,8 @@ def start_tunnel():
     cmd = [
         "ssh",
         "-i", ssh_key_path,
-        "-R", "8000:localhost:8000",
+        "-R", "8000:localhost:8000", # Remote(8000) -> Local(8000) : 외부에서 내 AI 서버 호출용
+        "-L", "8761:localhost:8761", # Local(8761) -> Remote(8761) : 내가 원격 유레카 서버 호출용
         "-N",
         f"{ssh_user}@{ssh_host}",
         "-o", "StrictHostKeyChecking=no" 
