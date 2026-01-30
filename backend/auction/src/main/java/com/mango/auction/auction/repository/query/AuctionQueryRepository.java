@@ -26,7 +26,7 @@ public interface AuctionQueryRepository {
     List<AuctionReminderResponseDto> findAllReminderWithCursor(Long userId,
         CursorRequestDto cursorRequestDto);
 
-    void updateAuctionStatus();
+    long updateAuctionStatus();
 
     List<AuctionSimpleResponseDto> findAllUsersAuctions(Long userId,
         CursorRequestDto cursorRequestDto

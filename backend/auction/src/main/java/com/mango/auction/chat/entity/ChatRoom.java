@@ -30,7 +30,7 @@ public class ChatRoom extends BaseTime {
     @NotNull
     @Builder.Default
     @Column(name = "is_active")
-    private boolean isActive = true;  // TODO. 개발용으로 채팅 방 활성화 시켜놓기
+    private boolean isActive = false;
 
     @OneToOne
     @MapsId
