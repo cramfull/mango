@@ -75,7 +75,10 @@ class ClipService:
         """이미지 URL에서 임베딩 벡터 추출 (List[float])"""
         try:
             # 1. 이미지 다운로드
-            response = requests.get(image_url, timeout=3)
+            headers = {
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36"
+            }
+            response = requests.get(image_url, headers=headers, timeout=5)
             response.raise_for_status()
             image = Image.open(BytesIO(response.content))
             
