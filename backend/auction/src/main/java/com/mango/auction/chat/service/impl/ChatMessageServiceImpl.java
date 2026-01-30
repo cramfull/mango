@@ -116,19 +116,17 @@ public class ChatMessageServiceImpl implements ChatMessageService {
         String key = ChatConstants.CHAT_USER_LIMITER_PREFIX + userId;
         RRateLimiter rateLimiter = redissonClient.getRateLimiter(key);
 
-        if (!rateLimiter.tryAcquire()) {
-
-            if (!rateLimiter.isExists()) {
-                rateLimiter.trySetRate(RateType.OVERALL, 3, 1, RateIntervalUnit.SECONDS);
-                rateLimiter.expire(Duration.ofHours(1));
-
-                return rateLimiter.tryAcquire();
-            }
-
-            return false;
+        if (!rateLimiter.isExists()) {
+            rateLimiter.trySetRate(RateType.OVERALL, 3, 1, RateIntervalUnit.SECONDS);
+            rateLimiter.expire(Duration.ofHours(1));
         }
 
-        rateLimiter.expire(Duration.ofHours(1));
-        return true;
+        boolean allowed = rateLimiter.tryAcquire();
+
+        if (allowed) {
+            rateLimiter.expire(Duration.ofHours(1));
+        }
+
+        return allowed;
     }
 }
