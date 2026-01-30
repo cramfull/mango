@@ -10,7 +10,16 @@ class Settings(BaseSettings):
     APP_NAME: str = "AI"
     PORT: int = 8000
     DEBUG: bool = True
-    HOST: str
+    # 모드 설정 (tunnel / local)
+    AI_MODE: str = "local"
+    HOST_LOCAL: str = "localhost"
+    HOST_TUNNEL: str = "172.17.0.1"
+
+    @property
+    def HOST(self) -> str:
+        if self.AI_MODE == "tunnel":
+            return self.HOST_TUNNEL
+        return self.HOST_LOCAL
     # [AI & LLM]
     # GMS 공통 주소
     GMS_BASE_URL: str

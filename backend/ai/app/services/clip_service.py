@@ -15,22 +15,22 @@ class ClipService:
     # 현재는 정확도를 위해 영문으로 변환하여 임베딩하거나, Multilingual CLIP을 상정
     # 여기서는 'openai/clip-vit-base-patch32' (영문 기반)을 사용한다고 가정하고, 카테고리를 직관적인 영어로 매핑합니다.
     CATEGORIES = {
-        "Digital": "디지털기기",
-        "Home Appliances": "생활가전",
-        "Furniture/Interior": "가구/인테리어",
-        "Kitchenware": "생활/주방",
-        "Baby/Kids": "유아동",
-        "Women's Clothing": "여성의류",
-        "Women's Accessories": "여성잡화",
-        "Men's Fashion": "남성패션/잡화",
-        "Beauty": "뷰티/미용",
-        "Sports/Leisure": "스포츠/레저",
-        "Hobbies/Games": "취미/게임/음반",
-        "Books": "도서",
-        "Tickets/Coupons": "티켓/교환권/e쿠폰",
-        "Health Supplements": "건강기능식품",
-        "Pet Supplies": "반려동물용품",
-        "Others": "기타"
+        "Digital Electronics, Smart Watch, Smartphone, Laptop, Tablet, Camera": "디지털기기",
+        "Home Appliances, Refrigerator, Washing Machine, Air Conditioner, Vacuum": "생활가전",
+        "Furniture, Interior Design, Sofa, Bed, Chair, Table": "가구/인테리어",
+        "Kitchenware, Pot, Pan, Dish, Utensil": "생활/주방",
+        "Baby Products, Kids Clothing, Toys": "유아동",
+        "Women's Clothing, Dress, Blouse, Skirt": "여성의류",
+        "Women's Accessories, Handbag, Jewelry, Scarf, Hat": "여성잡화",
+        "Men's Fashion, Men's Clothing, Suits, Shoes, Men's Accessories": "남성패션/잡화",
+        "Beauty Products, Cosmetics, Makeup, Skincare, Perfume": "뷰티/미용",
+        "Sports Equipment, Leisure, Camping Gear, Bicycle, Exercise": "스포츠/레저",
+        "Hobbies, Games, Music Albums, Musical Instruments, Figurines": "취미/게임/음반",
+        "Books, Magazines, Comics": "도서",
+        "Tickets, Coupons, Gift Cards, Vouchers": "티켓/교환권/e쿠폰",
+        "Health Supplements, Vitamins, Medicine": "건강기능식품",
+        "Pet Supplies, Dog Food, Cat Tower": "반려동물용품",
+        "Others, Miscellaneous": "기타"
     }
     
     def __new__(cls):
@@ -75,7 +75,10 @@ class ClipService:
         """이미지 URL에서 임베딩 벡터 추출 (List[float])"""
         try:
             # 1. 이미지 다운로드
-            response = requests.get(image_url, timeout=3)
+            headers = {
+                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36"
+            }
+            response = requests.get(image_url, headers=headers, timeout=5)
             response.raise_for_status()
             image = Image.open(BytesIO(response.content))
             
