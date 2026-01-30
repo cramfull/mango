@@ -4,6 +4,7 @@ import com.mango.auction.chat.dto.request.ChatRequestDto;
 import com.mango.auction.chat.dto.response.ChatResponseDto;
 import com.mango.auction.chat.dto.response.ErrorResponseDto;
 import com.mango.auction.chat.service.ChatMessageService;
+import com.mango.auction.chat.service.RedisPublisherService;
 import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
 import org.springframework.messaging.handler.annotation.DestinationVariable;
@@ -19,6 +20,7 @@ public class ChatController {
 
     private final ChatMessageService chatMessageService;
     private final SimpMessagingTemplate messagingTemplate;
+    private final RedisPublisherService redisPublisherService;
 
     @MessageMapping("/chat/room/{roomId}")
     public void sendMessage(
@@ -29,10 +31,23 @@ public class ChatController {
         Long userId = (Long) accessor.getSessionAttributes().get("userId");
         String nickname = (String) accessor.getSessionAttributes().get("nickname");
 
+        if (!chatMessageService.isAllowed(userId)) {
+            sendErrorMessage(userId, "TOO_MANY_REQUESTS", "메시지 전송이 너무 빠릅니다.");
+            return;
+        }
         ChatResponseDto responseDto = chatMessageService.saveAndConvert(roomId, userId, nickname,
             chatRequestDto);
 
-        messagingTemplate.convertAndSend("/subscribe/auctions/" + roomId, responseDto);
+        redisPublisherService.publish(roomId, responseDto);
+    }
+
+    private void sendErrorMessage(Long userId, String errorCode, String errorMessage) {
+        ErrorResponseDto errorDto = new ErrorResponseDto(
+            errorCode,
+            errorMessage,
+            LocalDateTime.now()
+        );
+        messagingTemplate.convertAndSendToUser(userId.toString(), "/queue/errors", errorDto);
     }
 
     @MessageExceptionHandler

@@ -14,4 +14,6 @@ public interface ChatMessageService {
 
     ChatResponseDto saveAndConvert(Long auctionId, Long userId, String nickname,
         ChatRequestDto chatRequestDto);
+
+    boolean isAllowed(Long userId);
 }

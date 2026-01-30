@@ -217,9 +217,9 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
     }
 
     @Override
-    public void updateAuctionStatus() {
+    public long updateAuctionStatus() {
         LocalDateTime now = LocalDateTime.now();
-        jpaQueryFactory
+        return jpaQueryFactory
             .update(auction)
             .set(auction.auctionStatus,
                 new CaseBuilder()

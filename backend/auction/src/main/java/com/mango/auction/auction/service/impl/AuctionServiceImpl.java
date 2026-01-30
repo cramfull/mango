@@ -28,6 +28,7 @@ import com.mango.auction.bid.service.DeliveryService;
 import com.mango.auction.category.entity.Category;
 import com.mango.auction.category.repository.CategoryRepository;
 import com.mango.auction.chat.entity.ChatRoom;
+import com.mango.auction.chat.repository.ChatRoomRepository;
 import com.mango.auction.common.dto.CursorInfo;
 import com.mango.auction.common.dto.CursorPageResponseDto;
 import com.mango.auction.common.dto.CursorRequestDto;
@@ -81,6 +82,7 @@ public class AuctionServiceImpl implements AuctionService {
 
     private final BidService bidService;
     private final MediaServiceClient mediaServiceClient;
+    private final ChatRoomRepository chatRoomRepository;
 
     @Override
     public AuctionDetailResponseDto createAuction(Long userId,
@@ -526,7 +528,11 @@ public class AuctionServiceImpl implements AuctionService {
 
     @Override
     public void updateAuctionStatus() {
-        auctionRepository.updateAuctionStatus();
+        long updatedCount = auctionRepository.updateAuctionStatus();
+
+        if (updatedCount > 0) {
+            chatRoomRepository.updateChatRoomStatus();
+        }
     }
 
     @Override
