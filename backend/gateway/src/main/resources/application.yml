@@ -2,6 +2,9 @@ server:
   port: ${GATEWAY_PORT}
 
 spring:
+  jackson:
+    time-zone: Asia/Seoul
+
   application:
     name: gateway
 
