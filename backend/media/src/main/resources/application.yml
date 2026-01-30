@@ -5,6 +5,9 @@ spring:
   application:
     name: media
 
+  jackson:
+    time-zone: Asia/Seoul
+
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: jdbc:mysql://${MYSQL_HOST}:${MYSQL_PORT}/${MYSQL_DATABASE:mango_db}?serverTimezone=Asia/Seoul&useSSL=false&allowPublicKeyRetrieval=true
@@ -23,6 +26,8 @@ spring:
         dialect: org.hibernate.dialect.MySQLDialect
         enable_lazy_load_no_trans: false
         default_batch_fetch_size: 100
+        jdbc:
+          time_zone: Asia/Seoul
 
   # Redis (로컬)
   data:
