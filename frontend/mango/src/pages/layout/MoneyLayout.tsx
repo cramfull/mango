@@ -1,15 +1,43 @@
+import { useEffect, useMemo } from "react";
 import Header from "../../components/header/Header";
 import BottomNav from "../../components/nav/BottomNav";
 import { Outlet } from "react-router-dom";
 import SideMenu from "../../components/user/SideMenu";
 import useIsApp from "../../pages/user/UserPageApp";
-
-// TODO: auth에서 가져오기
-const myName = "SSAFY";
+import useAuthStore from "../../store/auth/useAuthStore";
+import { jwtDecode } from "jwt-decode";
+import { getUsers } from "../../service/core/users/fetchUsers";
 
 const MoneyLayout = () => {
   const isApp = useIsApp(768);
   const showSideMenu = !isApp;
+  const { accessToken, userInfo, setUserInfo } = useAuthStore();
+
+  const myId = useMemo<number | null>(() => {
+    if (!accessToken) return null;
+    try {
+      return jwtDecode<{ userId: number }>(accessToken).userId;
+    } catch {
+      return null;
+    }
+  }, [accessToken]);
+
+  // Fetch nickname for SideMenu if missing or fetch fresh data
+  useEffect(() => {
+    const fetchInfo = async () => {
+      if (!myId) return;
+      try {
+        const data = await getUsers(String(myId), true);
+        if (data) {
+          setUserInfo(data);
+        }
+      } catch (error) {
+        console.error(error);
+      }
+    };
+    // Always fetch fresh data on mount to keep balance/info updated
+    fetchInfo();
+  }, [myId, setUserInfo]);
 
   return (
     <div className={`min-h-screen ${isApp ? "bg-white" : "bg-[#f7f4ee]"}`}>
@@ -20,7 +48,11 @@ const MoneyLayout = () => {
           <div className="flex min-h-[calc(100vh-160px)] items-start gap-10">
             {showSideMenu && (
               <div className="sticky top-35 w-63.5 shrink-0 self-start">
-                <SideMenu userName={myName} view="web" />
+                <SideMenu
+                  userName={userInfo?.nickname || "사용자"}
+                  userId={myId || undefined}
+                  view="web"
+                />
               </div>
             )}
 
