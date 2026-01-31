@@ -142,13 +142,13 @@ public class CommentServiceImpl implements CommentService {
 
     @Override
     public CursorPageResponseDto<BoardCommentResponseDto> getComments(Long boardId,
-        BoardCommentRequestDto boardCommentRequestDto) {
+        BoardCommentRequestDto boardCommentRequestDto, Long userId) {
 
         if (!boardRepository.existsById(boardId)) {
             throw new CustomException(ErrorCode.BOARD_NOT_FOUND);
         }
         List<BoardCommentResponseDto> contents = commentRepository.findAllByBoardIdWithCursor(
-            boardId, boardCommentRequestDto);
+            boardId, boardCommentRequestDto, userId);
 
         boolean hasNext = contents.size() > boardCommentRequestDto.size();
         if (hasNext) {
@@ -176,13 +176,13 @@ public class CommentServiceImpl implements CommentService {
 
     @Override
     public CursorPageResponseDto<CommentReplyResponseDto> getReplies(Long parentId,
-        CommentReplyRequestDto commentReplyRequestDto) {
+        CommentReplyRequestDto commentReplyRequestDto, Long userId) {
 
         if (!commentRepository.existsById(parentId)) {
             throw new CustomException(ErrorCode.COMMENT_NOT_FOUND);
         }
         List<CommentReplyResponseDto> contents = commentRepository.findAllByParentIdWithCursor(
-            parentId, commentReplyRequestDto);
+            parentId, commentReplyRequestDto, userId);
         boolean hasNext = contents.size() > commentReplyRequestDto.size();
         if (hasNext) {
             contents.remove(commentReplyRequestDto.size().intValue());

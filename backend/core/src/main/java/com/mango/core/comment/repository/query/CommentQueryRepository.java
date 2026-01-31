@@ -9,8 +9,8 @@ import java.util.List;
 public interface CommentQueryRepository {
 
     List<BoardCommentResponseDto> findAllByBoardIdWithCursor(Long boardId,
-        BoardCommentRequestDto boardCommentRequestDto);
+        BoardCommentRequestDto boardCommentRequestDto, Long userId);
 
     List<CommentReplyResponseDto> findAllByParentIdWithCursor(Long parentId,
-        CommentReplyRequestDto commentReplyRequestDto);
+        CommentReplyRequestDto commentReplyRequestDto, Long userId);
 }

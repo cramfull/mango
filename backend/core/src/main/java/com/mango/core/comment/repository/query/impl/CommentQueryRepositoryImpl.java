@@ -7,6 +7,8 @@ import com.mango.core.comment.dto.request.BoardCommentRequestDto;
 import com.mango.core.comment.dto.request.CommentReplyRequestDto;
 import com.mango.core.comment.dto.response.BoardCommentResponseDto;
 import com.mango.core.comment.dto.response.CommentReplyResponseDto;
+import com.mango.core.comment.entity.QComment;
+import com.mango.core.comment.entity.QCommentLike;
 import com.mango.core.comment.repository.query.CommentQueryRepository;
 import com.querydsl.core.types.Order;
 import com.querydsl.core.types.OrderSpecifier;
@@ -24,17 +26,24 @@ public class CommentQueryRepositoryImpl implements CommentQueryRepository {
 
     @Override
     public List<BoardCommentResponseDto> findAllByBoardIdWithCursor(Long boardId,
-        BoardCommentRequestDto boardCommentRequestDto) {
+        BoardCommentRequestDto boardCommentRequestDto, Long userId) {
 
         CommentSortType sortType = boardCommentRequestDto.by();
+        QComment subComment = new QComment("subComment");
+        QCommentLike commentLike = QCommentLike.commentLike;
 
         return queryFactory
             .select(Projections.constructor(BoardCommentResponseDto.class,
                 comment.id,
                 comment.content,
                 comment.likesTotalCount,
-                JPAExpressions.select(comment.count()).from(comment)
-                    .where(comment.parent.id.eq(comment.id)),
+                JPAExpressions.select(subComment.count()).from(subComment)
+                    .where(subComment.parent.id.eq(comment.id)),
+                JPAExpressions.selectOne()
+                    .from(commentLike)
+                    .where(commentLike.comment.id.eq(comment.id)
+                        .and(commentLike.user.id.eq(userId)))
+                    .exists(),
                 comment.user.id,
                 comment.user.nickname,
                 comment.user.profileImage,
@@ -54,12 +63,19 @@ public class CommentQueryRepositoryImpl implements CommentQueryRepository {
 
     @Override
     public List<CommentReplyResponseDto> findAllByParentIdWithCursor(Long parentId,
-        CommentReplyRequestDto commentReplyRequestDto) {
+        CommentReplyRequestDto commentReplyRequestDto, Long userId) {
+        QCommentLike commentLike = QCommentLike.commentLike;
+
         return queryFactory
             .select(Projections.constructor(CommentReplyResponseDto.class,
                 comment.id,
                 comment.content,
                 comment.likesTotalCount,
+                JPAExpressions.selectOne()
+                    .from(commentLike)
+                    .where(commentLike.comment.id.eq(comment.id)
+                        .and(commentLike.user.id.eq(userId)))
+                    .exists(),
                 comment.user.id,
                 comment.user.nickname,
                 comment.user.profileImage,
