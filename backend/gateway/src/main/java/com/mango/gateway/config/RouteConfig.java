@@ -1,6 +1,7 @@
 package com.mango.gateway.config;
 
 import com.mango.gateway.filter.AuthorizationHeaderFilter;
+import com.mango.gateway.filter.AuthorizationHeaderFilter.Config;
 import com.mango.gateway.filter.AuthorizationQueryParamFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cloud.gateway.route.RouteLocator;
@@ -32,10 +33,10 @@ public class RouteConfig {
 
             // Path: /core/api/v1/** -> /api/v1/** (StripPrefix + Auth)
             // Core Service Public Boards (Must be BEFORE protected core route)
-             .route("core-service-boards-public", r -> r
+            .route("core-service-boards-public", r -> r
                 .predicate(exchange ->
                     exchange.getRequest().getURI().getPath().equals("/core/api/v1/boards") &&
-                    exchange.getRequest().getMethod().name().equals("GET")
+                        exchange.getRequest().getMethod().name().equals("GET")
                 )
                 .filters(f -> f.stripPrefix(1))
                 .uri("lb://CORE"))
@@ -62,14 +63,17 @@ public class RouteConfig {
                         authorizationHeaderFilter.apply(new AuthorizationHeaderFilter.Config())))
                 .uri("lb://CORE"))
 
-
             // Auction Service Public Lists (Must be BEFORE protected auction route)
             .route("auction-service-public", r -> r
-                .predicate(exchange -> 
+                .predicate(exchange ->
                     exchange.getRequest().getURI().getPath().equals("/auction/api/v1/auctions") &&
-                    exchange.getRequest().getMethod().name().equals("GET")
+                        exchange.getRequest().getMethod().name().equals("GET")
                 )
-                .filters(f -> f.stripPrefix(1))
+                .filters(f -> f.stripPrefix(1)
+                    .filter(
+                        authorizationHeaderFilter.apply(new AuthorizationHeaderFilter.Config() {{
+                            setRequired(false);
+                        }})))
                 .uri("lb://AUCTION"))
 
             // Auction Service Protected (Others)

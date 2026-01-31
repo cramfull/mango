@@ -52,7 +52,10 @@ public class AuthorizationHeaderFilter extends AbstractGatewayFilterFactory<Auth
             String jwt = resolveToken(authorizationHeader);
 
             if (!StringUtils.hasText(jwt) || !jwtProvider.validateToken(jwt)) {
-                return onError(exchange, "JWT token is not valid", HttpStatus.UNAUTHORIZED);
+                if (config.isRequired()) {
+                    return onError(exchange, "JWT token is not valid", HttpStatus.UNAUTHORIZED);
+                }
+                return chain.filter(exchange);
             }
 
             Long userId = jwtProvider.getUserId(jwt);
