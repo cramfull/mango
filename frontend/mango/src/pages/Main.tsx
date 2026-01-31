@@ -10,11 +10,11 @@ import HeroBanner from "../components/HeroBanner";
 import CategoryButton from "../components/buttons/CategoryButton";
 import ArrowButton from "../components/buttons/ArrowButton";
 
-import AuctionSection from "../components/auction/AuctionSection";
+// import AuctionSection from "../components/auction/AuctionSection";
 
 import SnapPostCard from "../components/auction/snap/SnapPostCard";
 // import BoardPostCard from "../components/board/BoardPostCard";
-import type { AuctionItem } from "../components/auction/AuctionItemCard";
+// import { useNavigate } from "react-router-dom";
 
 // type AuctionItem = {
 //   id: string;
@@ -34,51 +34,89 @@ type CardItem = {
 };
 
 const MainPage = () => {
-  const todayAuctionsLeft: AuctionItem[] = useMemo(
-    () => [
-      {
-        id: "a1",
-        title: "망고 신선도 99%...",
-        img: "https://images.unsplash.com/photo-1519096845289-95806ee03a1a?auto=format&fit=crop&w=800&q=60",
-        startPrice: 30000,
-        timeText: "02:00:02",
-        status: "PROGRESS",
-      },
-      {
-        id: "a2",
-        title: "애플망고 베트남산...",
-        img: "https://images.unsplash.com/photo-1502741338009-cac2772e18bc?auto=format&fit=crop&w=800&q=60",
-        startPrice: 30000,
-        timeText: "02:00:02",
-        status: "PROGRESS",
-      },
-    ],
-    [],
-  );
+  // const navigate = useNavigate();
 
-  const todayAuctionsRight: AuctionItem[] = useMemo(
-    () => [
-      {
-        id: "b1",
-        title: "망고 신선도 99%...",
-        img: "https://images.unsplash.com/photo-1519096845289-95806ee03a1a?auto=format&fit=crop&w=800&q=60",
-        currentPrice: 25000,
-        startPrice: 30000,
-        timeText: "지금 입찰하기",
-        status: "PROGRESS",
-      },
-      {
-        id: "b2",
-        title: "애플망고 베트남산...",
-        img: "https://images.unsplash.com/photo-1502741338009-cac2772e18bc?auto=format&fit=crop&w=800&q=60",
-        currentPrice: 25000,
-        startPrice: 30000,
-        timeText: "지금 입찰하기",
-        status: "PROGRESS",
-      },
-    ],
-    [],
-  );
+  // const todayAuctionsLeft: [] = useMemo(
+  //   () => [
+  //     {
+  //       id: 1, // numeric ID
+  //       title: "망고 신선도 99%...",
+  //       img: "https://images.unsplash.com/photo-1519096845289-95806ee03a1a?auto=format&fit=crop&w=800&q=60",
+  //       startPrice: 30000,
+  //       minPrice: 30000,
+  //       viewCount: 10,
+  //       openAt: new Date().toISOString(),
+  //       endAt: new Date(Date.now() + 3600000).toISOString(),
+  //       auctionStatus: "PROGRESS",
+  //       category: { id: 1, name: "과일" }, // Dummy category
+  //       isOwner: false,
+  //       isLiked: false,
+  //       mediaStatus: "COMPLETED",
+  //       totalMediaCount: 1,
+  //       completedMediaCount: 1,
+  //     },
+  //     {
+  //       id: 2,
+  //       title: "애플망고 베트남산...",
+  //       img: "https://images.unsplash.com/photo-1502741338009-cac2772e18bc?auto=format&fit=crop&w=800&q=60",
+  //       startPrice: 30000,
+  //       minPrice: 30000,
+  //       viewCount: 5,
+  //       openAt: new Date().toISOString(),
+  //       endAt: new Date(Date.now() + 3600000).toISOString(),
+  //       auctionStatus: "PROGRESS",
+  //       category: { id: 1, name: "과일" },
+  //       isOwner: false,
+  //       isLiked: false,
+  //       mediaStatus: "COMPLETED",
+  //       totalMediaCount: 1,
+  //       completedMediaCount: 1,
+  //     },
+  //   ],
+  //   [],
+  // );
+
+  // const todayAuctionsRight: AuctionItem[] = useMemo(
+  //   () => [
+  //     {
+  //       id: 3,
+  //       title: "망고 신선도 99%...",
+  //       img: "https://images.unsplash.com/photo-1519096845289-95806ee03a1a?auto=format&fit=crop&w=800&q=60",
+  //       currentPrice: 25000,
+  //       startPrice: 30000,
+  //       minPrice: 30000,
+  //       viewCount: 10,
+  //       openAt: new Date().toISOString(),
+  //       endAt: new Date(Date.now() + 3600000).toISOString(),
+  //       auctionStatus: "PROGRESS",
+  //       category: { id: 1, name: "과일" },
+  //       isOwner: false,
+  //       isLiked: false,
+  //       mediaStatus: "COMPLETED",
+  //       totalMediaCount: 1,
+  //       completedMediaCount: 1,
+  //     },
+  //     {
+  //       id: 4,
+  //       title: "애플망고 베트남산...",
+  //       img: "https://images.unsplash.com/photo-1502741338009-cac2772e18bc?auto=format&fit=crop&w=800&q=60",
+  //       currentPrice: 25000,
+  //       startPrice: 30000,
+  //       minPrice: 30000,
+  //       viewCount: 5,
+  //       openAt: new Date().toISOString(),
+  //       endAt: new Date(Date.now() + 3600000).toISOString(),
+  //       auctionStatus: "PROGRESS",
+  //       category: { id: 1, name: "과일" },
+  //       isOwner: false,
+  //       isLiked: false,
+  //       mediaStatus: "COMPLETED",
+  //       totalMediaCount: 1,
+  //       completedMediaCount: 1,
+  //     },
+  //   ],
+  //   [],
+  // );
 
   const snaps: CardItem[] = useMemo(
     () =>
@@ -145,22 +183,18 @@ const MainPage = () => {
         <SectionTitle title="오늘의 경매" className="mt-6 md:mt-10" />
 
         <section className="mt-4">
-          <AuctionSection
+          {/* <AuctionSection
             liveItems={todayAuctionsRight}
             upcomingItems={todayAuctionsLeft}
             onPrevLive={() => {}}
             onNextLive={() => {}}
             onPrevUpcoming={() => {}}
             onNextUpcoming={() => {}}
-            onItemClick={(item) => {
-              // TODO: 상세 이동 등
-              console.log("auction click:", item.id);
-            }}
             onJoin={(item) => {
               // TODO: 입찰/참여 액션
-              console.log("join:", item.id);
+              navigate(`/auction/detail/${item.id}`);
             }}
-          />
+          /> */}
         </section>
 
         {/* 오늘의 Snap */}
