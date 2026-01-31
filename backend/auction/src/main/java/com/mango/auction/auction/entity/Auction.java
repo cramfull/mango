@@ -4,6 +4,7 @@ import com.mango.auction.category.entity.Category;
 import com.mango.auction.chat.entity.ChatRoom;
 import com.mango.auction.common.entity.BaseTime;
 import com.mango.auction.media.constant.MediaStatus;
+import com.mango.auction.media.entity.Media;
 import com.mango.auction.media.entity.ProductMedia;
 import com.mango.auction.user.entity.User;
 import jakarta.persistence.CascadeType;
@@ -193,6 +194,30 @@ public class Auction extends BaseTime {
             this.mediaStatus = MediaStatus.FAILED;
         } else if (this.completedMediaCount >= this.totalMediaCount && this.totalMediaCount > 0) {
             this.mediaStatus = MediaStatus.COMPLETED;
+        }
+    }
+
+    public void updateMedia(List<Media> media) {
+        this.productMedia.clear();
+
+        if (media != null && !media.isEmpty()) {
+            this.mediaStatus = MediaStatus.PROCESSING;
+            this.totalMediaCount = media.size();
+            this.completedMediaCount = 0;
+
+            for (int i = 0; i < media.size(); i++) {
+                Media medium = media.get(i);
+                ProductMedia productMedia = ProductMedia.builder()
+                    .auction(this)
+                    .media(medium)
+                    .sequence(i + 1)
+                    .build();
+                this.productMedia.add(productMedia);
+            }
+        } else {
+            this.mediaStatus = MediaStatus.COMPLETED;
+            this.totalMediaCount = 0;
+            this.completedMediaCount = 0;
         }
     }
 }

@@ -157,9 +157,9 @@ public class AuctionServiceImpl implements AuctionService {
                 .filter(Objects::nonNull)
                 .toList();
 
-            auction.initMedia(orderedMediaList.size());
+            auction.updateMedia(orderedMediaList);
 
-            // 이미 완료/실패된 미디어가 있는지 체크하여 동기화
+            // 이미 완료/실패된 미디어 상태 동기화
             long actualCompletedCount = orderedMediaList.stream()
                 .filter(m -> m.getStatus() == MediaStatus.COMPLETED)
                 .count();
@@ -171,16 +171,8 @@ public class AuctionServiceImpl implements AuctionService {
             if (actualCompletedCount > 0 || actualFailedCount > 0) {
                 auction.reconcileMediaStatus((int) actualCompletedCount, (int) actualFailedCount);
             }
-
-            for (int i = 0; i < orderedMediaList.size(); i++) {
-                productMediaRepository.save(ProductMedia.builder()
-                    .auction(auction)
-                    .media(orderedMediaList.get(i))
-                    .sequence(i + 1)
-                    .build());
-            }
         } else {
-            auction.initMedia(0);
+            auction.updateMedia(null);
         }
 
         List<BoardMediaResponseDto> mediaResponse = productMediaRepository.findAllByAuctionId(
@@ -313,11 +305,7 @@ public class AuctionServiceImpl implements AuctionService {
                 }
             }
 
-            // 기존 매핑 삭제 및 신규 매핑 추가
-            List<ProductMedia> oldProductMedia = productMediaRepository.findAllByAuctionId(
-                auctionId);
-            productMediaRepository.deleteAll(oldProductMedia);
-
+            // 기존 매핑 삭제 및 신규 매핑 추가 (updateMedia 사용)
             // mediaIds 순서대로 정렬
             List<Media> mediaList = mediaRepository.findAllById(newMediaIds);
 
@@ -329,7 +317,7 @@ public class AuctionServiceImpl implements AuctionService {
                 .filter(Objects::nonNull)
                 .toList();
 
-            auction.initMedia(orderedMediaList.size());
+            auction.updateMedia(orderedMediaList);
 
             // 상태 동기화
             long actualCompletedCount = orderedMediaList.stream()
@@ -339,14 +327,6 @@ public class AuctionServiceImpl implements AuctionService {
                 .filter(m -> m.getStatus() == MediaStatus.FAILED)
                 .count();
             auction.reconcileMediaStatus((int) actualCompletedCount, (int) actualFailedCount);
-
-            for (int i = 0; i < orderedMediaList.size(); i++) {
-                productMediaRepository.save(ProductMedia.builder()
-                    .auction(auction)
-                    .media(orderedMediaList.get(i))
-                    .sequence(i + 1)
-                    .build());
-            }
         }
 
         Long viewCountDelta = auctionRedisService.getViewCountIncrement(auctionId);
