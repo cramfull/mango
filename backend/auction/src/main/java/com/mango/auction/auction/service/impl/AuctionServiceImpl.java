@@ -17,6 +17,7 @@ import com.mango.auction.auction.entity.Auction;
 import com.mango.auction.auction.entity.AuctionLike;
 import com.mango.auction.auction.entity.AuctionReminder;
 import com.mango.auction.auction.entity.AuctionStatus;
+import com.mango.auction.auction.entity.ReminderStatus;
 import com.mango.auction.auction.entity.ReminderType;
 import com.mango.auction.auction.repository.AuctionLikeRepository;
 import com.mango.auction.auction.repository.AuctionReminderRepository;
@@ -535,8 +536,8 @@ public class AuctionServiceImpl implements AuctionService {
             .orElseThrow(() -> new CustomException(ErrorCode.AUCTION_NOT_FOUND));
 
         LocalDateTime now = LocalDateTime.now();
-        if (auction.getStartAt().isBefore(now)) {
-            throw new CustomException(ErrorCode.ALREADY_EXPIRED_AUCTION);
+        if (auction.getOpenAt().isBefore(now)) {
+            throw new CustomException(ErrorCode.AUCTION_IN_PROGRESS);
         }
 
         boolean isExisted = auctionReminderRepository.existsByUserIdAndAuctionId(userId, auctionId);
@@ -544,20 +545,20 @@ public class AuctionServiceImpl implements AuctionService {
             throw new CustomException(ErrorCode.ALREADY_APPLIED_NOTIFICATION);
         }
 
-        if (auction.getOpenAt().isBefore(now)) {
-            auctionReminderRepository.save(
-                AuctionReminder.builder()
-                    .user(userRepository.getReferenceById(userId))
-                    .auction(auction)
-                    .reminderType(ReminderType.OPEN)
-                    .build()
-            );
-        }
+        auctionReminderRepository.save(
+            AuctionReminder.builder()
+                .user(userRepository.getReferenceById(userId))
+                .auction(auction)
+                .notifyAt(auction.getOpenAt().minusMinutes(1))
+                .reminderType(ReminderType.OPEN)
+                .build()
+        );
 
         auctionReminderRepository.save(
             AuctionReminder.builder()
                 .user(userRepository.getReferenceById(userId))
                 .auction(auction)
+                .notifyAt(auction.getStartAt().minusMinutes(1))
                 .reminderType(ReminderType.PROGRESS)
                 .build()
         );
@@ -568,11 +569,13 @@ public class AuctionServiceImpl implements AuctionService {
         Auction auction = auctionRepository.findById(auctionId)
             .orElseThrow(() -> new CustomException(ErrorCode.AUCTION_NOT_FOUND));
 
-        AuctionReminder auctionReminder = auctionReminderRepository.findByUserIdAndAuctionId(userId,
-                auction.getId())
-            .orElseThrow(() -> new CustomException(ErrorCode.AUCTION_REMINDER_NOT_FOUND));
+        boolean isExistsAuctionReminder = auctionReminderRepository.existsByUserIdAndAuctionIdAndReminderStatus(userId, auctionId, ReminderStatus.PENDING);
 
-        auctionReminderRepository.delete(auctionReminder);
+        if (!isExistsAuctionReminder) {
+            throw new CustomException(ErrorCode.AUCTION_REMINDER_NOT_FOUND);
+        }
+
+        auctionReminderRepository.deleteAllByUserIdAndAuctionId(userId, auctionId);
     }
 
     @Override

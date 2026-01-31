@@ -281,9 +281,9 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
             .select(
                 Projections.constructor(
                     AuctionReminderResponseDto.class,
-                    auctionReminder.id,
-                    auctionReminder.reminderType,
-                    auctionReminder.notifyAt,
+                    auctionReminder.id.max(),
+                    auctionReminder.reminderType.max(),
+                    auctionReminder.notifyAt.min(),
                     auctionReminder.reminderStatus,
                     Projections.constructor(
                         AuctionSimpleResponseDto.class,
@@ -320,10 +320,12 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
             .join(auctionReminder.auction, auction)
             .join(auction.category, category)
             .where(
+                auctionReminder.user.id.eq(userId),
                 auctionReminder.reminderStatus.eq(ReminderStatus.PENDING),
                 ltAuctionReminderId(cursorRequestDto.cursorId())
             )
-            .orderBy(auctionReminder.id.desc())
+            .groupBy(auction.id)
+            .orderBy(auctionReminder.id.max().desc())
             .limit(cursorRequestDto.size() + 1)
             .fetch();
     }
