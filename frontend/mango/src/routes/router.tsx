@@ -107,8 +107,8 @@ const router = createBrowserRouter([
 
       { path: "upload", element: <BoardUploadPage /> },
 
-      { path: "buy/:postId", element: <BuyBoardDetailPage /> },
-      { path: "bye/:postId", element: <ByeBoardDetailPage /> },
+      { path: "buy/:boardId", element: <BuyBoardDetailPage /> },
+      { path: "bye/:boardId", element: <ByeBoardDetailPage /> },
     ],
   },
   {
