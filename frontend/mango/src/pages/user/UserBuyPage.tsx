@@ -1,52 +1,64 @@
 import { useMemo } from "react";
-import { useNavigate } from "react-router-dom";
-import AuctionItemCard, {
-  type AuctionItem,
-} from "../../components/auction/AuctionItemCard";
+// import { useNavigate } from "react-router-dom";
+// import AuctionItemCard from "../../components/auction/AuctionItemCard";
 import useIsApp from "./UserPageApp";
+// import type { ContentType } from "../../type/auction/auctions/auctionListType";
 
 /* =========================
    더미 데이터 (구매한 것만)
    ========================= */
-const MOCK_BUYS: AuctionItem[] = Array.from({ length: 10 }).map((_, i) => ({
-  id: String(i + 1),
-  title: "Rolex Datejust 36 – Silver Dial",
-  img: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?q=80&w=1200&auto=format&fit=crop",
-  startPrice: 3_000_000,
-  currentPrice: 3_450_000,
-  //AuctionItemCard 타입 때문에 임시로 넣어둔 값
-  status: "SOLD",
-  startAt: new Date(Date.now() - 5 * 24 * 60 * 60000).toISOString(),
-  endAt: new Date(Date.now() - (i + 1) * 60 * 60000).toISOString(),
-  liked: false,
-}));
-function BuyActionRow({
-  onGoDetail,
-  hint,
-}: {
-  onGoDetail: () => void;
-  hint?: string;
-}) {
-  return (
-    <div className="px-4 py-3 border-t border-grayscale-light bg-gray-50 flex items-center justify-between">
-      <div className="text-sm text-gray-600">
-        {hint ?? "배송/구매확정은 경매 상세에서 진행할 수 있어요."}
-      </div>
 
-      <button
-        type="button"
-        onClick={onGoDetail}
-        className="text-sm font-semibold px-3 py-2 rounded-md border border-gray-300 bg-white hover:bg-gray-100 transition"
-      >
-        경매 상세
-      </button>
-    </div>
-  );
+export interface BuyContentMock {
+  auctionId: number;
+  title: string;
+  currentPrice: number;
+  imageUrl: string;
+  status: string;
+  endTime: string;
+  categoryName: string;
+  sellerNickname: string;
+  bidCount: number;
 }
+
+const MOCK_BUYS: BuyContentMock[] = Array.from({ length: 10 }).map((_, i) => ({
+  auctionId: i + 1,
+  title: `구매한 경매 물품 ${i + 1}`,
+  currentPrice: 50000 + i * 10000,
+  imageUrl: `https://picsum.photos/seed/${i + 10}/200/200`,
+  status: "COMPLETED",
+  endTime: "2024-05-01T10:00:00",
+  categoryName: "카테고리",
+  sellerNickname: `판매자${i + 1}`,
+  bidCount: Math.floor(Math.random() * 10) + 1,
+}));
+
+// function BuyActionRow({
+//   onGoDetail,
+//   hint,
+// }: {
+//   onGoDetail: () => void;
+//   hint?: string;
+// }) {
+//   return (
+//     <div className="px-4 py-3 border-t border-grayscale-light bg-gray-50 flex items-center justify-between">
+//       <div className="text-sm text-gray-600">
+//         {hint ?? "배송/구매확정은 경매 상세에서 진행할 수 있어요."}
+//       </div>
+
+//       <button
+//         type="button"
+//         onClick={onGoDetail}
+//         className="text-sm font-semibold px-3 py-2 rounded-md border border-gray-300 bg-white hover:bg-gray-100 transition"
+//       >
+//         경매 상세
+//       </button>
+//     </div>
+//   );
+// }
 
 export default function UserBuyPage() {
   const isApp = useIsApp(768);
-  const navigate = useNavigate();
+  // const navigate = useNavigate();
   //   const { userId } = useParams();
 
   const list = useMemo(() => MOCK_BUYS, []);
@@ -65,9 +77,9 @@ export default function UserBuyPage() {
         </div>
       ) : (
         <div className="flex flex-col bg-white rounded-lg border border-grayscale-light overflow-hidden">
-          {list.map((item) => (
+          {/* {list.map((item) => (
             <div
-              key={item.id}
+              // key={item.id}
               className="border-b border-grayscale-light last:border-b-0"
             >
               <AuctionItemCard
@@ -81,7 +93,7 @@ export default function UserBuyPage() {
                 onGoDetail={() => navigate(`/auction/${item.id}`)}
               />
             </div>
-          ))}
+          ))} */}
         </div>
       )}
     </div>

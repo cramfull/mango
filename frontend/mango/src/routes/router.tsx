@@ -11,6 +11,7 @@ import AuthLayout from "../pages/layout/AuthLayout";
 import ProfileSetupPage from "../pages/auth/signup/ProfileSetupPage";
 import AuctionListPage from "../pages/auction/AuctionListPage";
 import AuctionUploadPage from "../pages/auction/AuctionUploadPage";
+import AuctionEditPage from "../pages/auction/AuctionEditPage";
 import AuctionLayout from "../pages/layout/AuctionLayout";
 import ProfileSyncPage from "../pages/auth/signup/ProfileSyncPage";
 import SignupSuccessPage from "../pages/auth/signup/SignupSuccessPage";
@@ -36,7 +37,6 @@ import BoardLayout from "../pages/layout/BoardLayout";
 import AuctionDetailPage from "../pages/auction/AuctionDetailPage";
 import BidLayout from "../pages/layout/BidLayout";
 import BidDetailPage from "../pages/bid/BidDetailPage";
-import ChatPage from "../pages/chat/ChatPage";
 import MoneyLayout from "../pages/layout/MoneyLayout";
 import MoneyDetailPage from "../pages/money/withdraw/MoneyDetailPage";
 import MoneyWithdrawPage from "../pages/money/withdraw/MoneyWithdrawPage";
@@ -73,6 +73,7 @@ const router = createBrowserRouter([
     children: [
       { index: true, element: <AuctionListPage /> },
       { path: "upload", element: <AuctionUploadPage /> },
+      { path: "edit/:id", element: <AuctionEditPage /> },
       { path: "detail/:id", element: <AuctionDetailPage /> },
     ],
   },
@@ -121,10 +122,6 @@ const router = createBrowserRouter([
       // 낙찰 상세(구매자/판매자 공용: role에 따라 화면 분기)
       { path: "detail/:bidId", element: <BidDetailPage /> },
     ],
-  },
-  {
-    path: "chat",
-    element: <ChatPage />,
   },
   {
     path: "money",

@@ -1,1 +1,1 @@
-export type AuctionType = "READY" | "OPENED" | "PROGRESS" | "PAST";
+export type AuctionType = "READY" | "OPENED" | "PROGRESS" | "SOLD" | "EXPIRED";

@@ -1,18 +1,31 @@
 import { useEffect, useMemo, useState } from "react";
 import AuctionItemCard from "../../components/auction/AuctionItemCard";
-import type { AuctionItem } from "../../components/auction/AuctionItemCard";
-import gethAuctionList from "../../service/auction/auctions/fetchAuctionList";
+import { getAuctionList } from "../../service/auction/auctions/fetchAuctionList";
+import useAuthStore from "../../store/auth/useAuthStore";
+import CategoryButton from "../../components/buttons/CategoryButton";
+import useCategories from "../../hooks/useCategories";
+import type {
+  AuctionListType,
+  ContentType,
+} from "../../type/auction/auctions/auctionListType";
+// import emptyImage from "../../assets/thumbnail/emptyImage.svg";
+import {
+  deleteAuctionLike,
+  postAuctionLike,
+} from "../../service/auction/auctions/fetchAuctionLike";
+import {
+  deleteAuctionReminder,
+  postAuctionReminder,
+} from "../../service/auction/auctions/fetchAuctionReminder";
 
-type TabKey = "READY" | "OPENED" | "PROGRESS";
+type AuctionStatus = "ready" | "opened" | "progress" | "expired";
 
-const TABS: { key: TabKey; label: string }[] = [
-  { key: "READY", label: "경매 예정" },
-  { key: "OPENED", label: "경매 임박" },
-  { key: "PROGRESS", label: "경매 중" },
+const TABS: { key: AuctionStatus; label: string }[] = [
+  { key: "ready", label: "경매 예정" },
+  { key: "opened", label: "경매 임박" },
+  { key: "progress", label: "경매 중" },
+  { key: "expired", label: "지난 경매" },
 ];
-
-// 임박 기준
-const SOON_MINUTES = 10;
 
 const minutesDiff = (iso: string) => {
   const ms = new Date(iso).getTime() - Date.now();
@@ -32,80 +45,140 @@ const formatScheduledText = (iso: string) => {
   const d = new Date(iso);
   const hh = d.getHours();
   const mm = String(d.getMinutes()).padStart(2, "0");
-  return `오늘 ${hh}:${mm}`; // 필요하면 너 스타일로 바꿔
+  return `오늘 ${hh}:${mm}`;
 };
 
-// 더미 데이터 (나중에 API로 교체)
-const MOCK = Array.from({ length: 12 }).map(
-  (_, i): AuctionItem & { startAt: string } => {
-    const isLive = i % 3 === 2; // 일부는 live
-    const offsetMin = isLive ? -(i * 10) : 60 * 3 + i * 10; // scheduled 시작시간
-
-    const startAt = new Date(Date.now() + offsetMin * 60000).toISOString();
-
-    return {
-      id: String(1000 + i),
-      title: "Vintage Submariner 1998 – Mint Condition",
-      img: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?q=80&w=1200&auto=format&fit=crop",
-      startPrice: 5000000,
-      currentPrice: isLive ? 5200000 - i * 100000 : undefined,
-      status: isLive ? "PROGRESS" : "READY",
-      startAt,
-    };
-  },
-);
+interface AuctionItemWithTime extends ContentType {
+  timeText?: string;
+}
 
 export default function AuctionListPage() {
-  const [tab, setTab] = useState<TabKey>("READY");
+  const { userType } = useAuthStore();
+  const { categories } = useCategories();
+
+  const [auctionList, setAuctionList] = useState<AuctionListType>();
+
+  // 상태 필터 (탭)
+  const [tab, setTab] = useState<AuctionStatus>("ready");
+
+  // 카테고리 필터 (다중 선택)
+  const [selectedCategoryIds, setSelectedCategoryIds] = useState<number[]>([]);
 
   const list = useMemo(() => {
-    const all = MOCK;
+    // API에서 이미 필터링되어 오지만, 추가적인 클라이언트 사이드 가공이 필요한 경우 처리
+    // 현재 구조에서는 API가 status별로 데이터를 주므로 그대로 사용하거나 매핑만 수행
+    if (!auctionList?.contents) return [];
 
-    if (tab === "PROGRESS") {
-      return all.filter((a) => a.status === "PROGRESS");
-    }
+    const all = auctionList.contents;
 
-    if (tab === "OPENED") {
-      return all
-        .filter((a) => a.status === "OPENED")
-        .filter((a) => {
-          const m = minutesDiff(a.startAt);
-          return m > 0 && m <= SOON_MINUTES;
-        })
-        .map((a) => ({
-          ...a,
-          timeText: formatSoonText(a.startAt),
-        }));
-    }
+    // 매핑: API ContentType -> Component AuctionItem
+    return all.map((c): AuctionItemWithTime => {
+      // 시간 관련 텍스트 처리
+      let timeText = "";
+      // API openAt field
+      if (tab === "opened") {
+        timeText = formatSoonText(c.openAt);
+      } else if (tab === "ready") {
+        timeText = formatScheduledText(c.openAt);
+      } else if (tab === "progress") {
+        // 진행중일 때 남은시간? AuctionItemCard 내부에서 endAt으로 처리함
+      }
 
-    // scheduled
-    return all
-      .filter((a) => a.status === "READY")
-      .map((a) => ({
-        ...a,
-        timeText: formatScheduledText(a.startAt),
-      }));
-  }, [tab]);
+      // Return object compatible with new AuctionItem (extends ContentType)
+      return {
+        ...c,
+        timeText,
+      };
+    });
+  }, [auctionList, tab]);
 
-  const handleList = async () => {
+  const fetchList = async () => {
     try {
-      const response = await gethAuctionList({});
-      console.log(response);
+      // 카테고리 선택 시 배열로 전달
+      const categoryIds =
+        selectedCategoryIds.length > 0 ? selectedCategoryIds : undefined;
+
+      const response = await getAuctionList({
+        isUser: userType === "User",
+        status: tab, // 탭 상태를 API status로 전달
+        categoryIds,
+        size: 20, // 일단 넉넉하게
+      });
+      setAuctionList(response);
     } catch (err) {
       console.log(err);
+      setAuctionList(undefined);
     }
   };
 
   useEffect(() => {
-    handleList();
-  }, []);
+    fetchList();
+  }, [tab, selectedCategoryIds, userType]); // 필터 변경 시 재요청
+
+  const handleToggleLike = async (item: ContentType) => {
+    try {
+      if (item.isLiked) {
+        // Use isLiked
+        await deleteAuctionLike(item.id);
+      } else {
+        await postAuctionLike(item.id);
+      }
+      // 리스트 갱신 (또는 낙관적 업데이트)
+      // 간단하게 리스트 다시 불러오기
+      fetchList();
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const handleSetAlarm = async (item: ContentType) => {
+    try {
+      if (item.isReminder) {
+        await deleteAuctionReminder(item.id);
+      } else {
+        await postAuctionReminder(item.id);
+      }
+      fetchList();
+    } catch (e) {
+      console.error(e);
+    }
+  };
 
   return (
-    <>
+    <div className="w-full flex flex-col items-center lg:pb-12">
       {/* 탭은 전체 폭 기준 */}
-      <div className="w-full">
-        <div className="mx-auto max-w-5xl px-4 md:px-12 lg:px-24">
-          <div className="mt-4 flex items-center gap-3">
+      <div className="w-full lg:max-w-6xl">
+        <div className="flex gap-2 p-4 overflow-x-auto overflow-y-hidden scrollbar-hide md:px-8 lg:px-18 lg:block">
+          {/* "전체" 카테고리 버튼 추가 가능 */}
+          <CategoryButton
+            label="전체"
+            active={selectedCategoryIds.length === 0}
+            onClick={() => setSelectedCategoryIds([])}
+            className="shrink-0 lg:m-1"
+          />
+          {categories?.map((category) => {
+            const isSelected = selectedCategoryIds.includes(category.id);
+            return (
+              <CategoryButton
+                key={category.id}
+                label={category.name}
+                active={isSelected}
+                onClick={() => {
+                  if (isSelected) {
+                    setSelectedCategoryIds((prev) =>
+                      prev.filter((id) => id !== category.id),
+                    );
+                  } else {
+                    setSelectedCategoryIds((prev) => [...prev, category.id]);
+                  }
+                }}
+                className="shrink-0 lg:m-1"
+              />
+            );
+          })}
+        </div>
+        <div className="px-4 md:px-12 lg:px-24 lg:max-w-6xl">
+          <div className="flex items-center gap-3 overflow-x-auto overflow-y-hidden scrollbar-hide">
             {TABS.map((t) => {
               const active = t.key === tab;
               return (
@@ -113,7 +186,7 @@ export default function AuctionListPage() {
                   key={t.key}
                   onClick={() => setTab(t.key)}
                   className={[
-                    "h-8 rounded-full px-5 text-sm font-semibold transition",
+                    "h-7 rounded-full px-4 text-sm font-semibold transition shrink-0",
                     active
                       ? "bg-yellow-300 text-black"
                       : "bg-white text-black border border-gray-200 hover:bg-gray-50",
@@ -128,8 +201,8 @@ export default function AuctionListPage() {
       </div>
 
       {/* 리스트 영역만 max-width */}
-      <main className="mx-auto max-w-5xl px-4 md:px-12 lg:px-24">
-        <section className="mt-8 min-h-360px">
+      <main className="w-full md:px-12 lg:px-24 lg:max-w-6xl">
+        <section className="mt-8">
           {list.length === 0 ? (
             <div className="py-24 text-center text-gray-400">
               해당 상태의 경매가 없습니다.
@@ -137,12 +210,18 @@ export default function AuctionListPage() {
           ) : (
             <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:gap-6 lg:grid-cols-4">
               {list.map((item) => (
-                <AuctionItemCard key={item.id} item={item} />
+                <AuctionItemCard
+                  key={item.id}
+                  item={item}
+                  onToggleLike={() => handleToggleLike(item)}
+                  onSetAlarm={() => handleSetAlarm(item)}
+                  openedCountdownText={item.timeText}
+                />
               ))}
             </div>
           )}
         </section>
       </main>
-    </>
+    </div>
   );
 }

@@ -3,6 +3,7 @@ import type { ReceiveMessageType } from "../../hooks/useChatRoom";
 import { useInView } from "react-intersection-observer";
 import useAuthStore from "../../store/auth/useAuthStore";
 import { jwtDecode } from "jwt-decode";
+import type { AuctionType } from "../../type/auction/auctions/auctionType";
 
 interface ChatContentProps {
   connected: boolean;
@@ -10,6 +11,7 @@ interface ChatContentProps {
   fetchNextPage: () => void;
   hasNextPage?: boolean;
   isFetchingNextPage: boolean;
+  auctionStatus: AuctionType;
 }
 
 const ChatContent = ({
@@ -17,6 +19,7 @@ const ChatContent = ({
   messages,
   fetchNextPage,
   hasNextPage,
+  auctionStatus,
 }: ChatContentProps) => {
   const { accessToken } = useAuthStore();
   const { ref, inView } = useInView();
@@ -48,13 +51,16 @@ const ChatContent = ({
     return () => clearTimeout(timer); // cleanup 중요!
   }, [inView, hasNextPage, fetchNextPage]);
 
-  if (!connected) return <div>연결되지 않았습니다!</div>;
-  return (
-    <div className="px-2">
-      {/* 👇 observer 대상 */}
-      <div ref={ref} className="py-2 text-center text-xs text-gray-400">
-        {hasNextPage ? "로딩..." : ""}
+  if (!connected || auctionStatus === "EXPIRED")
+    return (
+      <div className="flex w-full h-full justify-center items-center p-2">
+        채팅이 가능한 시간대가 아닙니다!
       </div>
+    );
+
+  return (
+    <div className="flex flex-col-reverse w-full px-6 overflow-y-auto scrollbar-hide">
+      <div ref={bottomRef} />
       <div>
         {messages.map((item, index) => (
           <h1
@@ -85,7 +91,10 @@ const ChatContent = ({
           </h1>
         ))}
       </div>
-      <div ref={bottomRef} />
+      {/* 👇 observer 대상 */}
+      <div ref={ref} className="py-2 text-center text-xs text-gray-400">
+        {hasNextPage ? "로딩..." : ""}
+      </div>
     </div>
   );
 };

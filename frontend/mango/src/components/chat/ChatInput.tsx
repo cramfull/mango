@@ -9,6 +9,7 @@ const ChatInput = ({ sendMessage }: ChatInputProps) => {
   const [message, setMessage] = useState<SendMessageType>({
     content: "",
   });
+
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!message.content.trim()) return;
@@ -18,7 +19,7 @@ const ChatInput = ({ sendMessage }: ChatInputProps) => {
   };
 
   return (
-    <form onSubmit={onSubmit} className="flex gap-2 px-3 py-4">
+    <form onSubmit={onSubmit} className="flex gap-2 w-full px-3 py-4">
       <input
         type="text"
         value={message.content}

@@ -1,20 +1,27 @@
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import ImageCarousel from "../../components/carousel/ImageCarousel";
-import BuyImage from "../../assets/buy.svg";
-import ByeImage from "../../assets/bye.svg";
 import Button from "../../components/buttons/Button";
 import BottomSheet from "../../components/bottomSheet/BottomSheet";
 import { useEffect, useState } from "react";
 import type { AuctionDetailType } from "../../type/auction/auctions/auctionDetailType";
 import ChatContainer from "../../components/chat/ChatContainer";
 import BidBottomSheet from "../../components/bottomSheet/BidBottomSheet";
-import { getAuctionDetail } from "../../service/auction/auctions/getAuctionDetail";
 import ChatContent from "../../components/chat/ChatContent";
 import ChatInput from "../../components/chat/ChatInput";
 import useChatRoom from "../../hooks/useChatRoom";
+import {
+  deleteAuction,
+  getAuctionDetail,
+} from "../../service/auction/auctions/fetchAuctionById";
+import LikeButton from "../../components/buttons/LikeButton";
+import {
+  deleteAuctionLike,
+  postAuctionLike,
+} from "../../service/auction/auctions/fetchAuctionLike";
 
 const AuctionDetailPage = () => {
   const { id } = useParams();
+  const navigate = useNavigate();
   const {
     connected,
     messages,
@@ -25,8 +32,6 @@ const AuctionDetailPage = () => {
   } = useChatRoom({
     roomId: Number(id),
   });
-
-  const images = [BuyImage, ByeImage, BuyImage, ByeImage];
 
   const [auctionDetail, setAuctionDetail] = useState<AuctionDetailType | null>(
     null,
@@ -81,6 +86,50 @@ const AuctionDetailPage = () => {
     }
   };
 
+  // 날짜 포맷팅 함수
+  // const formatAuctionDate = (dateString: string) => {
+  //   const date = new Date(dateString);
+  //   const month = String(date.getMonth() + 1).padStart(2, "0");
+  //   const day = String(date.getDate()).padStart(2, "0");
+  //   const weekdays = ["일", "월", "화", "수", "목", "금", "토"];
+  //   const weekday = weekdays[date.getDay()];
+  //   const hours = String(date.getHours()).padStart(2, "0");
+  //   const minutes = String(date.getMinutes()).padStart(2, "0");
+
+  //   return `${month}. ${day}(${weekday}) ${hours}:${minutes}`;
+  // };
+
+  const handleDelete = async () => {
+    if (!id) return;
+    if (!window.confirm("정말 이 경매를 삭제하시겠습니까?")) return;
+
+    try {
+      await deleteAuction(id);
+      alert("삭제되었습니다.");
+      navigate("/auction");
+    } catch (err) {
+      console.error("삭제 실패", err);
+      alert("삭제에 실패했습니다.");
+    }
+  };
+
+  const handleToggleLike = async () => {
+    if (!id || !auctionDetail) return;
+
+    try {
+      if (auctionDetail.isLiked) {
+        await deleteAuctionLike(id);
+      } else {
+        await postAuctionLike(id);
+      }
+      setAuctionDetail((prev) =>
+        prev ? { ...prev, isLiked: !prev.isLiked } : null,
+      );
+    } catch (err) {
+      console.error("찜하기 토글 실패", err);
+    }
+  };
+
   return (
     <>
       <main className="flex flex-col pb-24 items-center">
@@ -89,7 +138,8 @@ const AuctionDetailPage = () => {
           <div className="lg:flex-3/5">
             <section className="w-full">
               <ImageCarousel
-                images={images}
+                media={auctionDetail.media}
+                // images={images}
                 auctionStatus={auctionDetail.auctionStatus}
               />
             </section>
@@ -105,7 +155,31 @@ const AuctionDetailPage = () => {
                     <h1 className="text-xl font-bold">{auctionDetail.title}</h1>
                   </div>
 
-                  <button aria-label="찜하기">{/* 찜하기 아이콘 */}</button>
+                  <div className="flex gap-2 items-center">
+                    {auctionDetail.isOwner && (
+                      <div className="hidden whitespace-nowrap lg:flex gap-2">
+                        <Button
+                          onClick={() => navigate(`/auction/edit/${id}`)}
+                          variant="default"
+                          size="sm"
+                        >
+                          수정
+                        </Button>
+                        <Button
+                          onClick={handleDelete}
+                          variant="primary"
+                          size="sm"
+                        >
+                          삭제
+                        </Button>
+                      </div>
+                    )}
+                    <LikeButton
+                      active={auctionDetail.isLiked}
+                      onToggle={handleToggleLike}
+                      disabled={auctionDetail.isOwner}
+                    />
+                  </div>
                 </header>
               </div>
               <div className="px-6 py-3">
@@ -114,38 +188,67 @@ const AuctionDetailPage = () => {
             </section>
           </div>
           <section className="hidden flex-2/5 lg:block">
-            <ChatContainer />
+            <ChatContainer
+              connected={connected}
+              messages={messages}
+              sendMessage={sendMessage}
+              fetchNextPage={fetchNextPage}
+              hasNextPage={hasNextPage}
+              isFetchingNextPage={isFetchingNextPage}
+              auctionStatus={auctionDetail.auctionStatus}
+            />
           </section>
         </div>
-        {auctionDetail.auctionStatus === "ready" && (
-          <div className="fixed inset-x-0 bottom-0 p-3 bg-white border border-transparent border-t-grayscale-border lg:hidden">
+        {auctionDetail.auctionStatus === "READY" && (
+          <div className="fixed inset-x-0 bottom-0 p-3 z-10 bg-white border border-transparent border-t-grayscale-border lg:hidden">
             <div className=" flex w-full gap-2">
-              <button onClick={handleLinkButton} className="shrink-0">
-                <img src="/icons/common/linkIcon.svg" alt="share link" />
-              </button>
-              <Button
-                onClick={() => {
-                  setIsAlarm(!isAlarm);
-                }}
-                variant={isAlarm ? "primary" : "default"}
-              >
-                {/** 알림 신청 완료하면 primary로 */}
-                알림 신청
-              </Button>
-              <Button
-                onClick={() => {
-                  setChatOpened(true);
-                }}
-                variant="default"
-                disabled={true}
-              >
-                실시간 채팅
-              </Button>
+              {auctionDetail.isOwner ? (
+                <>
+                  <Button
+                    onClick={() => navigate(`/auction/edit/${id}`)}
+                    variant="default"
+                    className="flex-1"
+                  >
+                    수정하기
+                  </Button>
+                  <Button
+                    onClick={handleDelete}
+                    variant="primary"
+                    className="flex-1"
+                  >
+                    삭제하기
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <button onClick={handleLinkButton} className="shrink-0">
+                    <img src="/icons/common/linkIcon.svg" alt="share link" />
+                  </button>
+                  <Button
+                    onClick={() => {
+                      setIsAlarm(!isAlarm);
+                    }}
+                    variant={isAlarm ? "primary" : "default"}
+                  >
+                    {/** 알림 신청 완료하면 primary로 */}
+                    알림 신청
+                  </Button>
+                  <Button
+                    onClick={() => {
+                      setChatOpened(true);
+                    }}
+                    variant="default"
+                    disabled={true}
+                  >
+                    실시간 채팅
+                  </Button>
+                </>
+              )}
             </div>
           </div>
         )}
-        {auctionDetail.auctionStatus === "opened" && (
-          <div className="fixed inset-x-0 bottom-0 p-3 bg-white border border-transparent border-t-grayscale-border lg:hidden">
+        {auctionDetail.auctionStatus === "OPENED" && (
+          <div className="fixed inset-x-0 bottom-0 p-3 z-10 bg-white border border-transparent border-t-grayscale-border lg:hidden">
             <div className=" flex w-full gap-2">
               <button onClick={handleLinkButton} className="shrink-0">
                 <img src="/icons/common/linkIcon.svg" alt="share link" />
@@ -199,6 +302,7 @@ const AuctionDetailPage = () => {
                 fetchNextPage={fetchNextPage}
                 hasNextPage={hasNextPage}
                 isFetchingNextPage={isFetchingNextPage}
+                auctionStatus={auctionDetail.auctionStatus}
               />
             </BottomSheet.Content>
             <BottomSheet.Footer>

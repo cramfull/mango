@@ -1,40 +1,21 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Button from "../../components/buttons/Button";
 import LikeButton from "../../components/buttons/LikeButton";
+import { useNavigate } from "react-router-dom";
+import type { ContentType } from "../../type/auction/auctions/auctionListType";
+import type { AuctionType } from "../../type/auction/auctions/auctionType";
 
-export type AuctionStatus =
-  | "READY"
-  | "OPENED"
-  | "PROGRESS"
-  | "SOLD"
-  | "EXPIRED"
-  | "CANCELED";
-
-export type AuctionItem = {
-  id: string;
-  title: string;
-  img: string;
-
-  startPrice: number;
-  currentPrice?: number;
-
-  startAt?: string;
-  endAt?: string;
-
-  status: AuctionStatus;
-  liked?: boolean;
-};
+export type AuctionStatus = AuctionType;
 
 type Props = {
-  item: AuctionItem;
-  onClick?: (item: AuctionItem) => void;
+  item: ContentType;
 
   onToggleLike?:
-    | ((next: boolean, item: AuctionItem) => void)
-    | ((item: AuctionItem) => void);
+    | ((next: boolean, item: ContentType) => void)
+    | ((item: ContentType) => void);
 
-  onSetAlarm?: (item: AuctionItem) => void;
-  onJoin?: (item: AuctionItem) => void;
+  onSetAlarm?: (item: ContentType) => void;
+  onJoin?: (item: ContentType) => void;
 
   openedCountdownText?: string;
   progressCountdownText?: string;
@@ -67,8 +48,9 @@ function calcCountdownHHMMSS(targetIso?: string) {
   return `${h}:${m}:${s}`;
 }
 
-function statusLabel(status: AuctionStatus) {
-  switch (status) {
+// function statusLabel(status: AuctionStatus) {
+function statusLabel(status: string) {
+  switch (status?.toUpperCase()) {
     case "READY":
       return "경매 예정";
     case "OPENED":
@@ -86,8 +68,9 @@ function statusLabel(status: AuctionStatus) {
   }
 }
 
-function statusBadgeCls(status: AuctionStatus) {
-  switch (status) {
+// function statusBadgeCls(status: AuctionStatus) {
+function statusBadgeCls(status: string) {
+  switch (status?.toUpperCase()) {
     case "PROGRESS":
       return "bg-alert-success text-white";
     case "OPENED":
@@ -98,32 +81,90 @@ function statusBadgeCls(status: AuctionStatus) {
       return "bg-gray-700 text-white";
     case "EXPIRED":
       return "bg-gray-400 text-white";
-    case "CANCELED": // 혹시몰라서 넣어둠
+    case "CANCELED":
       return "bg-gray-200 text-gray-700";
     default:
       return "bg-gray-200 text-gray-700";
   }
 }
 
+const BellIcon = () => (
+  <svg
+    width="18"
+    height="18"
+    viewBox="0 0 24 24"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    className="mr-1"
+  >
+    <path
+      d="M18 8C18 6.4087 17.3679 4.88258 16.2426 3.75736C15.1174 2.63214 13.5913 2 12 2C10.4087 2 8.88258 2.63214 7.75736 3.75736C6.63214 4.88258 6 6.4087 6 8C6 15 3 17 3 17H21C21 17 18 15 18 8Z"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M13.73 21C13.5542 21.3031 13.3019 21.5547 12.9982 21.7295C12.6946 21.9044 12.3504 21.9965 12 21.9965C11.6496 21.9965 11.3054 21.9044 11.0018 21.7295C10.6981 21.5547 10.4458 21.3031 10.27 21"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+
 export default function AuctionItemCard({
   item,
-  onClick,
   onToggleLike,
   onSetAlarm,
   onJoin,
   progressCountdownText,
   variant = "card",
-  hideStatus = false,
-  hideLike = false,
 }: Props) {
-  const isReady = item.status === "READY";
-  const isOpened = item.status === "OPENED";
-  const isProgress = item.status === "PROGRESS";
+  const navigate = useNavigate();
 
-  const [likedInner, setLikedInner] = useState(!!item.liked);
-  const liked = item.liked ?? likedInner;
+  const isReady = item.auctionStatus === "READY";
+  const isOpened = item.auctionStatus === "OPENED";
+  const isProgress = item.auctionStatus === "PROGRESS";
+  const isExpired = item.auctionStatus === "EXPIRED";
 
-  const [alarmSet, setAlarmSet] = useState(false);
+  // Use isOwner to control visibility -> Now clickable but restricted action
+  const showLike = isReady || isProgress || isOpened;
+  const showAlarm = isReady;
+
+  const [likedInner, setLikedInner] = useState(!!item.isLiked);
+  const liked = item.isLiked ?? likedInner;
+
+  const [alarmSet, setAlarmSet] = useState(!!item.isReminder);
+
+  useEffect(() => {
+    setAlarmSet(!!item.isReminder);
+  }, [item.isReminder]);
+
+  // Toast State
+  const [toast, setToast] = useState<string | null>(null);
+  const [toastVisible, setToastVisible] = useState(false);
+  const toastTimer = useRef<number | null>(null);
+
+  const showToast = (msg: string) => {
+    if (toastTimer.current) window.clearTimeout(toastTimer.current);
+    setToast(msg);
+    setToastVisible(true);
+    toastTimer.current = window.setTimeout(() => {
+      setToastVisible(false);
+      toastTimer.current = window.setTimeout(() => {
+        setToast(null);
+      }, 300);
+    }, 1500);
+  };
+
+  const badge = useMemo(() => {
+    return {
+      text: statusLabel(item.auctionStatus),
+      cls: statusBadgeCls(item.auctionStatus),
+    };
+  }, [item.auctionStatus]);
 
   const progressEndsIn = useMemo(() => {
     if (!isProgress) return "";
@@ -132,155 +173,113 @@ export default function AuctionItemCard({
     return c ? `종료까지 ${c}` : "";
   }, [isProgress, progressCountdownText, item.endAt]);
 
-  const scheduleIso =
-    item.status === "SOLD" ||
-    item.status === "EXPIRED" ||
-    item.status === "CANCELED"
-      ? (item.endAt ?? item.startAt)
-      : item.startAt;
-
-  const scheduleText = formatSchedule(scheduleIso);
-
   const callToggleLike = (next: boolean) => {
+    if (item.isOwner) {
+      showToast("내가 올린 경매는 찜할 수 없어요");
+      return;
+    }
+
     setLikedInner(next);
 
     if (!onToggleLike) return;
 
     // (next, item) 방식이면 next 전달
     if (onToggleLike.length >= 2) {
-      (onToggleLike as (next: boolean, item: AuctionItem) => void)(next, item);
+      (onToggleLike as (next: boolean, item: ContentType) => void)(next, item);
       return;
     }
     // 기존 (item) 방식이면 item만
-    (onToggleLike as (item: AuctionItem) => void)(item);
+    (onToggleLike as (item: ContentType) => void)(item);
   };
 
-  // ======================= LIST VARIANT (웹/앱 공통 리스트) =======================
+  const handleSetAlarm = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (item.isOwner) {
+      showToast("내가 올린 경매는 알림 설정을 할 수 없어요");
+      return;
+    }
+    setAlarmSet((p) => !p);
+    onSetAlarm?.(item);
+  };
+
   if (variant === "list") {
     return (
       <div
-        className="w-full flex items-center bg-white rounded-md p-6 gap-5 md:p-8 md:gap-8"
-        onClick={() => onClick?.(item)}
+        className={`w-full flex items-start gap-4 p-4 bg-white border-b border-grayscale-light hover:bg-grayscale-light/5 transition-colors cursor-pointer ${
+          isExpired ? "opacity-60 grayscale" : ""
+        }`}
+        onClick={() => navigate(`/auction/detail/${item.id}`)}
         role="button"
       >
-        {/* 이미지 */}
-        <div className="relative h-20 w-20 md:h-30 md:w-30 shrink-0 overflow-hidden rounded-md bg-grayscale-light/30">
-          {!hideStatus && (
-            <span
-              className={`absolute left-1 top-1 rounded-full px-2 py-0.5 text-[6px] font-semibold md:hidden ${statusBadgeCls(
-                item.status,
-              )}`}
-            >
-              {statusLabel(item.status)}
-            </span>
-          )}
-
+        {/* 이미지 섹션 */}
+        <div className="relative w-28 h-28 shrink-0 rounded-lg overflow-hidden bg-grayscale-light/20">
           <img
-            src={item.img}
+            src={`https://${item.thumbnailUrl}`}
             alt={item.title}
-            className="h-full w-full object-cover"
+            className="w-full h-full object-cover"
           />
-        </div>
-
-        {/* 본문 */}
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            {!hideStatus && (
+          {badge && (
+            <div className="absolute top-0 left-0">
               <span
-                className={`absolute left-1 top-1 rounded-full px-2 py-0.5 text-[6px] font-semibold md:hidden ${statusBadgeCls(
-                  item.status,
-                )}`}
+                className={`inline-block px-2 py-1 text-[10px] font-bold text-white ${badge.cls}`}
               >
-                {statusLabel(item.status)}
+                {badge.text}
               </span>
-            )}
-
-            <span className="min-w-0 truncate text-base md:text-sm font-semibold leading-snug">
-              {item.title}
-            </span>
-          </div>
-
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm md:text-xs text-grayscale-warm">
-            <span>
-              {"시작가 "}
-              <span className="font-semibold text-primary-accent">
-                {formatKrw(item.startPrice)}
-              </span>
-            </span>
-            <span className="text-gray-300">|</span>
-            <span>{scheduleText}</span>
-          </div>
+            </div>
+          )}
         </div>
 
-        {/* 찜 */}
-        {!hideLike && (
-          <div onClick={(e) => e.stopPropagation()} className="shrink-0">
-            <LikeButton active={liked} onToggle={callToggleLike} />
-          </div>
-        )}
-      </div>
-    );
-  }
-
-  // ======================= 기존 CARD UI(그대로) =======================
-
-  const badge = useMemo(() => {
-    return { text: statusLabel(item.status), cls: statusBadgeCls(item.status) };
-  }, [item.status]);
-
-  return (
-    <>
-      {/* ======================= 모바일 레이아웃(기존) ======================= */}
-      <div
-        className="md:hidden w-full flex gap-4 rounded-md border-b border-gray-200 bg-white p-3"
-        onClick={() => onClick?.(item)}
-        role="button"
-      >
-        <div className="h-24 w-24 shrink-0 overflow-hidden rounded-md bg-grayscale-light/30">
-          <img
-            src={item.img}
-            alt={item.title}
-            className="h-full w-full object-cover"
-          />
-        </div>
-
-        <div className="min-w-0 flex-1 flex items-start justify-between gap-3">
-          <div className="min-w-0 flex-1 text-left">
-            <div className="text-sm font-semibold leading-snug">
-              <span className="block truncate">{item.title}</span>
+        {/* 정보 섹션 */}
+        <div className="flex-1 shrink-0 flex flex-col justify-between self-stretch">
+          <div>
+            {/* 카테고리 */}
+            <div className="text-xs text-grayscale-default mb-1">
+              {item.category?.name || "카테고리"}
             </div>
 
-            <div className="mt-1 text-sm font-bold text-primary-accent">
-              {formatKrw(
-                isProgress
-                  ? (item.currentPrice ?? item.startPrice)
-                  : item.startPrice,
+            {/* 제목 */}
+            <h3 className="text-base font-bold text-grayscale-dark line-clamp-2 leading-tight mb-1">
+              {item.title}
+            </h3>
+
+            {/* 가격 및 시간 정보 */}
+            <div className="text-sm font-bold text-primary-accent mt-2">
+              {isReady ? (
+                <span className="text-grayscale-warm font-medium">
+                  {formatSchedule(item.openAt)} 오픈 예정
+                </span>
+              ) : (
+                <span>{formatKrw(item.startPrice)}</span>
               )}
             </div>
+          </div>
 
-            {isReady && item.startAt && (
-              <div className="mt-2 text-xs text-grayscale-warm flex items-center gap-2">
-                <span>{formatSchedule(item.startAt)}</span>
-              </div>
-            )}
+          {/* 액션 버튼 (리스트에서는 작게 혹은 아이콘으로) */}
+          <div className="flex justify-between items-end mt-2">
+            <div className="text-xs text-primary-accent font-medium">
+              {isReady ? `${item.viewCount || 0}명 대기 중` : ""}
+            </div>
 
-            {isProgress && progressEndsIn && (
-              <div className="mt-2 text-xs text-grayscale-warm">
-                {progressEndsIn}
-              </div>
-            )}
+            <div className="flex items-center gap-2">
+              {showLike && (
+                <div onClick={(e) => e.stopPropagation()}>
+                  <LikeButton active={liked} onToggle={callToggleLike} />
+                </div>
+              )}
 
-            <div className="mt-2">
-              {isReady && (
+              {isReady && showAlarm && (
                 <Button
-                  size="sm"
-                  variant={alarmSet ? "default" : "primary"}
-                  onClick={() => {
-                    setAlarmSet((p) => !p);
-                    onSetAlarm?.(item);
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleSetAlarm(e);
                   }}
+                  className={`h-9 px-3 flex items-center justify-center rounded-lg border transition-colors text-xs font-bold ${
+                    alarmSet
+                      ? "bg-primary-accent border-primary-accent text-white"
+                      : "bg-white border-grayscale-border text-grayscale-default hover:bg-grayscale-light/10"
+                  }`}
                 >
-                  {alarmSet ? "알람 설정됨" : "알람설정"}
+                  {alarmSet ? "알림 신청 완료" : "알림신청"}
                 </Button>
               )}
 
@@ -288,123 +287,161 @@ export default function AuctionItemCard({
                 <Button
                   size="sm"
                   variant="default"
-                  onClick={() => {
+                  onClick={(e) => {
+                    e.stopPropagation();
                     onJoin?.(item);
                   }}
+                  className="w-auto! px-4 h-9!"
                 >
-                  입장하기
+                  참여하기
                 </Button>
               )}
             </div>
           </div>
+        </div>
+      </div>
+    );
+  }
 
-          {isReady && (
-            <div className="pt-0.5">
-              <LikeButton
-                active={liked}
-                className=""
-                onToggle={callToggleLike}
-              />
+  return (
+    <>
+      {/* Container */}
+      <div
+        className={`w-full flex flex-col text-left shrink-0 bg-white overflow-hidden cursor-pointer group ${
+          isExpired ? "opacity-60 grayscale" : ""
+        }`}
+        onClick={() => navigate(`/auction/detail/${item.id}`)}
+      >
+        {/* 이미지 영역 */}
+        <div className="relative w-full aspect-square rounded-xl overflow-hidden bg-grayscale-light/20 mb-3">
+          <img
+            src={`https://${item.thumbnailUrl}`}
+            alt={item.title}
+            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+          />
+          {/* 뱃지 */}
+          {badge && (
+            <div className="absolute top-3 left-3">
+              <span
+                className={`inline-block px-2 py-1 rounded-md text-xs font-bold text-white shadow-sm ${badge.cls}`}
+              >
+                {badge.text}
+              </span>
+            </div>
+          )}
+
+          {/* 찜하기 버튼 (카드형 우상단) */}
+          {showLike && (
+            <div className="absolute top-2 right-2">
+              <LikeButton active={liked} onToggle={callToggleLike} />
             </div>
           )}
         </div>
-      </div>
 
-      {/* ======================= 데스크탑 레이아웃(기존 카드) ======================= */}
-      <div
-        className="hidden md:block overflow-hidden rounded-md border border-grayscale-light bg-white cursor-pointer hover:shadow-sm transition"
-        onClick={() => onClick?.(item)}
-      >
-        <div className="relative aspect-square w-full bg-grayscale-light/30">
-          <img
-            src={item.img}
-            alt={item.title}
-            className="h-full w-full object-cover"
-          />
+        {/* 텍스트 내용 */}
+        <div className="flex flex-col gap-1 p-1">
+          {/* 카테고리 */}
+          <div className="text-xs text-grayscale-default">
+            {`${item.category?.name}` || "카테고리"}
+          </div>
 
-          {badge && (
-            <span
-              className={`absolute left-2 top-2 rounded-full px-2 py-1 text-[11px] font-semibold ${badge.cls}`}
-            >
-              {badge.text}
-            </span>
-          )}
+          {/* 제목 */}
+          <h3 className="text-lg font-bold text-grayscale-dark line-clamp-2 leading-snug">
+            {item.title}
+          </h3>
 
-          {isReady && (
-            <LikeButton
-              active={liked}
-              className="absolute right-2 top-2"
-              onToggle={callToggleLike}
-            />
-          )}
-        </div>
-
-        <div className="p-3">
-          <div className="text-sm font-semibold truncate">{item.title}</div>
-
-          <div className="mt-2 text-xs text-grayscale-warm space-y-1">
-            {isReady && item.startAt && (
-              <div className="text-[11px] text-grayscale-warm">
-                시작 {formatSchedule(item.startAt)}
-              </div>
-            )}
-
-            {isProgress ? (
-              <>
-                <div>
-                  현재가{" "}
-                  <span className="text-primary-accent font-bold">
-                    {formatKrw(item.currentPrice ?? item.startPrice)}
-                  </span>
-                </div>
-                <div className="text-[11px]">
-                  시작가 {formatKrw(item.startPrice)}
-                </div>
-              </>
-            ) : (
-              <div>
-                시작가{" "}
-                <span className="text-primary-accent font-bold">
-                  {formatKrw(item.startPrice)}
+          {/* 가격 / 시간 / 상태 텍스트 */}
+          <div className="mt-1">
+            {/* 1. 준비중 (Ready) */}
+            {isReady && (
+              <div className="flex flex-col gap-1">
+                <span className="text-base font-bold text-primary-accent">
+                  {formatSchedule(item.openAt)} 공개예정
+                </span>
+                <span className="text-xs text-primary-accent font-medium">
+                  {item.viewCount || 0}명 알림신청 중
                 </span>
               </div>
             )}
 
-            {isProgress && progressEndsIn && (
-              <div className="text-[11px] text-grayscale-warm">
-                {progressEndsIn}
+            {/* 2. 진행중 (Progress) / 오픈됨 (Opened) */}
+            {(isProgress || isOpened) && (
+              <div className="flex items-center gap-2">
+                <span className="text-lg font-bold text-primary-accent">
+                  {formatKrw(item.startPrice)}
+                </span>
+                {/* 필요시 남은 시간 표시 */}
+                {isProgress && progressEndsIn && (
+                  <span className="text-xs text-alert-success font-medium">
+                    {progressEndsIn}
+                  </span>
+                )}
               </div>
+            )}
+
+            {/* 3. 종료됨 */}
+            {isExpired && (
+              <span className="text-sm font-bold text-grayscale-default">
+                판매 종료
+              </span>
             )}
           </div>
 
+          {/* 하단 액션 버튼 (카드형은 꽉 차게) */}
           <div className="mt-3">
-            {isReady && (
+            {isReady && showAlarm && (
               <Button
-                size="sm"
-                variant={alarmSet ? "default" : "primary"}
-                onClick={() => {
-                  setAlarmSet((p) => !p);
-                  onSetAlarm?.(item);
+                variant={alarmSet ? "primary" : "default"}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleSetAlarm(e);
                 }}
+                className="w-full h-8 border-primary-accent/30"
               >
-                {alarmSet ? "알람 설정됨" : "알람설정"}
+                {alarmSet ? (
+                  <div className="flex items-center justify-center gap-1">
+                    <BellIcon />
+                    <span>알림신청 완료</span>
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-center gap-1">
+                    <BellIcon />
+                    <span>알림신청</span>
+                  </div>
+                )}
               </Button>
             )}
 
             {(isOpened || isProgress) && (
               <Button
-                size="sm"
-                variant="default"
-                onClick={() => {
+                variant="primary"
+                onClick={(e) => {
+                  e.stopPropagation();
                   onJoin?.(item);
                 }}
+                className="w-full h-8"
               >
-                입장하기
+                입찰하기
               </Button>
             )}
           </div>
         </div>
       </div>
+
+      {/* Toast */}
+      {toast && (
+        <div
+          className={[
+            "fixed left-1/2 bottom-16 z-10 -translate-x-1/2",
+            "rounded-full bg-black/80 px-4 py-2 text-sm text-white",
+            "transition-opacity duration-300",
+            toastVisible ? "opacity-100" : "opacity-0",
+          ].join(" ")}
+          onClick={(e) => e.stopPropagation()}
+        >
+          {toast}
+        </div>
+      )}
     </>
   );
 }

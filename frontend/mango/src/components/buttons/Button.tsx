@@ -34,7 +34,7 @@ interface ButtonProps {
   icon?: ReactNode;
   disabled?: boolean;
   className?: string;
-  onClick?: () => void;
+  onClick?: React.MouseEventHandler<HTMLButtonElement>;
   children: ReactNode;
 }
 
