@@ -1,4 +1,5 @@
-import type { AuctionType } from "../auctionType";
+import type { MediaResType, MediaStatusType } from "../../media/mediaType";
+import type { AuctionType } from "./auctionType";
 
 export interface AuctionDetailType {
   id: number;
@@ -14,6 +15,10 @@ export interface AuctionDetailType {
   startAt: string;
   endAt: string;
   auctionStatus: AuctionType;
+  media: MediaResType[];
+  mediaStatus: MediaStatusType;
+  totalMediaCount: number;
+  completedMediaCount: number;
   isOwner: boolean;
   isLiked: boolean;
 }
