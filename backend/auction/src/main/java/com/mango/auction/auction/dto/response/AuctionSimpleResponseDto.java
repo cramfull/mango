@@ -18,6 +18,7 @@ public record AuctionSimpleResponseDto(
     CategoryResponseDto category,
     Boolean isOwner,
     Boolean isLiked,
+    Boolean isReminder,
     MediaStatus mediaStatus,
     int totalMediaCount,
     int completedMediaCount
