@@ -22,11 +22,12 @@ import com.mango.auction.auction.repository.query.AuctionQueryRepository;
 import com.mango.auction.category.dto.response.CategoryResponseDto;
 import com.mango.auction.common.dto.CursorRequestDto;
 import com.mango.auction.media.dto.response.BoardMediaResponseDto;
-import com.mango.auction.media.dto.response.MediaResponseDto;
 import com.querydsl.core.types.Projections;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.core.types.dsl.CaseBuilder;
+import com.querydsl.core.types.dsl.Expressions;
 import com.querydsl.jpa.JPAExpressions;
+import com.querydsl.jpa.impl.JPAQuery;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import java.time.LocalDateTime;
 import java.util.Collections;
@@ -57,7 +58,7 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
     @Override
     public List<AuctionSimpleResponseDto> findAllWithCursor(Long userId,
         AuctionRequestDto auctionRequestDto) {
-        return jpaQueryFactory
+        JPAQuery<AuctionSimpleResponseDto> query = jpaQueryFactory
             .select(Projections.constructor(
                 AuctionSimpleResponseDto.class,
                 auction.id,
@@ -74,17 +75,23 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
                     category.id,
                     category.name
                 ),
-                auction.user.id.eq(userId),
-                auctionLike.id.isNotNull(),
+                isAuctionMine(userId),
+                isAuctionLike(userId),
                 auction.mediaStatus,
                 auction.totalMediaCount,
                 auction.completedMediaCount
             ))
             .from(auction)
-            .join(auction.category, category)
-            .leftJoin(auctionLike).on(
-                auctionLike.auction.eq(auction)
-                    .and(auctionLike.user.id.eq(userId)))
+            .join(auction.category, category);
+
+        if (userId != null) {
+            query.leftJoin(auctionLike).on(
+                auctionLike.auction.eq(auction),
+                (auctionLike.user.id.eq(userId))
+            );
+        }
+
+        return query
             .where(
                 inCategories(auctionRequestDto.categoryIds()),
                 eqAuctionStatus(auctionRequestDto.status())
@@ -93,6 +100,21 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
             .limit(auctionRequestDto.size() + 1)
             .fetch();
     }
+
+    private BooleanExpression isAuctionMine(Long userId) {
+        if (userId == null) {
+            return Expressions.asBoolean(false);
+        }
+        return auction.user.id.eq(userId);
+    }
+
+    private BooleanExpression isAuctionLike(Long userId) {
+        if (userId == null) {
+            return Expressions.asBoolean(false);
+        }
+        return auctionLike.id.isNotNull();
+    }
+
 
     @Override
     public List<AuctionLikeResponseDto> findAllLikesWithCursor(Long userId,
@@ -375,7 +397,8 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
             .leftJoin(productMedia.media, media)
             .where(
                 auction.id.in(auctionIdList),
-                auction.auctionStatus.in(AuctionStatus.OPENED, AuctionStatus.PROGRESS, AuctionStatus.READY)
+                auction.auctionStatus.in(AuctionStatus.OPENED, AuctionStatus.PROGRESS,
+                    AuctionStatus.READY)
             )
             .fetch();
     }
