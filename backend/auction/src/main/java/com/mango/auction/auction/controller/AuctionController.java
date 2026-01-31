@@ -125,7 +125,7 @@ public class AuctionController {
 
     @GetMapping
     public ResponseEntity<BaseResponse<CursorPageResponseDto<AuctionSimpleResponseDto>>> getAuctions(
-        @RequestHeader("X-USER-ID") Long userId,
+        @RequestHeader(value = "X-USER-ID", required = false) Long userId,
         @ModelAttribute @Valid AuctionRequestDto auctionRequestDto
     ) {
         CursorPageResponseDto<AuctionSimpleResponseDto> auctionsWithCursor = auctionService.getAuctionsWithCursor(
