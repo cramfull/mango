@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Client, type IMessage } from "@stomp/stompjs";
 import SockJS from "sockjs-client";
 import useAuthStore from "../store/auth/useAuthStore";
-import getChatHistory from "../service/auction/chat/getChatHistory";
+import getChatHistory from "../service/auction/chat/fetchChatHistory";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import type { ContentType } from "../type/auction/chat/chatHistoryType";
 
@@ -33,6 +33,7 @@ const useChatRoom = ({ roomId }: UseChatRoomProps) => {
   const SERVER_URL = `http://localhost:8080/ws-stomp`; // STOMP 연결 엔드포인트
   const PUB_ENDPOINT = `/publish/chat/room/${roomId}`; // 메시지를 전송하기 위한 엔드포인트
   const SUB_ENDPOINT = `/subscribe/auctions/${roomId}`; // 메시지를 수신하기 위한 엔드포인트
+  const SUB_ERROR = "/user/queue/errors";
 
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage } =
     useInfiniteQuery({
@@ -81,6 +82,9 @@ const useChatRoom = ({ roomId }: UseChatRoomProps) => {
         client.subscribe(SUB_ENDPOINT, (message: IMessage) => {
           const data: ReceiveMessageType = JSON.parse(message.body);
           setMessages((prev) => [...prev, data]);
+        });
+        client.subscribe(SUB_ERROR, () => {
+          alert("채팅이 너무 빠릅니다!");
         });
       },
 

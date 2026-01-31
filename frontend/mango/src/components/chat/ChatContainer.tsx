@@ -1,19 +1,41 @@
-// import ChatContent from "./ChatContent";
+import type {
+  ReceiveMessageType,
+  SendMessageType,
+} from "../../hooks/useChatRoom";
+import type { AuctionType } from "../../type/auction/auctions/auctionType";
+import ChatContent from "./ChatContent";
+import ChatInput from "./ChatInput";
 
-const ChatContainer = () => {
+interface ChatContentProps {
+  connected: boolean;
+  messages: ReceiveMessageType[];
+  sendMessage: (payload: SendMessageType) => void;
+  fetchNextPage: () => void;
+  hasNextPage?: boolean;
+  isFetchingNextPage: boolean;
+  auctionStatus: AuctionType;
+}
+
+const ChatContainer = ({
+  connected,
+  messages,
+  sendMessage,
+  fetchNextPage,
+  hasNextPage,
+  isFetchingNextPage,
+  auctionStatus,
+}: ChatContentProps) => {
   return (
-    <section className="sticky top-30 flex flex-col p-4 m-10 h-100 justify-between items-center border border-grayscale-light rounded-xl">
-      {/* <ChatContent  /> */}
-      <form className="flex w-full gap-2">
-        <input
-          type="text"
-          placeholder="메세지를 입력해주세요"
-          className="flex-1 border border-grayscale-light p-2 rounded-md outline-none"
-        />
-        <button type="submit" className="shrink-0">
-          <img src="/icons/bottomSheet/chatSendIcon.svg" alt="send button" />
-        </button>
-      </form>
+    <section className="sticky top-30 flex flex-col m-10 h-100 justify-between items-center border border-grayscale-light rounded-xl">
+      <ChatContent
+        connected={connected}
+        messages={messages}
+        fetchNextPage={fetchNextPage}
+        hasNextPage={hasNextPage}
+        isFetchingNextPage={isFetchingNextPage}
+        auctionStatus={auctionStatus}
+      />
+      <ChatInput sendMessage={sendMessage} />
     </section>
   );
 };
