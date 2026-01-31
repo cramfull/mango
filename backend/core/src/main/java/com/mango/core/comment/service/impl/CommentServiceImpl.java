@@ -79,6 +79,8 @@ public class CommentServiceImpl implements CommentService {
 
         comment = commentRepository.save(comment);
 
+        board.addComment();
+
         return new CreateCommentResponseDto(comment.getId());
     }
 
@@ -138,19 +140,19 @@ public class CommentServiceImpl implements CommentService {
         Long countCommentLike = commentLikeRepository.countByCommentId(commentId);
 
         comment.updateLikesTotalCount(countCommentLike);
-        
+
         return new CommentLikeResponseDto(countCommentLike);
     }
 
     @Override
     public CursorPageResponseDto<BoardCommentResponseDto> getComments(Long boardId,
-        BoardCommentRequestDto boardCommentRequestDto) {
+        BoardCommentRequestDto boardCommentRequestDto, Long userId) {
 
         if (!boardRepository.existsById(boardId)) {
             throw new CustomException(ErrorCode.BOARD_NOT_FOUND);
         }
         List<BoardCommentResponseDto> contents = commentRepository.findAllByBoardIdWithCursor(
-            boardId, boardCommentRequestDto);
+            boardId, boardCommentRequestDto, userId);
 
         boolean hasNext = contents.size() > boardCommentRequestDto.size();
         if (hasNext) {
@@ -178,13 +180,13 @@ public class CommentServiceImpl implements CommentService {
 
     @Override
     public CursorPageResponseDto<CommentReplyResponseDto> getReplies(Long parentId,
-        CommentReplyRequestDto commentReplyRequestDto) {
+        CommentReplyRequestDto commentReplyRequestDto, Long userId) {
 
         if (!commentRepository.existsById(parentId)) {
             throw new CustomException(ErrorCode.COMMENT_NOT_FOUND);
         }
         List<CommentReplyResponseDto> contents = commentRepository.findAllByParentIdWithCursor(
-            parentId, commentReplyRequestDto);
+            parentId, commentReplyRequestDto, userId);
         boolean hasNext = contents.size() > commentReplyRequestDto.size();
         if (hasNext) {
             contents.remove(commentReplyRequestDto.size().intValue());
@@ -202,6 +204,7 @@ public class CommentServiceImpl implements CommentService {
     }
 
     @Override
+    @Deprecated
     public CommentCountResponseDto countComment(Long boardId) {
         if (!boardRepository.existsById(boardId)) {
             throw new CustomException(ErrorCode.BOARD_NOT_FOUND);
@@ -218,10 +221,12 @@ public class CommentServiceImpl implements CommentService {
         Comment comment = commentRepository.findById(commentId)
             .orElseThrow(() -> new CustomException(ErrorCode.COMMENT_NOT_FOUND));
 
+        Board board = comment.getBoard();
         if (!Objects.equals(comment.getUser().getId(), userId)) {
             throw new CustomException(ErrorCode.FORBIDDEN, "댓글 작성자가 아닙니다.");
         }
 
         commentRepository.delete(comment);
+        board.removeComment();
     }
 }

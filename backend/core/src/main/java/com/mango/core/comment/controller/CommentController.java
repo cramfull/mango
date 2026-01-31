@@ -90,9 +90,10 @@ public class CommentController {
     @GetMapping("/{commentId}/replies")
     public ResponseEntity<BaseResponse<CursorPageResponseDto<CommentReplyResponseDto>>> getReplies(
         @PathVariable Long commentId,
-        @ModelAttribute CommentReplyRequestDto commentReplyRequestDto) {
+        @ModelAttribute CommentReplyRequestDto commentReplyRequestDto,
+        @RequestHeader("X-USER-ID") Long userId) {
         CursorPageResponseDto<CommentReplyResponseDto> cursorPageResponseDto = commentService.getReplies(
-            commentId, commentReplyRequestDto);
+            commentId, commentReplyRequestDto, userId);
 
         return ResponseEntity.ok(BaseResponse.success("답글 목록 조회에 성공했습니다.", cursorPageResponseDto));
     }

@@ -386,7 +386,8 @@ public class BoardServiceImpl implements BoardService {
             voteDetailResponseDto,
             board.getCreatedAt(),
             board.getModifiedAt(),
-            Objects.equals(board.getUser().getId(), userId)
+            Objects.equals(board.getUser().getId(), userId),
+            board.getCommentCount()
         );
     }
 

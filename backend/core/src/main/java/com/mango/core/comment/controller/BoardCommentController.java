@@ -11,6 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -24,10 +25,11 @@ public class BoardCommentController {
     @GetMapping
     public ResponseEntity<BaseResponse<CursorPageResponseDto<BoardCommentResponseDto>>> getComments(
         @PathVariable Long boardId,
-        @ModelAttribute BoardCommentRequestDto boardCommentRequestDto
+        @ModelAttribute BoardCommentRequestDto boardCommentRequestDto,
+        @RequestHeader("X-USER-ID") Long userId
     ) {
         CursorPageResponseDto<BoardCommentResponseDto> cursorPageResponseDto = commentService.getComments(
-            boardId, boardCommentRequestDto);
+            boardId, boardCommentRequestDto, userId);
 
         return ResponseEntity.ok(BaseResponse.success("댓글 목록 조회에 성공했습니다.", cursorPageResponseDto));
     }
