@@ -1,5 +1,6 @@
 package com.mango.auction.chat.config;
 
+import com.mango.auction.chat.handler.CustomHandshakeHandler;
 import com.mango.auction.chat.handler.StompErrorHandler;
 import com.mango.auction.chat.handler.StompHandler;
 import com.mango.auction.chat.interceptor.SocketHandshakeInterceptor;
@@ -23,8 +24,9 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
         registry.addEndpoint("/ws-stomp")
-            .setAllowedOriginPatterns("*") // TODO. 추후 프론트 도메인만 허용할 것
+            .setAllowedOriginPatterns("*")
             .addInterceptors(socketHandshakeInterceptor)
+            .setHandshakeHandler(new CustomHandshakeHandler())
             .withSockJS();
 
         registry.setErrorHandler(stompErrorHandler);
