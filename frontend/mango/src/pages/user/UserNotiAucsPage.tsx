@@ -1,78 +1,87 @@
-import { useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useMemo } from "react";
 import useIsApp from "./UserPageApp";
-import AuctionItemCard, {
-  type AuctionItem,
-} from "../../components/auction/AuctionItemCard";
-import Button from "../../components/buttons/Button";
-
-/* =========================
-   더미 데이터 (알림 신청한 경매)
-   ========================= */
-const MOCK: AuctionItem[] = Array.from({ length: 12 }).map((_, i) => {
-  const startAt = new Date(Date.now() + (i * 12 + 10) * 60000).toISOString();
-  const mod = i % 6;
-
-  if (mod === 3) {
-    return {
-      id: String(i + 1),
-      title: "Already Sold Item (excluded)",
-      img: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?q=80&w=1200&auto=format&fit=crop",
-      startPrice: 3_000_000,
-      status: "SOLD",
-      startAt,
-      endAt: new Date(Date.now() - 40 * 60000).toISOString(),
-      liked: true,
-    };
-  }
-
-  if (mod === 4) {
-    return {
-      id: String(i + 1),
-      title: "Expired Item (excluded)",
-      img: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?q=80&w=1200&auto=format&fit=crop",
-      startPrice: 2_800_000,
-      status: "EXPIRED",
-      startAt,
-      endAt: new Date(Date.now() - 60 * 60000).toISOString(),
-      liked: true,
-    };
-  }
-
-  if (mod === 2) {
-    return {
-      id: String(i + 1),
-      title: "Progress Auction (excluded)",
-      img: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?q=80&w=1200&auto=format&fit=crop",
-      startPrice: 5_000_000,
-      currentPrice: 5_300_000,
-      status: "PROGRESS",
-      startAt,
-      endAt: new Date(Date.now() + 30 * 60000).toISOString(),
-      liked: true,
-    };
-  }
-
-  return {
-    id: String(i + 1),
-    title: "Alarm Set Auction (READY)",
-    img: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?q=80&w=1200&auto=format&fit=crop",
-    startPrice: 1_200_000,
-    status: "READY",
-    startAt,
-    liked: true,
-  };
-});
+import AuctionItemCard from "../../components/auction/AuctionItemCard";
+import {
+  type InfiniteData,
+  useInfiniteQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import {
+  deleteAuctionReminder,
+  getAuctionReminderList,
+  postAuctionReminder,
+} from "../../service/auction/auctions/fetchAuctionReminder";
+import { useInView } from "react-intersection-observer";
+import type {
+  AuctionReminderListType,
+  ContentType,
+} from "../../type/auction/auctions/auctionListType";
 
 export default function UserNotiAucPage() {
   const isApp = useIsApp(768);
-  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { ref, inView } = useInView();
 
-  const list = useMemo(() => MOCK.filter((it) => it.status === "READY"), []);
+  const { data, fetchNextPage, hasNextPage } = useInfiniteQuery({
+    queryKey: ["auctionReminders"],
+    queryFn: ({ pageParam }) =>
+      getAuctionReminderList({ cursorId: pageParam || undefined }),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage) =>
+      lastPage.cursor.hasNext ? lastPage.cursor.nextCursorId : undefined,
+  });
 
-  const onCancelAlarm = (item: AuctionItem) => {
-    // TODO: API 연동 시 알림 해제 호출 + 목록에서 제거
-    console.log("cancel alarm", item.id);
+  const list = useMemo(() => {
+    return data?.pages.flatMap((page) => page.contents) || [];
+  }, [data]);
+
+  useEffect(() => {
+    if (inView && hasNextPage) {
+      fetchNextPage();
+    }
+  }, [inView, hasNextPage, fetchNextPage]);
+
+  const handleToggleAlarm = async (item: ContentType) => {
+    // 낙관적 업데이트: UI를 먼저 변경
+    queryClient.setQueryData<InfiniteData<AuctionReminderListType>>(
+      ["auctionReminders"],
+      (oldData) => {
+        if (!oldData) return oldData;
+        return {
+          ...oldData,
+          pages: oldData.pages.map((page) => ({
+            ...page,
+            contents: page.contents.map((content) => {
+              if (content.auction.id === item.id) {
+                return {
+                  ...content,
+                  auction: {
+                    ...content.auction,
+                    isReminder: !content.auction.isReminder,
+                  },
+                };
+              }
+              return content;
+            }),
+          })),
+        };
+      },
+    );
+
+    try {
+      if (item.isReminder) {
+        await deleteAuctionReminder(item.id);
+      } else {
+        await postAuctionReminder(item.id);
+      }
+      // 성공 시 아무것도 하지 않음 (이미 UI 업데이트됨)
+      // 사용자 요청: "새로고침했을 때 해당 상태가 업데이트되게 해줘" -> 즉, 리스트에서 바로 사라지지 않음
+    } catch (error) {
+      console.error(error);
+      alert("오류가 발생했습니다. 잠시 후 다시 시도해주세요.");
+      // 실패 시 롤백 (Invalidate하여 원래 상태로 복구)
+      queryClient.invalidateQueries({ queryKey: ["auctionReminders"] });
+    }
   };
 
   return (
@@ -88,41 +97,25 @@ export default function UserNotiAucPage() {
           알림 신청한 경매가 없습니다.
         </div>
       ) : (
-        <div className="flex flex-col bg-white rounded-lg border border-grayscale-warm/40 overflow-hidden">
-          {list.map((item, idx) => (
-            <div
-              key={item.id}
-              className={[
-                "border-b border-grayscale-warm/40",
-                idx === list.length - 1 ? "border-b-0" : "",
-              ].join(" ")}
-            >
-              <AuctionItemCard
-                item={item}
-                variant="list"
-                hideStatus
-                onClick={() => navigate(`/auction/${item.id}`)}
-              />
+        <div className="md:px-4 lg:px-0">
+          <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:gap-6 lg:grid-cols-4">
+            {list.map((reminderItem) => {
+              // API 응답 구조: contents: [{ auction: {...}, ... }]
+              const item = reminderItem.auction;
 
-              <div className="px-6 pb-5 md:px-8">
-                <div className="flex items-center">
-                  <div className="text-xs text-gray-500">
-                    경매 시작 10분 전 알림
-                  </div>
-
-                  <div className="ml-auto">
-                    <Button
-                      size="sm"
-                      variant="default"
-                      onClick={() => onCancelAlarm(item)}
-                    >
-                      알림 해제
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          ))}
+              return (
+                <AuctionItemCard
+                  key={reminderItem.auctionReminderId}
+                  item={item}
+                  variant={isApp ? "list" : "card"}
+                  hideStatus
+                  onSetAlarm={() => handleToggleAlarm(item)}
+                />
+              );
+            })}
+          </div>
+          {/* Infinite Scroll Sentinel */}
+          <div ref={ref} className="h-4" />
         </div>
       )}
     </div>
