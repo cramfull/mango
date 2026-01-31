@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -28,21 +29,21 @@ public class BidController {
 
     @GetMapping("/{bidId}")
     public ResponseEntity<BaseResponse<BidResponseDto>> getBidDetail(
-//        @AuthenticationPrincipal CustomUserDetails customUserDetails,
+        @RequestHeader("X-USER-ID") Long userId,
         @PathVariable Long bidId
     ) {
-        BidResponseDto bidResponseDto = bidService.getBidDetail(1L, bidId);
+        BidResponseDto bidResponseDto = bidService.getBidDetail(userId, bidId);
         return ResponseEntity.ok(
             BaseResponse.success("낙찰 정보 조회 성공", bidResponseDto));
     }
 
     @PatchMapping("/{bidId}/deliveries")
     public ResponseEntity<BaseResponse<Void>> updateBidsDelivery(
-        //        @AuthenticationPrincipal CustomUserDetails customUserDetails,
+        @RequestHeader("X-USER-ID") Long userId,
         @ModelAttribute DeliveryUpdateRequestDto deliveryUpdateRequestDto,
         @PathVariable Long bidId
     ){
-        bidService.updateBidsDelivery(1L, bidId,
+        bidService.updateBidsDelivery(userId, bidId,
             deliveryUpdateRequestDto);
         return ResponseEntity.ok(
             BaseResponse.success("운송 정보 업데이트 성공"));
@@ -50,17 +51,17 @@ public class BidController {
 
     @PatchMapping("/{bidId}")
     public ResponseEntity<BaseResponse<Void>> buyerConfirmBids(
-        //        @AuthenticationPrincipal CustomUserDetails customUserDetails,
+        @RequestHeader("X-USER-ID") Long userId,
         @PathVariable Long bidId
     ){
-        bidService.buyerConfirmBids(1L, bidId);
+        bidService.buyerConfirmBids(userId, bidId);
         return ResponseEntity.ok(
-            BaseResponse.success("운송 정보 업데이트 성공"));
+            BaseResponse.success("구매 확정 성공"));
     }
 
     @GetMapping("/users")
     public ResponseEntity<BaseResponse<CursorPageResponseDto<AuctionSimpleResponseDto>>> getUsersBids(
-        //        @AuthenticationPrincipal CustomUserDetails customUserDetails,
+        @RequestHeader("X-USER-ID") Long userId,
         @ModelAttribute CursorRequestDto cursorRequestDto
     ) {
         return null;

@@ -17,6 +17,7 @@ import com.mango.auction.common.dto.CursorRequestDto;
 import com.mango.auction.common.dto.SortInfo;
 import com.mango.auction.common.exception.CustomException;
 import com.mango.auction.common.exception.ErrorCode;
+import com.mango.auction.notification.service.NotificationService;
 import com.mango.auction.user.entity.Address;
 import com.mango.auction.user.entity.User;
 import com.mango.auction.user.repository.AddressRepository;
@@ -34,6 +35,8 @@ public class BidServiceImpl implements BidService {
     private final BidRepository bidRepository;
     private final DeliveryRepository deliveryRepository;
     private final AddressRepository addressRepository;
+
+    private final NotificationService notificationService;
 
     @Override
     public Bid saveBid(User user, Auction auction, Long price) {
@@ -66,6 +69,9 @@ public class BidServiceImpl implements BidService {
 
     @Override
     public void updateBidsDelivery(Long userId, Long bidId, DeliveryUpdateRequestDto deliveryUpdateRequestDto) {
+        Bid bid = bidRepository.findById(bidId).orElseThrow(
+            () -> new CustomException(ErrorCode.BID_NOT_FOUND));
+
         if (!bidRepository.isSeller(userId, bidId)) {
             throw new CustomException(ErrorCode.FORBIDDEN, "유효하지 않은 접근입니다.");
         }
@@ -74,6 +80,8 @@ public class BidServiceImpl implements BidService {
 
         delivery.updateBySeller(deliveryUpdateRequestDto.courier(),
             deliveryUpdateRequestDto.trackingNumber());
+
+        notificationService.sendDeliveryResult(bid.getUser().getId(), bid.getId(),bid.getAuction().getTitle());
     }
 
     @Override

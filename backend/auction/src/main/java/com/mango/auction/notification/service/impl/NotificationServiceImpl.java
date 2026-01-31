@@ -1,6 +1,5 @@
 package com.mango.auction.notification.service.impl;
 
-import com.mango.auction.auction.entity.Auction;
 import com.mango.auction.auction.entity.AuctionStatus;
 import com.mango.auction.notification.message.NotificationCode;
 import com.mango.auction.notification.message.NotificationMessage;
@@ -36,7 +35,7 @@ public class NotificationServiceImpl implements NotificationService {
             type = NotificationCode.AUCTION_START;
         } else {
             log.error(
-                "Notification Auction Status is Wrong receiverId = {}, auctionId = {},auctionStatus = {}",
+                "[SendAuctionReminder] AuctionStatus is Wrong receiverId = {}, auctionId = {},auctionStatus = {}",
                 receiverId, auctionId, auctionStatus);
             return;
         }
@@ -46,27 +45,38 @@ public class NotificationServiceImpl implements NotificationService {
     }
 
     @Override
-    public void sendBidResult(Long receiverId, Long bidId, Auction auction, NotificationCode type) {
+    public void sendBidResult(Long receiverId, Long bidId, Long auctionId, String auctionTitle, AuctionStatus auctionStatus) {
         Map<String, Object> payload = notificationPayloadBuilder.auctionBidResult(
             bidId,
-            auction.getId(),
-            auction.getTitle(),
-            auction.getAuctionStatus().name()
+            auctionId,
+            auctionTitle,
+            auctionStatus.name()
         );
+
+        NotificationCode type;
+        if (auctionStatus.equals(AuctionStatus.SOLD)) {
+            type = NotificationCode.AUCTION_SOLD;
+        } else if (auctionStatus.equals(AuctionStatus.EXPIRED)) {
+            type = NotificationCode.AUCTION_EXPIRED;
+        } else {
+            log.error(
+                "[SendBidResult] Auction Status is Wrong receiverId = {}, auctionId = {},auctionStatus = {}",
+                receiverId, auctionId, auctionStatus);
+            return;
+        }
 
         NotificationMessage message = NotificationMessage.create(receiverId, type, payload);
         rabbitMessageSender.send(message);
     }
 
     @Override
-    public void sendDeliveryResult(Long receiverId, Long bidId, Auction auction,
-        NotificationCode type) {
+    public void sendDeliveryResult(Long receiverId, Long bidId, String auctionTitle) {
         Map<String, Object> payload = notificationPayloadBuilder.delivery(
             bidId,
-            auction.getTitle()
+            auctionTitle
         );
 
-        NotificationMessage message = NotificationMessage.create(receiverId, type, payload);
+        NotificationMessage message = NotificationMessage.create(receiverId, NotificationCode.DELIVERY_OK, payload);
         rabbitMessageSender.send(message);
     }
 }

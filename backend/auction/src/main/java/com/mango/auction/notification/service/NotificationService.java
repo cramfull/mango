@@ -8,7 +8,7 @@ public interface NotificationService {
 
     void sendAuctionReminder(Long receiverId, Long auctionId, String auctionTitle, AuctionStatus auctionStatus);
 
-    void sendBidResult(Long receiverId, Long bidId, Auction auction, NotificationCode code);
+    void sendBidResult(Long receiverId, Long bidId, Long auctionId, String auctionTitle, AuctionStatus auctionStatus);
 
-    void sendDeliveryResult(Long receiverId, Long bidId, Auction auction, NotificationCode type);
+    void sendDeliveryResult(Long receiverId, Long bidId, String auctionTitle);
 }
