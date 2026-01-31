@@ -4,19 +4,47 @@ import { Outlet, useParams } from "react-router-dom";
 import SideMenu from "../../components/user/SideMenu";
 import useIsApp from "../../pages/user/UserPageApp";
 import PostButton from "../../components/buttons/PostButton";
-
-const LOGIN_USER_ID = 1; // TODO: auth에서 가져오기(전역 상태/쿼리)
+import useAuthStore from "../../store/auth/useAuthStore";
+import type { UserType } from "../../type/user/userType";
+import { useEffect, useMemo, useState } from "react";
+import { jwtDecode } from "jwt-decode";
+import { getUsers } from "../../service/core/users/fetchUsers";
 
 const UserLayout = () => {
   const isApp = useIsApp(768);
-  const { userId } = useParams();
 
-  const profileUserId = Number(userId);
-  const isMyPage = profileUserId === LOGIN_USER_ID;
+  const { userId } = useParams();
+  const { accessToken, setUserInfo } = useAuthStore();
+
+  const [userInfo, setUserInfoState] = useState<UserType | null>(null);
+
+  const myId = useMemo<number | null>(() => {
+    if (!accessToken) return null;
+    return jwtDecode<{ userId: number }>(accessToken).userId;
+  }, [accessToken]);
+
+  const isMyPage = Number(userId) === myId;
+
+  const getUserInfo = async () => {
+    if (!userId) return;
+
+    try {
+      const response = await getUsers(userId, isMyPage);
+      setUserInfoState(response);
+      // Sync to global store if it's my page
+      if (isMyPage && response) {
+        setUserInfo(response);
+      }
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  useEffect(() => {
+    getUserInfo();
+  }, [userId]);
 
   const showSideMenu = !isApp && isMyPage;
-
-  const myName = "SSAFY"; // TODO: auth user name
 
   const containerClass = isMyPage ? "max-w-6xl px-6" : "max-w-7xl px-55";
 
@@ -28,7 +56,7 @@ const UserLayout = () => {
           <div className="flex gap-10 items-start min-h-[calc(100vh-160px)]">
             {showSideMenu && (
               <div className="sticky top-35 w-63.5 shrink-0 self-start">
-                <SideMenu userName={myName} view="web" />
+                <SideMenu userName={userInfo?.nickname ?? ""} view="web" />
               </div>
             )}
 

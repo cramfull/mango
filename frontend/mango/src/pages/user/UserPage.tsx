@@ -9,21 +9,47 @@ import type { AuctionItem } from "../../components/user/AuctionGrid";
 import type { AuctionStatus } from "../../components/auction/AuctionItemCard";
 import useIsApp from "./UserPageApp";
 import SettingsIcon from "/icons/user/setting.svg";
-
-const LOGIN_USER_ID = 1;
+import useAuthStore from "../../store/auth/useAuthStore";
+import { jwtDecode } from "jwt-decode";
+import { getUsers } from "../../service/core/users/fetchUsers";
+import type { UserType } from "../../type/user/userType";
 
 type AppScreen = "main" | "profile";
 
 const UserPage: React.FC = () => {
   const isApp = useIsApp(768);
-  const { userId } = useParams();
   const navigate = useNavigate();
 
-  const profileUserId = userId ? Number(userId) : LOGIN_USER_ID;
-  const isMyPage = profileUserId === LOGIN_USER_ID;
+  const { userId } = useParams();
+  const { accessToken } = useAuthStore();
 
-  const userName = isMyPage ? "김싸피" : "박싸피";
-  const money = 34524;
+  const [userInfo, setUserInfo] = useState<UserType | null>(null);
+
+  const myId = useMemo<number | null>(() => {
+    if (!accessToken) return null;
+    return jwtDecode<{ userId: number }>(accessToken).userId;
+  }, [accessToken]);
+
+  const isMyPage = Number(userId) === myId;
+
+  const getUserInfo = async () => {
+    if (!userId) return;
+
+    try {
+      const response = await getUsers(userId, isMyPage);
+      console.log(response);
+      setUserInfo(response);
+      if (isMyPage && response) {
+        useAuthStore.getState().setUserInfo(response);
+      }
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+  useEffect(() => {
+    getUserInfo();
+  }, [userId]);
 
   const items: AuctionItem[] = useMemo(
     () =>
@@ -54,22 +80,26 @@ const UserPage: React.FC = () => {
      ========================= */
   if (!isApp) {
     return (
-      <div>
+      <div className="p-4">
         <h1 className="mb-4 text-2xl text-left font-extrabold text-black">
-          {isMyPage ? "내 정보" : `${userName}님의 프로필`}
+          {isMyPage ? "내 정보" : `${userInfo?.nickname}님의 프로필`}
         </h1>
 
         {!isMyPage && (
           <UserCard
             variant="web"
-            userName={userName}
+            userName={userInfo?.nickname ?? ""}
             actionLabel="쪽지 보내기"
             onActionClick={() => console.log("쪽지 보내기")}
           />
         )}
 
         {isMyPage && (
-          <UserHeader isMyPage={isMyPage} userName={userName} money={money} />
+          <UserHeader
+            isMyPage={isMyPage}
+            userName={userInfo?.nickname ?? ""}
+            money={userInfo?.balance ?? 0}
+          />
         )}
 
         <div className="mt-8 text-left">
@@ -88,7 +118,7 @@ const UserPage: React.FC = () => {
     return (
       <AppProfile
         isMyPage={false}
-        userName={userName}
+        userName={userInfo?.nickname ?? ""}
         items={items}
         onBack={() => navigate(-1)}
         onEditProfile={() => {}}
@@ -99,17 +129,17 @@ const UserPage: React.FC = () => {
 
   return appScreen === "main" ? (
     <AppMain
-      userName={userName}
-      money={money}
+      userName={userInfo?.nickname ?? ""}
+      money={userInfo?.balance ?? 0}
       onOpenProfile={() => setAppScreen("profile")}
     />
   ) : (
     <AppProfile
       isMyPage={isMyPage}
-      userName={userName}
+      userName={userInfo?.nickname ?? ""}
       items={items}
       onBack={() => setAppScreen("main")}
-      onEditProfile={() => navigate(`/user/${profileUserId}/edit`)}
+      onEditProfile={() => navigate(`/user/${userId}/edit`)}
       onSendMessage={() => console.log("쪽지 보내기")}
     />
   );
