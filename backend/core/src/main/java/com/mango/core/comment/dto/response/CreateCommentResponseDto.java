@@ -1,7 +1,9 @@
 package com.mango.core.comment.dto.response;
 
-public record CreateCommentResponseDto(
+import com.mango.core.notification.support.NotificationInfo;
+
+public record CreateCommentResponseDto (
     Long commentId
-) {
+) implements NotificationInfo{
 
 }

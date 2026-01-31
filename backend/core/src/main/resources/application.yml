@@ -72,6 +72,20 @@ spring:
             user-info-uri: https://kapi.kakao.com/v2/user/me
             user-name-attribute: id
 
+  rabbitmq:
+    host: ${RABBITMQ_HOST}
+    port: ${RABBITMQ_PORT}
+    username: ${RABBITMQ_USERNAME}
+    password: ${RABBITMQ_PASSWORD}
+    template:
+      reply-timeout: 15s
+
+rabbitmq:
+  notification:
+    exchange: notification.exchange
+    routing-key: notification.auction
+    queue-name: notification.queue
+
 jwt:
   secret: ${JWT_SECRET_KEY}
   access-token:

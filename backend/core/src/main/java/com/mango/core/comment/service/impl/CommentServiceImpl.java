@@ -23,6 +23,8 @@ import com.mango.core.common.dto.CursorPageResponseDto;
 import com.mango.core.common.dto.SortInfo;
 import com.mango.core.common.exception.CustomException;
 import com.mango.core.common.exception.ErrorCode;
+import com.mango.core.notification.aop.aspect.Notify;
+import com.mango.core.notification.entity.NotificationCode;
 import com.mango.core.user.entity.User;
 import com.mango.core.user.repository.UserRepository;
 import java.util.List;
@@ -41,6 +43,7 @@ public class CommentServiceImpl implements CommentService {
     private final UserRepository userRepository;
     private final CommentLikeRepository commentLikeRepository;
 
+    @Notify(type = NotificationCode.COMMENT_NEW)
     @Transactional
     @Override
     public CreateCommentResponseDto saveComment(CreateCommentRequestDto createCommentRequestDto,
@@ -95,6 +98,7 @@ public class CommentServiceImpl implements CommentService {
         return new UpdateCommentResponseDto(comment.getId());
     }
 
+    @Notify(type = NotificationCode.COMMENT_LIKE)
     @Transactional
     @Override
     public CommentLikeResponseDto likeComment(Long commentId, Long userId) {
