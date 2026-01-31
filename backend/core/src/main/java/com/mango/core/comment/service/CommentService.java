@@ -27,10 +27,10 @@ public interface CommentService {
     CommentLikeResponseDto deleteLikeComment(Long commentId, Long userId);
 
     CursorPageResponseDto<BoardCommentResponseDto> getComments(Long boardId,
-        BoardCommentRequestDto boardCommentRequestDto);
+        BoardCommentRequestDto boardCommentRequestDto, Long userId);
 
     CommentCountResponseDto countComment(Long boardId);
 
     CursorPageResponseDto<CommentReplyResponseDto> getReplies(Long parentId,
-        CommentReplyRequestDto commentReplyRequestDto);
+        CommentReplyRequestDto commentReplyRequestDto, Long userId);
 }
