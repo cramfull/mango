@@ -76,6 +76,8 @@ public class CommentServiceImpl implements CommentService {
 
         comment = commentRepository.save(comment);
 
+        board.addComment();
+
         return new CreateCommentResponseDto(comment.getId());
     }
 
@@ -134,7 +136,7 @@ public class CommentServiceImpl implements CommentService {
         Long countCommentLike = commentLikeRepository.countByCommentId(commentId);
 
         comment.updateLikesTotalCount(countCommentLike);
-        
+
         return new CommentLikeResponseDto(countCommentLike);
     }
 
@@ -198,6 +200,7 @@ public class CommentServiceImpl implements CommentService {
     }
 
     @Override
+    @Deprecated
     public CommentCountResponseDto countComment(Long boardId) {
         if (!boardRepository.existsById(boardId)) {
             throw new CustomException(ErrorCode.BOARD_NOT_FOUND);
@@ -214,10 +217,12 @@ public class CommentServiceImpl implements CommentService {
         Comment comment = commentRepository.findById(commentId)
             .orElseThrow(() -> new CustomException(ErrorCode.COMMENT_NOT_FOUND));
 
+        Board board = comment.getBoard();
         if (!Objects.equals(comment.getUser().getId(), userId)) {
             throw new CustomException(ErrorCode.FORBIDDEN, "댓글 작성자가 아닙니다.");
         }
 
         commentRepository.delete(comment);
+        board.removeComment();
     }
 }

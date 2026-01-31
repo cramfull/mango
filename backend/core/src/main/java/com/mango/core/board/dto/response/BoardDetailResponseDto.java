@@ -22,8 +22,9 @@ public record BoardDetailResponseDto(
     VoteDetailResponseDto vote,
     LocalDateTime createdAt,
     LocalDateTime modifiedAt,
+    boolean isOwner,
 
-    boolean isOwner
+    Long commentCount
 ) {
 
 }

@@ -89,10 +89,7 @@ public class BoardQueryRepositoryImpl implements BoardQueryRepository {
                             .and(subItemMedia.sequence.eq(1))
                         ), "thumbnailUrl"),
                 board.viewCount,
-                ExpressionUtils.as(
-                    JPAExpressions.select(comment.count())
-                        .from(comment)
-                        .where(comment.board.eq(board)), "commentCount"),
+                board.commentCount,
                 Projections.constructor(CategoryResponseDto.class,
                     category.id,
                     category.name),
@@ -103,7 +100,8 @@ public class BoardQueryRepositoryImpl implements BoardQueryRepository {
                 board.createdAt,
                 board.mediaStatus,
                 board.totalMediaCount,
-                board.completedMediaCount
+                board.completedMediaCount,
+                board.popularityScore
             ))
             .from(board)
             .join(board.category, category)
@@ -127,10 +125,8 @@ public class BoardQueryRepositoryImpl implements BoardQueryRepository {
             return Collections.emptyMap();
         }
 
-        // 서브쿼리용 별칭 (투표 집계용)
         QUserVote uv = new QUserVote("uv");
 
-        // 1. 단순 리스트 조회 (transform 제거)
         List<BoardShortsResponseDto> results = queryFactory
             .select(Projections.constructor(BoardShortsResponseDto.class,
                 board.id,
@@ -138,13 +134,12 @@ public class BoardQueryRepositoryImpl implements BoardQueryRepository {
                 Projections.constructor(BoardMediaResponseDto.class,
                     media.id, media.path, media.thumbnailPath, media.type.stringValue()
                 ),
-                board.type, // 혹은 board.type (엔티티 필드명 확인)
+                board.type,
                 board.content,
                 board.viewCount,
                 Projections.constructor(CategoryResponseDto.class, category.id, category.name),
                 Projections.constructor(BoardWriterResponseDto.class, user.id, user.nickname, user.profileImage),
 
-                // DTO 생성자에서 Object로 받아 처리하도록 아까 수정한 그 방식
                 Projections.constructor(VoteDetailResponseDto.class,
                     vote.id,
                     JPAExpressions.select(uv.count()).from(uv).where(uv.vote.id.eq(vote.id)), // total
@@ -164,12 +159,11 @@ public class BoardQueryRepositoryImpl implements BoardQueryRepository {
             .where(board.id.in(boardIds))
             .fetch();
 
-        // 2. 자바 스트림으로 Map 변환 (transform 역할을 자바가 수행)
         return results.stream()
             .collect(Collectors.toMap(
                 BoardShortsResponseDto::boardId,
                 dto -> dto,
-                (existing, replacement) -> existing // 중복 ID 발생 시 처리 정책
+                (existing, replacement) -> existing
             ));
     }
 
@@ -192,10 +186,7 @@ public class BoardQueryRepositoryImpl implements BoardQueryRepository {
                             .and(subItemMedia.sequence.eq(1))
                         ), "thumbnailUrl"),
                 board.viewCount,
-                ExpressionUtils.as(
-                    JPAExpressions.select(comment.count())
-                        .from(comment)
-                        .where(comment.board.eq(board)), "commentCount"),
+                board.commentCount,
                 Projections.constructor(CategoryResponseDto.class,
                     category.id,
                     category.name),
@@ -206,7 +197,8 @@ public class BoardQueryRepositoryImpl implements BoardQueryRepository {
                 board.createdAt,
                 board.mediaStatus,
                 board.totalMediaCount,
-                board.completedMediaCount
+                board.completedMediaCount,
+                board.popularityScore
             ))
             .from(board)
             .join(board.category, category)

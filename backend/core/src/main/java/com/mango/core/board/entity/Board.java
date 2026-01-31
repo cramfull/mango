@@ -88,6 +88,28 @@ public class Board extends BaseTime {
     @Column(name = "completed_media_count")
     private int completedMediaCount = 0;
 
+    @Builder.Default
+    @Column(name = "popularity_score")
+    private Double popularityScore = 0.0;
+
+    @Builder.Default
+    @Column(name = "comment_count")
+    private Long commentCount = 0L;
+
+    public void addComment() {
+        this.commentCount++;
+    }
+
+    public void removeComment() {
+        if (this.commentCount > 0) {
+            this.commentCount--;
+        }
+    }
+
+    public void updatePopularityScore(Double score) {
+        this.popularityScore = score;
+    }
+
     public static Board of(String title, String content, BoardType type, User user,
         Category category) {
         return Board.builder()

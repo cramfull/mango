@@ -16,7 +16,8 @@ public record BoardListResponseDto(
     LocalDateTime createdAt,
     MediaStatus mediaStatus,
     int totalMediaCount,
-    int completedMediaCount
+    int completedMediaCount,
+    Double popularityScore
 ) {
 
 }

@@ -24,10 +24,26 @@ public enum BoardSortType {
     OLDEST("오래된 순",
         (dto) -> dto.cursorId() == null ? null : board.id.gt(dto.cursorId()),
         () -> new OrderSpecifier[]{new OrderSpecifier<>(Order.ASC, board.id)},
-        (item) -> null);
+        (item) -> null),
+
+    POPULAR("인기순",
+        (dto) -> {
+            // 커서 값이 없으면 필터 적용 안 함 (첫 페이지)
+            if (dto.cursorValue() == null || dto.cursorId() == null) return null;
+
+            double cursorScore = Double.parseDouble(dto.cursorValue());
+
+            return board.popularityScore.lt(cursorScore)
+                .or(board.popularityScore.eq(cursorScore).and(board.id.lt(dto.cursorId())));
+        },
+        () -> new OrderSpecifier[]{
+            new OrderSpecifier<>(Order.DESC, board.popularityScore),
+            new OrderSpecifier<>(Order.DESC, board.id)
+        },
+        (item) -> String.valueOf(item.popularityScore()));
 
     private final String description;
     private final Function<BoardListRequestDto, BooleanExpression> cursorFilter;
     private final Supplier<OrderSpecifier<?>[]> orderSpecifier;
-    private final Function<BoardListResponseDto, Long> valueExtractor; // 추가된 필드
+    private final Function<BoardListResponseDto, String> valueExtractor;
 }
