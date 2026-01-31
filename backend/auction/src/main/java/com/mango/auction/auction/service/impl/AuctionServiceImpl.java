@@ -1,6 +1,8 @@
 package com.mango.auction.auction.service.impl;
 
 import com.mango.auction.auction.aop.DistributedLock;
+import com.mango.auction.auction.dto.query.AuctionReminderTarget;
+import com.mango.auction.auction.dto.query.AuctionStatusUpdateDto;
 import com.mango.auction.auction.dto.request.AuctionBidRequestDto;
 import com.mango.auction.auction.dto.request.AuctionCreateRequestDto;
 import com.mango.auction.auction.dto.request.AuctionRequestDto;
@@ -16,6 +18,7 @@ import com.mango.auction.auction.entity.Auction;
 import com.mango.auction.auction.entity.AuctionLike;
 import com.mango.auction.auction.entity.AuctionReminder;
 import com.mango.auction.auction.entity.AuctionStatus;
+import com.mango.auction.auction.entity.ReminderStatus;
 import com.mango.auction.auction.entity.ReminderType;
 import com.mango.auction.auction.repository.AuctionLikeRepository;
 import com.mango.auction.auction.repository.AuctionReminderRepository;
@@ -45,6 +48,7 @@ import com.mango.auction.media.entity.Media;
 import com.mango.auction.media.entity.ProductMedia;
 import com.mango.auction.media.repository.MediaRepository;
 import com.mango.auction.media.repository.ProductMediaRepository;
+import com.mango.auction.notification.service.NotificationService;
 import com.mango.auction.shorts.service.RecommendService;
 import com.mango.auction.user.entity.User;
 import com.mango.auction.user.repository.UserRepository;
@@ -84,10 +88,12 @@ public class AuctionServiceImpl implements AuctionService {
     private final MediaRepository mediaRepository;
 
     private final BidService bidService;
+    private final NotificationService notificationService;
     private final MediaServiceClient mediaServiceClient;
     private final ChatRoomRepository chatRoomRepository;
     private final RecommendService recommendService;
     private final EntityManager entityManager;
+
     @Override
     public AuctionDetailResponseDto createAuction(Long userId,
         AuctionCreateRequestDto auctionCreateRequestDto) {
@@ -517,13 +523,27 @@ public class AuctionServiceImpl implements AuctionService {
 
     @Override
     public void updateAuctionStatus() {
-        long updatedCount = auctionRepository.updateAuctionStatus();
-        log.info("auction status 업데이트 숫자 : {}", updatedCount);
-        if (updatedCount > 0) {
+        List<AuctionStatusUpdateDto> updatedTargets = auctionRepository.updateAndGetAuctionStatus();
+
+        // TODO: updatedTargets 에서 데이터 뽑아서 사용하시면 됩니다!
+
+        log.info("auction status 업데이트 숫자 : {}", updatedTargets.size());
+        if (!updatedTargets.isEmpty()) {
             chatRoomRepository.updateChatRoomStatus();
         }
 
         entityManager.clear();
+
+        updatedTargets.stream()
+                .filter(auctionStatusUpdateDto -> auctionStatusUpdateDto.auctionStatus() == AuctionStatus.EXPIRED)
+                    .forEach(auctionStatusUpdateDto -> {
+                        notificationService.sendBidResult(
+                            auctionStatusUpdateDto.userId(),
+                            null,
+                            auctionStatusUpdateDto.auctionId(),
+                            auctionStatusUpdateDto.auctionTitle(),
+                            auctionStatusUpdateDto.auctionStatus());
+                    });
 
         syncFinishedAuctionsToAi();
     }
@@ -534,8 +554,8 @@ public class AuctionServiceImpl implements AuctionService {
             .orElseThrow(() -> new CustomException(ErrorCode.AUCTION_NOT_FOUND));
 
         LocalDateTime now = LocalDateTime.now();
-        if (auction.getStartAt().isBefore(now)) {
-            throw new CustomException(ErrorCode.ALREADY_EXPIRED_AUCTION);
+        if (auction.getOpenAt().isBefore(now)) {
+            throw new CustomException(ErrorCode.AUCTION_IN_PROGRESS);
         }
 
         boolean isExisted = auctionReminderRepository.existsByUserIdAndAuctionId(userId, auctionId);
@@ -543,20 +563,20 @@ public class AuctionServiceImpl implements AuctionService {
             throw new CustomException(ErrorCode.ALREADY_APPLIED_NOTIFICATION);
         }
 
-        if (auction.getOpenAt().isBefore(now)) {
-            auctionReminderRepository.save(
-                AuctionReminder.builder()
-                    .user(userRepository.getReferenceById(userId))
-                    .auction(auction)
-                    .reminderType(ReminderType.OPEN)
-                    .build()
-            );
-        }
+        auctionReminderRepository.save(
+            AuctionReminder.builder()
+                .user(userRepository.getReferenceById(userId))
+                .auction(auction)
+                .notifyAt(auction.getOpenAt().minusMinutes(1))
+                .reminderType(ReminderType.OPEN)
+                .build()
+        );
 
         auctionReminderRepository.save(
             AuctionReminder.builder()
                 .user(userRepository.getReferenceById(userId))
                 .auction(auction)
+                .notifyAt(auction.getStartAt().minusMinutes(1))
                 .reminderType(ReminderType.PROGRESS)
                 .build()
         );
@@ -567,11 +587,14 @@ public class AuctionServiceImpl implements AuctionService {
         Auction auction = auctionRepository.findById(auctionId)
             .orElseThrow(() -> new CustomException(ErrorCode.AUCTION_NOT_FOUND));
 
-        AuctionReminder auctionReminder = auctionReminderRepository.findByUserIdAndAuctionId(userId,
-                auction.getId())
-            .orElseThrow(() -> new CustomException(ErrorCode.AUCTION_REMINDER_NOT_FOUND));
+        boolean isExistsAuctionReminder = auctionReminderRepository.existsByUserIdAndAuctionIdAndReminderStatus(
+            userId, auctionId, ReminderStatus.PENDING);
 
-        auctionReminderRepository.delete(auctionReminder);
+        if (!isExistsAuctionReminder) {
+            throw new CustomException(ErrorCode.AUCTION_REMINDER_NOT_FOUND);
+        }
+
+        auctionReminderRepository.deleteAllByUserIdAndAuctionId(userId, auctionId);
     }
 
     @Override
@@ -621,6 +644,11 @@ public class AuctionServiceImpl implements AuctionService {
         return executeBidWithLock(userId, auctionId, auctionBidRequestDto, arrivalTime);
     }
 
+    @Override
+    public List<AuctionReminderTarget> getAllAuctionReminderTargets(LocalDateTime now) {
+        return auctionReminderRepository.findAuctionReminderTargets(now);
+    }
+
     @DistributedLock(key = "#auctionId")
     public AuctionBidResponseDto executeBidWithLock(Long userId, Long auctionId,
         AuctionBidRequestDto auctionBidRequestDto, LocalDateTime arrivalTime) {
@@ -649,6 +677,9 @@ public class AuctionServiceImpl implements AuctionService {
             deliveryService.saveDelivery(bid, auctionBidRequestDto.addressId());
             // 경매 상태 변경
             auction.soldAuction();
+            // 낙찰 알림 전송
+            notificationService.sendBidResult(auction.getUser().getId(), bid.getId(),
+                auction.getId(), auction.getTitle(), auction.getAuctionStatus());
 
             Long savedAmount = auctionBidRequestDto.requestPrice() - serverPrice;
             return new AuctionBidResponseDto(bid.getId(), savedAmount, bid.getPrice());

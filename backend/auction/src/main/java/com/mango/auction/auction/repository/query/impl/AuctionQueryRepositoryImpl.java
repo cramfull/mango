@@ -9,6 +9,7 @@ import static com.mango.auction.media.entity.QMedia.media;
 import static com.mango.auction.media.entity.QProductMedia.productMedia;
 import static com.mango.auction.user.entity.QUser.user;
 
+import com.mango.auction.auction.dto.query.AuctionStatusUpdateDto;
 import com.mango.auction.auction.dto.request.AuctionRequestDto;
 import com.mango.auction.auction.dto.response.AuctionLikeResponseDto;
 import com.mango.auction.auction.dto.response.AuctionReminderResponseDto;
@@ -24,6 +25,7 @@ import com.mango.auction.common.dto.CursorRequestDto;
 import com.mango.auction.media.dto.response.BoardMediaResponseDto;
 import com.mango.auction.media.entity.QMedia;
 import com.mango.auction.media.entity.QProductMedia;
+import com.querydsl.core.types.Expression;
 import com.querydsl.core.types.ExpressionUtils;
 import com.querydsl.core.types.Projections;
 import com.querydsl.core.types.dsl.BooleanExpression;
@@ -281,9 +283,9 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
             .select(
                 Projections.constructor(
                     AuctionReminderResponseDto.class,
-                    auctionReminder.id,
-                    auctionReminder.reminderType,
-                    auctionReminder.notifyAt,
+                    auctionReminder.id.max(),
+                    auctionReminder.reminderType.max(),
+                    auctionReminder.notifyAt.min(),
                     auctionReminder.reminderStatus,
                     Projections.constructor(
                         AuctionSimpleResponseDto.class,
@@ -320,10 +322,12 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
             .join(auctionReminder.auction, auction)
             .join(auction.category, category)
             .where(
+                auctionReminder.user.id.eq(userId),
                 auctionReminder.reminderStatus.eq(ReminderStatus.PENDING),
                 ltAuctionReminderId(cursorRequestDto.cursorId())
             )
-            .orderBy(auctionReminder.id.desc())
+            .groupBy(auction.id)
+            .orderBy(auctionReminder.id.max().desc())
             .limit(cursorRequestDto.size() + 1)
             .fetch();
     }
@@ -333,23 +337,42 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
     }
 
     @Override
-    public long updateAuctionStatus() {
+    public List<AuctionStatusUpdateDto> updateAndGetAuctionStatus() {
         LocalDateTime now = LocalDateTime.now();
-        return jpaQueryFactory
-            .update(auction)
-            .set(auction.auctionStatus,
-                new CaseBuilder()
-                    .when(auction.endAt.loe(now)).then(AuctionStatus.EXPIRED)
-                    .when(auction.startAt.loe(now)).then(AuctionStatus.PROGRESS)
-                    .when(auction.openAt.loe(now)).then(AuctionStatus.OPENED)
-                    .otherwise(auction.auctionStatus))
+
+        List<AuctionStatusUpdateDto> updateTargets = jpaQueryFactory
+            .select(Projections.constructor(AuctionStatusUpdateDto.class,
+                auction.user.id,
+                auction.id,
+                auction.title,
+                buildAuctionStatusCase(now)
+            ))
+            .from(auction)
             .where(
-                auction.auctionStatus.in(AuctionStatus.READY, AuctionStatus.OPENED,
-                    AuctionStatus.PROGRESS),
-                auction.endAt.loe(now)
-                    .or(auction.startAt.loe(now))
-                    .or(auction.openAt.loe(now))
-            ).execute();
+                auction.auctionStatus.in(AuctionStatus.READY, AuctionStatus.OPENED, AuctionStatus.PROGRESS),
+                auction.endAt.loe(now).or(auction.startAt.loe(now)).or(auction.openAt.loe(now))
+            )
+            .fetch();
+
+        if (updateTargets.isEmpty()) return List.of();
+
+        List<Long> updateTargetIds = updateTargets.stream().map(AuctionStatusUpdateDto::auctionId).toList();
+
+        jpaQueryFactory
+            .update(auction)
+            .set(auction.auctionStatus, buildAuctionStatusCase(now))
+            .where(auction.id.in(updateTargetIds))
+            .execute();
+
+        return updateTargets;
+    }
+
+    private Expression<AuctionStatus> buildAuctionStatusCase(LocalDateTime now) {
+        return new CaseBuilder()
+            .when(auction.endAt.loe(now)).then(AuctionStatus.EXPIRED)
+            .when(auction.startAt.loe(now)).then(AuctionStatus.PROGRESS)
+            .when(auction.openAt.loe(now)).then(AuctionStatus.OPENED)
+            .otherwise(auction.auctionStatus);
     }
 
     @Override

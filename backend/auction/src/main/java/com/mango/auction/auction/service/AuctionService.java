@@ -1,5 +1,6 @@
 package com.mango.auction.auction.service;
 
+import com.mango.auction.auction.dto.query.AuctionReminderTarget;
 import com.mango.auction.auction.dto.request.AuctionBidRequestDto;
 import com.mango.auction.auction.dto.request.AuctionCreateRequestDto;
 import com.mango.auction.auction.dto.request.AuctionRequestDto;
@@ -14,6 +15,7 @@ import com.mango.auction.common.dto.CursorPageResponseDto;
 import com.mango.auction.common.dto.CursorRequestDto;
 import com.mango.auction.common.dto.ListResponseDto;
 import java.time.LocalDateTime;
+import java.util.List;
 
 public interface AuctionService {
     AuctionDetailResponseDto createAuction(Long userId, AuctionCreateRequestDto auctionCreateRequestDto);
@@ -47,4 +49,6 @@ public interface AuctionService {
 
     AuctionBidResponseDto bidsOnAuctions(Long userId, Long auctionId,
         AuctionBidRequestDto auctionBidRequestDto, LocalDateTime arrivalTime);
+
+    List<AuctionReminderTarget> getAllAuctionReminderTargets(LocalDateTime now);
 }

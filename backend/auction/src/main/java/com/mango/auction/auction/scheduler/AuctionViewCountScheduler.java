@@ -1,6 +1,6 @@
 package com.mango.auction.auction.scheduler;
 
-import com.mango.auction.auction.service.ViewCountService;
+import com.mango.auction.auction.service.AuctionBatchService;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -18,7 +18,7 @@ import org.springframework.stereotype.Component;
 public class AuctionViewCountScheduler {
 
     private final StringRedisTemplate redisTemplate;
-    private final ViewCountService viewCountService;
+    private final AuctionBatchService auctionBatchService;
 
     private final String AUCTION_VIEW_COUNT_PREFIX = "auction:view_count:";
 
@@ -61,7 +61,7 @@ public class AuctionViewCountScheduler {
         });
 
         if (!batchArgs.isEmpty()) {
-            viewCountService.syncViewCount(tableName, batchArgs);
+            auctionBatchService.syncViewCount(tableName, batchArgs);
             log.info("{} view_count successfully updated", tableName);
         }
     }
