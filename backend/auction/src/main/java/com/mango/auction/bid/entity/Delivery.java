@@ -42,6 +42,10 @@ public class Delivery {
     private String phoneNumber;
 
     @NotNull
+    @Column(name = "zipCode")
+    private String zipCode;
+
+    @NotNull
     @Column(name = "address")
     private String address;
 
