@@ -44,7 +44,7 @@ public class Notification extends BaseTime {
     @ManyToOne(fetch = FetchType.LAZY)
     @OnDelete(action = OnDeleteAction.CASCADE)
     @JoinColumn(name = "notification_type_id")
-    private NotificationType alarmType;
+    private NotificationType notificationType;
 
     @Column(name = "payload")
     @JdbcTypeCode(SqlTypes.JSON)
@@ -55,7 +55,12 @@ public class Notification extends BaseTime {
     private String message;
 
     @NotNull
+    @Builder.Default
     @Column(name = "is_read")
-    private Boolean isRead;
+    private Boolean isRead = false;
 
+
+    public void markAsRead() {
+        this.isRead = true;
+    }
 }
