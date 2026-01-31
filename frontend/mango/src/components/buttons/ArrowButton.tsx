@@ -5,6 +5,7 @@ type Props = {
   ariaLabel?: string;
   variant?: "floating" | "inline";
   inset?: boolean;
+  as?: "button" | "div";
 };
 
 export default function ArrowButton({
@@ -14,6 +15,7 @@ export default function ArrowButton({
   ariaLabel,
   variant = "inline",
   inset = false,
+  as = "button",
 }: Props) {
   const isLeft = dir === "left";
 
@@ -37,14 +39,18 @@ export default function ArrowButton({
         ].join(" ")
       : "h-6 w-6 text-black/40";
 
+  const Component = as;
+
   return (
-    <button
-      type="button"
-      aria-label={ariaLabel ?? (isLeft ? "이전" : "다음")}
+    <Component
+      type={as === "button" ? "button" : undefined}
+      aria-label={
+        as === "button" ? (ariaLabel ?? (isLeft ? "이전" : "다음")) : undefined
+      }
       onClick={onClick}
       className={[base, variantStyle, className].join(" ")}
     >
       <span className={icon}>{isLeft ? "‹" : "›"}</span>
-    </button>
+    </Component>
   );
 }
