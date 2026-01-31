@@ -63,8 +63,17 @@ public class RouteConfig {
                         authorizationHeaderFilter.apply(new AuthorizationHeaderFilter.Config())))
                 .uri("lb://CORE"))
 
-            // Auction Service Public Lists (Must be BEFORE protected auction route)
+            // Auction Service Public
             .route("auction-service-public", r -> r
+                .predicate(exchange ->
+                    exchange.getRequest().getURI().getPath().equals("/auction/api/v1/categories") &&
+                        exchange.getRequest().getMethod().name().equals("GET")
+                )
+                .filters(f -> f.stripPrefix(1))
+                .uri("lb:AUCTION"))
+
+            // Auction Service Optional (Must be BEFORE protected auction route)
+            .route("auction-service-optional", r -> r
                 .predicate(exchange ->
                     exchange.getRequest().getURI().getPath().equals("/auction/api/v1/auctions") &&
                         exchange.getRequest().getMethod().name().equals("GET")
