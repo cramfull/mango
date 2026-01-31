@@ -17,4 +17,12 @@ public class NotificationMessage {
     private NotificationCode type;
     private Map<String, Object> payload;
 
+    public static NotificationMessage create(Long receiverId, NotificationCode type,
+        Map<String, Object> payload) {
+        return NotificationMessage.builder()
+            .receiverId(receiverId)
+            .type(type)
+            .payload(payload)
+            .build();
+    }
 }

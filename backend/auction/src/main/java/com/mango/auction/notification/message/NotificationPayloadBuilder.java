@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 public class NotificationPayloadBuilder {
 
     // AUCTION_OPEN, AUCTION_START
-    public static Map<String, Object> auctionStatus(Long auctionId, String title, String status) {
+    public Map<String, Object> auctionReminder(Long auctionId, String title, String status) {
         return Map.of(
             "auctionId", auctionId,
             "auctionTitle", title,
@@ -16,7 +16,7 @@ public class NotificationPayloadBuilder {
     }
 
     // AUCTION_SOLD, AUCTION_EXPIRED
-    public static Map<String, Object> auctionResult(Long bidId, Long auctionId, String title, String status) {
+    public Map<String, Object> auctionBidResult(Long bidId, Long auctionId, String title, String status) {
         return Map.of(
             "bidId", bidId,
             "auctionId", auctionId,
@@ -26,7 +26,7 @@ public class NotificationPayloadBuilder {
     }
 
     // DELIVERY_OK
-    public static Map<String, Object> delivery(Long bidId, String title) {
+    public Map<String, Object> delivery(Long bidId, String title) {
         return Map.of(
             "bidId", bidId,
             "auctionTitle", title

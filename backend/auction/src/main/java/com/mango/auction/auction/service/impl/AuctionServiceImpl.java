@@ -1,6 +1,7 @@
 package com.mango.auction.auction.service.impl;
 
 import com.mango.auction.auction.aop.DistributedLock;
+import com.mango.auction.auction.dto.query.AuctionReminderTarget;
 import com.mango.auction.auction.dto.request.AuctionBidRequestDto;
 import com.mango.auction.auction.dto.request.AuctionCreateRequestDto;
 import com.mango.auction.auction.dto.request.AuctionRequestDto;
@@ -639,6 +640,11 @@ public class AuctionServiceImpl implements AuctionService {
         }
 
         return executeBidWithLock(userId, auctionId, auctionBidRequestDto, arrivalTime);
+    }
+
+    @Override
+    public List<AuctionReminderTarget> getAllAuctionReminderTargets(LocalDateTime now) {
+        return auctionReminderRepository.findAuctionReminderTargets(now);
     }
 
     @DistributedLock(key = "#auctionId")
