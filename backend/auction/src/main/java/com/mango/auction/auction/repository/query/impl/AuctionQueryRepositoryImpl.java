@@ -22,6 +22,9 @@ import com.mango.auction.auction.repository.query.AuctionQueryRepository;
 import com.mango.auction.category.dto.response.CategoryResponseDto;
 import com.mango.auction.common.dto.CursorRequestDto;
 import com.mango.auction.media.dto.response.BoardMediaResponseDto;
+import com.mango.auction.media.entity.QMedia;
+import com.mango.auction.media.entity.QProductMedia;
+import com.querydsl.core.types.ExpressionUtils;
 import com.querydsl.core.types.Projections;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.core.types.dsl.CaseBuilder;
@@ -59,11 +62,21 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
     @Override
     public List<AuctionSimpleResponseDto> findAllWithCursor(Long userId,
         AuctionRequestDto auctionRequestDto) {
+        QProductMedia subProductMedia = new QProductMedia("subProductMedia");
+        QMedia subMedia = new QMedia("subMedia");
+
         return jpaQueryFactory
             .select(Projections.constructor(
                 AuctionSimpleResponseDto.class,
                 auction.id,
                 auction.title,
+                ExpressionUtils.as(
+                    JPAExpressions.select(subMedia.thumbnailPath.coalesce(subMedia.path))
+                        .from(subProductMedia)
+                        .join(subProductMedia.media, subMedia)
+                        .where(subProductMedia.auction.eq(auction)
+                            .and(subProductMedia.sequence.eq(1))
+                        ), "thumbnailUrl"),
                 auction.startPrice,
                 auction.minPrice,
                 auction.viewCount,
@@ -137,6 +150,9 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
     @Override
     public List<AuctionLikeResponseDto> findAllLikesWithCursor(Long userId,
         CursorRequestDto cursorRequestDto) {
+        QProductMedia subProductMedia = new QProductMedia("subProductMedia");
+        QMedia subMedia = new QMedia("subMedia");
+
         return jpaQueryFactory
             .select(
                 Projections.constructor(
@@ -148,6 +164,13 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
                         AuctionSimpleResponseDto.class,
                         auction.id,
                         auction.title,
+                        ExpressionUtils.as(
+                            JPAExpressions.select(subMedia.thumbnailPath.coalesce(subMedia.path))
+                                .from(subProductMedia)
+                                .join(subProductMedia.media, subMedia)
+                                .where(subProductMedia.auction.eq(auction)
+                                    .and(subProductMedia.sequence.eq(1))
+                                ), "thumbnailUrl"),
                         auction.startPrice,
                         auction.minPrice,
                         auction.viewCount,
@@ -198,6 +221,9 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
     @Override
     public List<RecentAuctionResponseDto> findAllRecentWithCursor(Long userId,
         CursorRequestDto cursorRequestDto) {
+        QProductMedia subProductMedia = new QProductMedia("subProductMedia");
+        QMedia subMedia = new QMedia("subMedia");
+
         return jpaQueryFactory
             .select(
                 Projections.constructor(
@@ -209,6 +235,13 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
                         AuctionSimpleResponseDto.class,
                         auction.id,
                         auction.title,
+                        ExpressionUtils.as(
+                            JPAExpressions.select(subMedia.thumbnailPath.coalesce(subMedia.path))
+                                .from(subProductMedia)
+                                .join(subProductMedia.media, subMedia)
+                                .where(subProductMedia.auction.eq(auction)
+                                    .and(subProductMedia.sequence.eq(1))
+                                ), "thumbnailUrl"),
                         auction.startPrice,
                         auction.minPrice,
                         auction.viewCount,
@@ -241,6 +274,9 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
     @Override
     public List<AuctionReminderResponseDto> findAllReminderWithCursor(Long userId,
         CursorRequestDto cursorRequestDto) {
+        QProductMedia subProductMedia = new QProductMedia("subProductMedia");
+        QMedia subMedia = new QMedia("subMedia");
+
         return jpaQueryFactory
             .select(
                 Projections.constructor(
@@ -253,6 +289,13 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
                         AuctionSimpleResponseDto.class,
                         auction.id,
                         auction.title,
+                        ExpressionUtils.as(
+                            JPAExpressions.select(subMedia.thumbnailPath.coalesce(subMedia.path))
+                                .from(subProductMedia)
+                                .join(subProductMedia.media, subMedia)
+                                .where(subProductMedia.auction.eq(auction)
+                                    .and(subProductMedia.sequence.eq(1))
+                                ), "thumbnailUrl"),
                         auction.startPrice,
                         auction.minPrice,
                         auction.viewCount,
@@ -312,11 +355,21 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
     @Override
     public List<AuctionSimpleResponseDto> findAllUsersAuctions(Long userId,
         CursorRequestDto cursorRequestDto) {
+        QProductMedia subProductMedia = new QProductMedia("subProductMedia");
+        QMedia subMedia = new QMedia("subMedia");
+
         return jpaQueryFactory
             .select(Projections.constructor(
                 AuctionSimpleResponseDto.class,
                 auction.id,
                 auction.title,
+                ExpressionUtils.as(
+                    JPAExpressions.select(subMedia.thumbnailPath.coalesce(subMedia.path))
+                        .from(subProductMedia)
+                        .join(subProductMedia.media, subMedia)
+                        .where(subProductMedia.auction.eq(auction)
+                            .and(subProductMedia.sequence.eq(1))
+                        ), "thumbnailUrl"),
                 auction.startPrice,
                 auction.minPrice,
                 auction.viewCount,
@@ -354,12 +407,22 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
             return List.of();
         }
 
+        QProductMedia subProductMedia = new QProductMedia("subProductMedia");
+        QMedia subMedia = new QMedia("subMedia");
+
         return jpaQueryFactory
             .select(
                 Projections.constructor(
                     AuctionSimpleResponseDto.class,
                     auction.id,
                     auction.title,
+                    ExpressionUtils.as(
+                        JPAExpressions.select(subMedia.thumbnailPath.coalesce(subMedia.path))
+                            .from(subProductMedia)
+                            .join(subProductMedia.media, subMedia)
+                            .where(subProductMedia.auction.eq(auction)
+                                .and(subProductMedia.sequence.eq(1))
+                            ), "thumbnailUrl"),
                     auction.startPrice,
                     auction.minPrice,
                     auction.viewCount,

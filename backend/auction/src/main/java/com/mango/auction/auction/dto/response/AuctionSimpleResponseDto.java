@@ -8,6 +8,7 @@ import java.time.LocalDateTime;
 public record AuctionSimpleResponseDto(
     Long id,
     String title,
+    String thumbnailUrl,
     Long startPrice,
     Long minPrice,
     Long viewCount,
