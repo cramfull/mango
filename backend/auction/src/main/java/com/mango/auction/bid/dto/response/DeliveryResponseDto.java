@@ -8,6 +8,7 @@ public record DeliveryResponseDto (
     String phoneNumber,
     String address,
     String addressDetail,
+    String zipCode,
     String courier,
     String trackingNumber
 ) {
@@ -19,6 +20,7 @@ public record DeliveryResponseDto (
             delivery.getPhoneNumber(),
             delivery.getAddress(),
             delivery.getAddressDetail(),
+            delivery.getZipCode(),
             delivery.getCourier(),
             delivery.getTrackingNumber()
         );
