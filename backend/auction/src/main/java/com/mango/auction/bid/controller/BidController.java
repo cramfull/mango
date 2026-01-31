@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -40,7 +41,7 @@ public class BidController {
     @PatchMapping("/{bidId}/deliveries")
     public ResponseEntity<BaseResponse<Void>> updateBidsDelivery(
         @RequestHeader("X-USER-ID") Long userId,
-        @ModelAttribute DeliveryUpdateRequestDto deliveryUpdateRequestDto,
+        @RequestBody DeliveryUpdateRequestDto deliveryUpdateRequestDto,
         @PathVariable Long bidId
     ){
         bidService.updateBidsDelivery(userId, bidId,

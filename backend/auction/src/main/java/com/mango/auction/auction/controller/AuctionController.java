@@ -11,7 +11,6 @@ import com.mango.auction.auction.dto.response.AuctionLikeResponseDto;
 import com.mango.auction.auction.dto.response.AuctionReminderResponseDto;
 import com.mango.auction.auction.dto.response.AuctionShortsResponseDto;
 import com.mango.auction.auction.dto.response.AuctionSimpleResponseDto;
-import com.mango.auction.auction.dto.response.RecentAuctionResponseDto;
 import com.mango.auction.auction.service.AuctionService;
 import com.mango.auction.auction.service.AuctionShortsService;
 import com.mango.auction.common.dto.BaseResponse;
@@ -19,11 +18,8 @@ import com.mango.auction.common.dto.CursorPageResponseDto;
 import com.mango.auction.common.dto.CursorRequestDto;
 import com.mango.auction.common.dto.ListResponseDto;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotNull;
-import jakarta.ws.rs.Path;
 import java.net.URI;
 import java.time.LocalDateTime;
-import java.util.Collections;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -198,7 +194,7 @@ public class AuctionController {
     public ResponseEntity<BaseResponse<AuctionBidResponseDto>> bidsOnAuctions(
         @RequestHeader("X-USER-ID") Long userId,
         @PathVariable Long auctionId,
-        @ModelAttribute AuctionBidRequestDto auctionBidRequestDto,
+        @RequestBody AuctionBidRequestDto auctionBidRequestDto,
         @RequestAttribute LocalDateTime arrivalTime
     ) {
         AuctionBidResponseDto auctionBidResponseDto = auctionService.bidsOnAuctions(userId,
