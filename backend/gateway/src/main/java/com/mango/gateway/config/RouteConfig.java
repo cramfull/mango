@@ -70,7 +70,7 @@ public class RouteConfig {
                         exchange.getRequest().getMethod().name().equals("GET")
                 )
                 .filters(f -> f.stripPrefix(1))
-                .uri("lb:AUCTION"))
+                .uri("lb://AUCTION"))
 
             // Auction Service Optional (Must be BEFORE protected auction route)
             .route("auction-service-optional", r -> r
