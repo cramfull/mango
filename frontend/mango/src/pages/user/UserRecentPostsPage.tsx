@@ -42,7 +42,7 @@ export default function UserRecentPostsPage() {
               headerSlot={
                 post.tags?.length ? (
                   <div className="flex flex-wrap gap-1">
-                    {post.tags.slice(0, 3).map((t) => (
+                    {post.tags.slice(0, 3).map((t: string) => (
                       <span
                         key={t}
                         className="text-[11px] px-2 py-0.5 rounded-full bg-grayscale-light/40 text-gray-700"

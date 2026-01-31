@@ -4,9 +4,12 @@ export type CommunityPost = {
   id: number;
   title: string;
   img: string;
-  tags?: string[];
   created_at?: string;
   view_count?: number;
+  categoryId?: number | null;
+  categoryName?: string | null;
+  popularityScore?: number;
+  tags?: string[];
 };
 
 type Variant = "block" | "list";
