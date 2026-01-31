@@ -1,24 +1,33 @@
 import { useState } from "react";
 import type { AuctionType } from "../../type/auction/auctions/auctionType";
+import type { MediaResType } from "../../type/media/mediaType";
+
+// import ReactPlayer from "react-player";
+// import Hls from "hls.js";
+import VideoPlayer from "./VideoPlayer";
 
 type ImageCarouselProps = {
-  images: string[];
+  media: MediaResType[];
   auctionStatus: AuctionType;
 };
 
-const ImageCarousel = ({ images, auctionStatus }: ImageCarouselProps) => {
+const ImageCarousel = ({ media, auctionStatus }: ImageCarouselProps) => {
   const [currentIndex, setCurrentIndex] = useState(0);
+
+  // 데이터가 없을 경우를 대비한 방어 코드
+  if (!media || media.length === 0)
+    return <div className="w-full aspect-square bg-gray-200" />;
 
   const handleIndicator = (index: number) => {
     setCurrentIndex(index);
   };
 
   const prevSlide = () => {
-    setCurrentIndex((prev) => (prev === 0 ? images.length - 1 : prev - 1));
+    setCurrentIndex((prev) => (prev === 0 ? media.length - 1 : prev - 1));
   };
 
   const nextSlide = () => {
-    setCurrentIndex((prev) => (prev + 1) % images.length);
+    setCurrentIndex((prev) => (prev + 1) % media.length);
   };
 
   return (
@@ -28,13 +37,30 @@ const ImageCarousel = ({ images, auctionStatus }: ImageCarouselProps) => {
         className="h-full flex transition-transform duration-300 ease-out"
         style={{ transform: `translateX(-${currentIndex * 100}%)` }}
       >
-        {images.map((img, index) => (
-          <img
-            key={index}
-            src={img}
-            alt={`product-${index}`}
-            className="w-full shrink-0 object-cover"
-          />
+        {media.map((item) => (
+          <div
+            key={item.mediaId}
+            className="w-full h-full shrink-0 flex items-center justify-center"
+          >
+            {item.type === "IMAGE" ? (
+              <img
+                src={`https://${item.mediaUrl}`}
+                alt={`media-${item.mediaId}`}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              // <ReactPlayer
+              //   src={`https://${item.mediaUrl}`}
+              //   poster={`https://${item.thumbnailUrl}`}
+              //   controls
+              //   muted
+              //   playsInline
+              //   width={"100%"}
+              //   height={"100%"}
+              // />
+              <VideoPlayer src={`https://${item.mediaUrl}`} type="m3u8" />
+            )}
+          </div>
         ))}
       </div>
 
@@ -44,8 +70,20 @@ const ImageCarousel = ({ images, auctionStatus }: ImageCarouselProps) => {
         </div>
       )}
 
+      {auctionStatus === "SOLD" && (
+        <div className="absolute inset-0 flex justify-center items-center bg-black/30 text-primary-main text-6xl font-bold overflow-auto">
+          SOLD OUT!!
+        </div>
+      )}
+
+      {auctionStatus === "EXPIRED" && (
+        <div className="absolute inset-0 flex justify-center items-center bg-black/30 text-primary-main text-6xl font-bold overflow-auto">
+          종료된 경매입니다.
+        </div>
+      )}
+
       {/* 좌측 화살표 */}
-      {images.length > 1 && (
+      {media.length > 1 && (
         <button
           onClick={prevSlide}
           className="absolute left-2 top-1/2 -translate-y-1/2 bg-grayscale-dark/40 text-white size-8 rounded-full flex items-center justify-center"
@@ -59,7 +97,7 @@ const ImageCarousel = ({ images, auctionStatus }: ImageCarouselProps) => {
       )}
 
       {/* 우측 화살표 */}
-      {images.length > 1 && (
+      {media.length > 1 && (
         <button
           onClick={nextSlide}
           className="absolute right-2 top-1/2 -translate-y-1/2 bg-grayscale-dark/40 text-white size-8 rounded-full flex items-center justify-center"
@@ -74,7 +112,7 @@ const ImageCarousel = ({ images, auctionStatus }: ImageCarouselProps) => {
 
       {/* 하단 인디케이터 */}
       <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex gap-2">
-        {images.map((_, index) => (
+        {media.map((_, index) => (
           <span
             key={index}
             onClick={() => handleIndicator(index)}
