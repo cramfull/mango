@@ -1,38 +1,17 @@
-// AddressManagePage.tsx (수정본 핵심만 - 그대로 붙여넣어도 됨)
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Button from "../../../components/buttons/Button";
 import AddressAddModal from "./AddressAddModal";
+import {
+  type Address,
+  getAddresses,
+} from "../../../service/core/address/fetchAddresses";
+import { createAddress } from "../../../service/core/address/createAddress";
+import { updateAddress } from "../../../service/core/address/updateAddress";
+import { deleteAddress } from "../../../service/core/address/deleteAddress";
+import { AxiosError } from "axios";
 
-export type Address = {
-  id: number | string;
-  alias: string;
-  name: string;
-  phoneNumber: string;
-  zipcode: string;
-  address: string;
-  addressDetail?: string;
-  isDefault: boolean;
-};
-
-type Props = {
-  initialAddresses?: Address[];
-
-  // 모달에서 "계정정보와 동일" 체크 시 자동 입력용(회원정보)
-  accountName?: string;
-  accountPhoneNumber?: string;
-
-  initialSignupAddress?: Omit<Address, "id" | "isDefault" | "alias"> & {
-    zipcode: string;
-    address: string;
-    addressDetail?: string;
-    name: string;
-    phoneNumber: string;
-    alias?: string;
-  };
-};
-
+// Helper for phone format
 const normalizePhone = (v: string) => v.replace(/\D/g, "").slice(0, 11);
-
 const formatPhone = (v: string) => {
   const digits = normalizePhone(v);
   if (digits.length === 11)
@@ -42,35 +21,8 @@ const formatPhone = (v: string) => {
   return v;
 };
 
-const AddressManagePage = ({
-  initialAddresses,
-  initialSignupAddress,
-  accountName,
-  accountPhoneNumber,
-}: Props) => {
-  const seeded = useMemo<Address[]>(() => {
-    if (initialAddresses && initialAddresses.length > 0)
-      return initialAddresses;
-
-    if (initialSignupAddress) {
-      return [
-        {
-          id: "signup-1",
-          alias: initialSignupAddress.alias ?? "기본배송지",
-          name: initialSignupAddress.name,
-          phoneNumber: normalizePhone(initialSignupAddress.phoneNumber),
-          zipcode: initialSignupAddress.zipcode,
-          address: initialSignupAddress.address,
-          addressDetail: initialSignupAddress.addressDetail ?? "",
-          isDefault: true,
-        },
-      ];
-    }
-
-    return [];
-  }, [initialAddresses, initialSignupAddress]);
-
-  const [addresses, setAddresses] = useState<Address[]>(seeded);
+const AddressManagePage = () => {
+  const [addresses, setAddresses] = useState<Address[]>([]);
   const [isAddOpen, setIsAddOpen] = useState(false);
 
   // 안내(토스트) 메시지
@@ -79,54 +31,78 @@ const AddressManagePage = ({
   const toastTimer = useRef<number | null>(null);
 
   const showToast = (msg: string) => {
-    // 기존 타이머 정리
     if (toastTimer.current) window.clearTimeout(toastTimer.current);
-
     setToast(msg);
     setToastVisible(true);
-
-    // 1. 일정 시간 후 fade-out 시작
     toastTimer.current = window.setTimeout(() => {
       setToastVisible(false);
-
-      // 2. transition 끝난 뒤 DOM 제거
       toastTimer.current = window.setTimeout(() => {
         setToast(null);
-      }, 300); // fade duration과 동일
-    }, 1500); // 보여지는 시간
+      }, 300);
+    }, 1500);
   };
 
-  const defaultId = useMemo(
-    () => addresses.find((a) => a.isDefault)?.id ?? null,
-    [addresses],
-  );
-
-  // 기본배송지 설정 시 안내 띄우기
-  const setDefault = (id: Address["id"]) => {
-    setAddresses((prev) => prev.map((a) => ({ ...a, isDefault: a.id === id })));
-    showToast("기본배송지로 설정되었습니다.");
+  const fetchList = async () => {
+    try {
+      const list = await getAddresses();
+      setAddresses(list);
+    } catch (e) {
+      console.error("Failed to fetch addresses:", e);
+    }
   };
 
-  // 삭제 클릭 시 다시 물어보기
-  const remove = (id: Address["id"]) => {
+  useEffect(() => {
+    fetchList();
+  }, []);
+
+  const defaultId = addresses.find((a) => a.isDefault)?.id ?? null;
+
+  // 기본배송지 설정
+  const setDefault = async (id: number) => {
+    try {
+      await updateAddress(id, { isDefault: true });
+      showToast("기본배송지로 설정되었습니다.");
+      fetchList(); // 목록 새로고침
+    } catch (e) {
+      console.error(e);
+      showToast("설정에 실패했습니다.");
+    }
+  };
+
+  // 삭제
+  const remove = async (id: number) => {
     const target = addresses.find((a) => a.id === id);
     if (!target) return;
 
-    // 기본배송지면 클릭은 되지만 안내만 띄우고 종료
+    // UI상으로도 막지만 API 호출 전 한번 더 체크
     if (target.isDefault) {
       showToast("기본 배송지는 삭제할 수 없습니다.");
       return;
     }
 
-    // confirm은 setState(updater) 밖에서 실행 (중복 호출 방지)
     const ok = window.confirm("해당 배송지를 삭제하시겠습니까?");
     if (!ok) return;
 
-    setAddresses((prev) => prev.filter((a) => a.id !== id));
-    showToast("배송지가 삭제되었습니다.");
+    try {
+      await deleteAddress(id);
+      showToast("배송지가 삭제되었습니다.");
+      fetchList();
+    } catch (e: any) {
+      console.error(e);
+      // 에러 코드 처리
+      if (
+        e instanceof AxiosError &&
+        e.response?.data?.code === "DEFAULT_ADDRESS_CANNOT_DELETE"
+      ) {
+        showToast("기본 배송지는 삭제할 수 없습니다.");
+      } else {
+        showToast("삭제에 실패했습니다.");
+      }
+    }
   };
 
-  const add = (payload: {
+  // 추가
+  const add = async (payload: {
     alias: string;
     name: string;
     phoneNumber: string;
@@ -135,31 +111,23 @@ const AddressManagePage = ({
     addressDetail?: string;
     setAsDefault: boolean;
   }) => {
-    setAddresses((prev) => {
-      const id = crypto.randomUUID?.() ?? String(Date.now());
-      const shouldBeDefault = payload.setAsDefault || prev.length === 0;
-
-      const created: Address = {
-        id,
-        alias: payload.alias.trim(),
-        name: payload.name.trim(),
+    try {
+      await createAddress({
+        name: payload.name,
         phoneNumber: normalizePhone(payload.phoneNumber),
-        zipcode: payload.zipcode.trim(),
-        address: payload.address.trim(),
-        addressDetail: (payload.addressDetail ?? "").trim(),
-        isDefault: shouldBeDefault,
-      };
-
-      if (!shouldBeDefault) return [created, ...prev];
-
-      return [
-        { ...created, isDefault: true },
-        ...prev.map((a) => ({ ...a, isDefault: false })),
-      ];
-    });
-
-    setIsAddOpen(false);
-    showToast("배송지가 추가되었습니다.");
+        zipcode: payload.zipcode,
+        address: payload.address,
+        addressDetail: payload.addressDetail ?? "",
+        alias: payload.alias,
+        isDefault: payload.setAsDefault,
+      });
+      setIsAddOpen(false);
+      showToast("배송지가 추가되었습니다.");
+      fetchList();
+    } catch (e) {
+      console.error(e);
+      showToast("배송지 추가에 실패했습니다.");
+    }
   };
 
   return (
@@ -213,7 +181,7 @@ const AddressManagePage = ({
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <span className="font-semibold text-grayscale-strong truncate">
-                        {a.alias}
+                        {a.alias || "배송지"}
                       </span>
                       {isDefault && (
                         <span className="text-xs px-2 py-0.5 rounded-full bg-primary-accent/60 text-grayscale-strong">
@@ -270,9 +238,9 @@ const AddressManagePage = ({
         onClose={() => setIsAddOpen(false)}
         onSubmit={add}
         forceDefault={addresses.length === 0}
-        // 계정정보 자동 불러오기
-        accountName={accountName}
-        accountPhoneNumber={accountPhoneNumber}
+        // 계정정보는 현재 API 없음
+        accountName={undefined}
+        accountPhoneNumber={undefined}
       />
     </main>
   );
