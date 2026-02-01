@@ -20,7 +20,7 @@ public record DeliveryResponseDto (
             delivery.getPhoneNumber(),
             delivery.getAddress(),
             delivery.getAddressDetail(),
-            delivery.getZipCode(),
+            delivery.getZipcode(),
             delivery.getCourier(),
             delivery.getTrackingNumber()
         );
