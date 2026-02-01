@@ -1,4 +1,4 @@
-import { useMemo, useState, useCallback } from "react";
+import { useMemo, useState } from "react";
 import LikeButton from "../buttons/LikeButton";
 import FilterIcon from "/icons/board/filter.svg";
 import SendIcon from "/icons/board/send.svg";
@@ -11,6 +11,7 @@ export type Comment = {
   likesTotalCount: number;
   likedByMe: boolean;
   parentId: Comment["id"] | null;
+  replyCount?: number;
 };
 
 type Props = {
@@ -29,6 +30,8 @@ type Props = {
     content: string;
   }) => Promise<void>;
   onDelete?: (commentId: Comment["id"]) => Promise<void>;
+  onLoadReplies?: (commentId: Comment["id"]) => Promise<void>;
+  onSortChange?: (sort: SortKey) => void;
 
   className?: string;
 };
@@ -43,6 +46,8 @@ export default function CommentPanel({
   onToggleLike,
   onUpdate,
   onDelete,
+  onLoadReplies,
+  onSortChange,
   className,
 }: Props) {
   const [sort, setSort] = useState<SortKey>("latest");
@@ -51,6 +56,10 @@ export default function CommentPanel({
   const [value, setValue] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
+  // reply loading 상태 관리
+  const [loadingReplies, setLoadingReplies] = useState<
+    Record<string | number, boolean>
+  >({});
   const [expandedReplies, setExpandedReplies] = useState<
     Record<string | number, boolean>
   >({});
@@ -75,27 +84,31 @@ export default function CommentPanel({
     return map;
   }, [comments]);
 
-  const sortedTopLevel = useMemo(() => {
-    const arr = [...topLevel];
-    if (sort === "popular")
-      arr.sort((a, b) => b.likesTotalCount - a.likesTotalCount);
-    else arr.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
-    return arr;
-  }, [topLevel, sort]);
+  // 서버 사이드 정렬을 가정하므로 로컬 정렬 로직 제거 (props로 받은 순서 그대로 렌더링)
+  // 단, 대댓글은 생성 순(오래된 순)이 자연스러울 수 있음. 일단 그대로 둠.
 
-  const sortReplies = useCallback(
-    (arr: Comment[]) => {
-      const copy = [...arr];
-      if (sort === "popular")
-        copy.sort((a, b) => b.likesTotalCount - a.likesTotalCount);
-      else copy.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
-      return copy;
-    },
-    [sort],
-  );
+  const handleSortChange = (newSort: SortKey) => {
+    setSort(newSort);
+    setSortOpen(false);
+    onSortChange?.(newSort);
+  };
 
-  const toggleReplies = (parentId: Comment["id"]) => {
-    setExpandedReplies((prev) => ({ ...prev, [parentId]: !prev[parentId] }));
+  const toggleReplies = async (parentId: Comment["id"]) => {
+    const nextState = !expandedReplies[parentId];
+    setExpandedReplies((prev) => ({ ...prev, [parentId]: nextState }));
+
+    // 펼칠 때, 대댓글이 없거나(아직 안 불러옴) 하면 불러오기 시도
+    if (nextState && onLoadReplies) {
+      const children = childrenByParent.get(parentId) || [];
+      if (children.length === 0) {
+        setLoadingReplies((prev) => ({ ...prev, [parentId]: true }));
+        try {
+          await onLoadReplies(parentId);
+        } finally {
+          setLoadingReplies((prev) => ({ ...prev, [parentId]: false }));
+        }
+      }
+    }
   };
 
   const submit = async () => {
@@ -133,8 +146,10 @@ export default function CommentPanel({
 
   const startReply = (parent: Comment) => {
     setReplyTo(parent);
-    // 답글 달기 누르면 답글 목록 자동 펼치고 싶으면:
-    setExpandedReplies((prev) => ({ ...prev, [parent.id]: true }));
+    // 답글 달기 누르면 답글 목록 자동 펼치고, 없으면 불러오기
+    if (!expandedReplies[parent.id]) {
+      toggleReplies(parent.id);
+    }
   };
 
   const cancelReply = () => setReplyTo(null);
@@ -166,10 +181,7 @@ export default function CommentPanel({
             <div className="absolute right-0 top-11 z-20 w-30 overflow-hidden rounded-xl border border-grayscale-light/60 bg-white shadow-sm">
               <button
                 type="button"
-                onClick={() => {
-                  setSort("latest");
-                  setSortOpen(false);
-                }}
+                onClick={() => handleSortChange("latest")}
                 className={[
                   "w-full px-3 py-2 text-left text-sm hover:bg-grayscale-light/30",
                   sort === "latest"
@@ -181,10 +193,7 @@ export default function CommentPanel({
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  setSort("popular");
-                  setSortOpen(false);
-                }}
+                onClick={() => handleSortChange("popular")}
                 className={[
                   "w-full px-3 py-2 text-left text-sm hover:bg-grayscale-light/30",
                   sort === "popular"
@@ -202,15 +211,16 @@ export default function CommentPanel({
       {/* 리스트 */}
       <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4">
         <div className="space-y-4 pb-24">
-          {sortedTopLevel.map((c) => {
-            const repliesRaw = childrenByParent.get(c.id) ?? [];
-            const replies = sortReplies(repliesRaw);
+          {topLevel.map((c) => {
+            const replies = childrenByParent.get(c.id) ?? []; // 이미 정렬되어 있다고 가정
+            // const replies = sortReplies(repliesRaw);
 
             const hasReplies = replies.length > 0;
             const expanded = !!expandedReplies[c.id];
+            const isLoading = !!loadingReplies[c.id];
 
-            const isMine = c.user.id === me.id;
-            const isAuthor = c.user.id === postAuthorId;
+            const isMine = String(c.user.id) === String(me.id);
+            const isAuthor = String(c.user.id) === String(postAuthorId);
 
             return (
               <div key={c.id} className="flex flex-col">
@@ -300,7 +310,7 @@ export default function CommentPanel({
                   답글 달기
                 </button>
                 {/* ===== 대댓글(더보기/접기) ===== */}
-                {hasReplies && (
+                {(hasReplies || (c.replyCount || 0) > 0) && (
                   <div className="mt-1 pl-2">
                     {!expanded ? (
                       <button
@@ -308,12 +318,16 @@ export default function CommentPanel({
                         onClick={() => toggleReplies(c.id)}
                         className="text-[12px] font-bold text-grayscale-dark/50 hover:text-grayscale-dark/70"
                       >
-                        답글 {replies.length}개 더 보기
+                        {isLoading
+                          ? "답글 불러오는 중..."
+                          : hasReplies
+                            ? `답글 ${replies.length}개 더 보기`
+                            : "답글 보기"}
                       </button>
                     ) : (
                       <div className="space-y-2">
                         {replies.map((r) => {
-                          const isReplyMine = r.user.id === me.id;
+                          const isReplyMine = String(r.user.id) === String(me.id);
 
                           return (
                             <div key={r.id} className="flex flex-col pl-4">

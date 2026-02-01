@@ -1,109 +1,242 @@
-import { useMemo, useState } from "react";
-import { useParams } from "react-router-dom";
-import VotePanel from "../../components/board/VotePanel";
+// src/pages/board/BoardDetailPage.tsx
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { getBoardDetail } from "../../service/core/boards/getBoardDetail";
+import deleteBoard from "../../service/core/boards/deleteBoard";
+import BoardDetailHeader from "../../components/board/BoardDetailHeader";
+import VotePanel, { type VoteVariant } from "../../components/board/VotePanel";
+
+import {
+  createBoardVote,
+  updateBoardVote,
+  deleteBoardVote,
+  toVoteCounts,
+} from "../../service/core/boards/fetchVote";
+import {
+  getBoardComments,
+} from "../../service/core/comments/fetchBoardComments";
+import { getCommentReplies } from "../../service/core/comments/fetchCommentReplies";
+import { createComment } from "../../service/core/comments/createComment";
+import { updateComment } from "../../service/core/comments/updateComment";
+import { deleteComment } from "../../service/core/comments/deleteComment";
+import { likeComment, unlikeComment } from "../../service/core/comments/likeComment";
+
 import CommentPanel, {
   type Comment as CommentType,
 } from "../../components/board/CommentPanel";
 import ArrowButton from "../../components/buttons/ArrowButton";
 
-type BoardType = "buy" | "bye";
+type BoardType = "BUY" | "BYE";
 
-type BoardDetailProps = {
-  type: BoardType;
-};
-
-type ImageCarouselProps = {
-  urls: string[];
-  className?: string;
-  rounded?: boolean;
+type PostMedia = {
+  mediaId: number;
+  url: string;
+  type: "IMAGE" | "VIDEO";
 };
 
 type PostDetail = {
   id: string | number;
   authorId: string | number;
   title: string;
-  imageUrls: string[];
-  description: string;
-  author: { nickname: string; avatarUrl?: string };
+  media: PostMedia[];
+  category?: { id: number; name: string } | null;
+  author: { nickname: string; avatarUrl: string }; // ✅ string으로 고정
   createdAt: string;
   body: string;
+  type: BoardType;
+  isOwner: boolean;
+};
+
+// 백엔드 myChoice -> 프론트 VoteVariant
+type BackendChoice = boolean | null | undefined;
+
+const toVoteVariant = (choice: BackendChoice): VoteVariant | null => {
+  if (choice === true) return "pros";
+  if (choice === false) return "cons";
+  return null;
 };
 
 const asset = (p: string) => `${import.meta.env.BASE_URL}${p}`;
 
-export default function BoardDetailPage({ type }: BoardDetailProps) {
-  const { postId } = useParams();
-  const me = { id: 123, nickname: "서영" };
+const normalizeUrl = (u?: string | null) => {
+  if (!u) return "";
+  return /^https?:\/\//i.test(u) ? u : `https://${u}`;
+};
 
-  const post: PostDetail = useMemo(
-    () => ({
-      id: postId ?? "0",
-      authorId: 1,
-      title: type === "buy" ? "이거 살까 말까" : "이거 버릴까 말까",
-      imageUrls: [
-        asset("images/dummy.jpg"),
-        asset("images/dummy2.jpg"),
-        asset("images/dummy3.jpg"),
-      ],
-      description: "상세 정보 영역입니다.",
-      author: {
-        nickname: "닉네임이름",
-        avatarUrl: asset("icons/user/defaultProfile.svg"),
-      },
-      createdAt: new Date().toISOString(),
-      body: "아니 내가 이거 살지 진짜 고민을 많이 했는데 주변에서는 사지 말래 ㅠ \n솔직히 이쁘잖아!!",
-    }),
-    [postId, type],
+export default function BoardDetailPage() {
+  const navigate = useNavigate();
+  const { boardId } = useParams();
+
+  // TODO: 실제 로그인 유저로 교체
+  const me = { id: 1, nickname: "서영" };
+
+  const [post, setPost] = useState<PostDetail | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const [myVote, setMyVote] = useState<VoteVariant | null>(null);
+  const [voteCounts, setVoteCounts] = useState<{ pros: number; cons: number }>({
+    pros: 0,
+    cons: 0,
+  });
+
+  // 더미 댓글 제거됨 -> 빈 배열 초기화는 위에서 함
+  // const [comments, setComments] = useState<CommentType[]>(...);
+
+  useEffect(() => {
+    if (!boardId) return;
+
+    let alive = true;
+
+    const run = async () => {
+      setLoading(true);
+      setErrorMsg(null);
+
+      try {
+        const res = await getBoardDetail(boardId);
+        if (!alive) return;
+
+        const d = res?.data;
+
+        const mapped: PostDetail = {
+          id: d.boardId,
+          authorId: d.writer?.userId,
+          title: d.title,
+          media: (d.media?.contents ?? [])
+            .map((m: any) => {
+              // VIDEO 타입이면 mediaUrl 우선, 아니면(IMAGE) thumbnailUrl(또는 mediaUrl) 우선
+              // (backend가 이미지를 thumbnailUrl에 줄 수도 있고 mediaUrl에 줄 수도 있다고 가정)
+              const rawUrl =
+                m.type === "VIDEO"
+                  ? m.mediaUrl || m.thumbnailUrl
+                  : m.thumbnailUrl || m.mediaUrl;
+
+              const url = normalizeUrl(rawUrl);
+              if (!m.mediaId || !url) return null;
+
+              return {
+                mediaId: m.mediaId,
+                url,
+                type: m.type === "VIDEO" ? "VIDEO" : "IMAGE",
+              } as PostMedia;
+            })
+            .filter(Boolean) as PostMedia[],
+          category: d.category
+            ? { id: d.category.id, name: d.category.name }
+            : null,
+          author: {
+            nickname: d.writer?.nickname ?? "알 수 없음",
+            avatarUrl:
+              normalizeUrl(d.writer?.profileImage) ||
+              asset("icons/user/defaultProfile.svg"),
+          },
+          createdAt: d.createdAt,
+          body: d.content ?? "",
+          type: d.type,
+          isOwner: !!d.isOwner,
+        };
+
+        setPost(mapped);
+
+        setVoteCounts({
+          pros: d.vote?.agreeCount ?? 0,
+          cons: d.vote?.disagreeCount ?? 0,
+        });
+
+        setMyVote(toVoteVariant(d.vote?.myChoice ?? null));
+      } catch (e: any) {
+        if (!alive) return;
+        const serverMsg = e?.response?.data?.message;
+        setErrorMsg(serverMsg ?? e?.message ?? "상세를 불러오지 못했어.");
+        setPost(null);
+      } finally {
+        if (!alive) return;
+        setLoading(false);
+      }
+    };
+
+    run();
+
+    return () => {
+      alive = false;
+    };
+  }, [boardId]);
+
+  const handleDelete = async () => {
+    if (!boardId || !post) return;
+
+    const ok = window.confirm("게시글을 삭제하시겠습니까?");
+    if (!ok) return;
+
+    try {
+      await deleteBoard(boardId);
+      navigate(post.type === "BUY" ? "/board/buy" : "/board/bye", {
+        replace: true,
+      });
+    } catch {
+      alert("삭제에 실패했습니다.");
+    }
+  };
+
+  // ✅ VotePanel이 meta(action/from/to)를 주는 형태로 맞춤
+  const handleVote = useCallback(
+    async (meta: {
+      action: "vote" | "switch" | "unvote";
+      from: VoteVariant | null;
+      to: VoteVariant | null;
+    }) => {
+      if (!boardId) return;
+
+      // UI 즉시 반영
+      setMyVote(meta.to);
+
+      let data;
+      if (meta.action === "vote") {
+        data = await createBoardVote(boardId, meta.to === "pros");
+      } else if (meta.action === "switch") {
+        data = await updateBoardVote(boardId, meta.to === "pros");
+      } else {
+        data = await deleteBoardVote(boardId);
+      }
+
+      const nextCounts = toVoteCounts(data);
+      setVoteCounts(nextCounts);
+    },
+    [boardId],
   );
 
-  const [voteCounts, setVoteCounts] = useState({ pros: 23, cons: 17 });
+  // ===== 댓글 로직 =====
+  const [comments, setComments] = useState<CommentType[]>([]);
+  const [commentSort, setCommentSort] = useState<"latest" | "popular">("latest");
 
-  const [comments, setComments] = useState<CommentType[]>([
-    {
-      id: 1,
-      user: { id: 1, nickname: "닉네임 이거 탐난다" },
-      content: "물욕최고조 나였으면 이거 산다",
-      createdAt: new Date().toISOString(),
-      likesTotalCount: 2,
-      likedByMe: false,
-      parentId: null,
-    },
-    {
-      id: 2,
-      user: { id: 2, nickname: "닉네임 ㅇㅇㅇ" },
-      content: "이거 사도 됨. 지금이 타이밍",
-      createdAt: new Date().toISOString(),
-      likesTotalCount: 0,
-      likedByMe: false,
-      parentId: null,
-    },
-    {
-      id: 3,
-      user: { id: 3, nickname: "대댓글러" },
-      content: "동의함 ㅋㅋ",
-      createdAt: new Date().toISOString(),
-      likesTotalCount: 1,
-      likedByMe: true,
-      parentId: 1,
-    },
-    {
-      id: 4,
-      user: { id: 4, nickname: "대댓글러2" },
-      content: "난 반대..",
-      createdAt: new Date().toISOString(),
-      likesTotalCount: 0,
-      likedByMe: false,
-      parentId: 1,
-    },
-  ]);
+  const fetchComments = async (sort = commentSort) => {
+    if (!boardId) return;
+    try {
+      const res = await getBoardComments(boardId, sort);
+      console.log("Flux: fetchComments res (Check isLiked & repCount)", res);
+      // API 응답 매핑
+      const mapped: CommentType[] = res.contents.map((c) => ({
+        id: c.commentId,
+        user: { id: c.writer.userId, nickname: c.writer.nickname },
+        content: c.content,
+        createdAt: c.createdAt,
+        likesTotalCount: c.likeCount,
+        likedByMe: c.isLiked,
+        parentId: null, // 1차 댓글
+        replyCount: c.replyCount,
+      }));
+      setComments(mapped);
+    } catch (e) {
+      console.error(e);
+    }
+  };
 
-  const handleVote = async (variant: "pros" | "cons") => {
-    setVoteCounts((prev) =>
-      variant === "pros"
-        ? { pros: prev.pros + 1, cons: prev.cons }
-        : { pros: prev.pros, cons: prev.cons + 1 },
-    );
-    return { counts: voteCounts };
+  useEffect(() => {
+    fetchComments();
+  }, [boardId, commentSort]);
+
+  const handleSortChange = (sort: "latest" | "popular") => {
+    setCommentSort(sort);
   };
 
   const handleCreateComment = async ({
@@ -113,33 +246,49 @@ export default function BoardDetailPage({ type }: BoardDetailProps) {
     content: string;
     parentId: CommentType["id"] | null;
   }) => {
-    const newComment: CommentType = {
-      id: Math.random().toString(36).slice(2),
-      user: { id: me.id, nickname: me.nickname },
-      content,
-      createdAt: new Date().toISOString(),
-      likesTotalCount: 0,
-      likedByMe: false,
-      parentId,
-    };
-    setComments((prev) => [newComment, ...prev]);
+    if (!boardId) return;
+    await createComment({ boardId, parentId: parentId ?? null, content });
+    // 목록 갱신 (단순화를 위해 전체 리로드, 추후 최적화 가능)
+    // 대댓글 작성 시에는 해당 부모의 답글만 리로드하거나 전체 리로드
+    // 여기선 일단 심플하게 기존 fetchComments 로직 사용 (대댓글은 다시 펼쳐야 보일 수 있음. UX 개선 필요시 로직 추가)
+    
+    if (parentId) {
+      // 대댓글 작성 시: 답글만 다시 불러오기 (화면 깜빡임 방지)
+      await handleLoadReplies(parentId);
+    } else {
+      // 1차 댓글 작성 시: 전체 다시 불러오기
+      await fetchComments();
+    }
   };
 
   const handleToggleLike = async (
     commentId: CommentType["id"],
     next: boolean,
   ) => {
-    setComments((prev) =>
-      prev.map((c) =>
-        c.id === commentId
-          ? {
-              ...c,
-              likedByMe: next,
-              likesTotalCount: Math.max(0, c.likesTotalCount + (next ? 1 : -1)),
-            }
-          : c,
-      ),
-    );
+    try {
+      if (next) {
+        await likeComment(commentId);
+      } else {
+        await unlikeComment(commentId);
+      }
+      // 로컬 상태 업데이트
+      setComments((prev) =>
+        prev.map((c) =>
+          c.id === commentId
+            ? {
+                ...c,
+                likedByMe: next,
+                likesTotalCount: Math.max(
+                  0,
+                  c.likesTotalCount + (next ? 1 : -1),
+                ),
+              }
+            : c,
+        ),
+      );
+    } catch (e) {
+      console.error(e);
+    }
   };
 
   const handleUpdateComment = async ({
@@ -149,65 +298,113 @@ export default function BoardDetailPage({ type }: BoardDetailProps) {
     commentId: CommentType["id"];
     content: string;
   }) => {
+    await updateComment(commentId, { content });
     setComments((prev) =>
       prev.map((c) => (c.id === commentId ? { ...c, content } : c)),
     );
   };
 
   const handleDeleteComment = async (commentId: CommentType["id"]) => {
+    if (!window.confirm("댓글을 삭제하시겠습니까?")) return;
+    await deleteComment(commentId);
     setComments((prev) => prev.filter((c) => c.id !== commentId));
   };
 
-  const cardBase = "bg-white";
+  const handleLoadReplies = async (parentId: CommentType["id"]) => {
+    try {
+      const res = await getCommentReplies(parentId);
+      console.log("Flux: getCommentReplies res (Check writer object)", res);
+      
+      const newReplies: CommentType[] = res.contents.map((c: any) => ({
+        id: c.commentId,
+        user: {
+          // 답글 API는 writer 객체 대신 writerId, nickname이 평문으로 오는 것으로 보임
+          id: c.writer?.userId ?? c.writerId ?? -1,
+          nickname: c.writer?.nickname ?? c.nickname ?? "알 수 없음",
+        },
+        content: c.content,
+        createdAt: c.createdAt,
+        likesTotalCount: c.likeCount,
+        // 답글의 isLiked도 확인 필요. 일단 c.isLiked 없으면 false
+        likedByMe: !!c.isLiked,
+        parentId: parentId, 
+        replyCount: 0,
+      }));
+
+      setComments((prev) => {
+        // 기존에 있던 해당 부모의 대댓글들은 제거하고 새로 받아온 걸로 교체 (중복 방지)
+        const filtered = prev.filter((c) => c.parentId !== parentId);
+        return [...filtered, ...newReplies];
+      });
+    } catch (e) {
+      console.error(e);
+    }
+  };
 
   const renderCommentPanel = () => (
     <CommentPanel
       comments={comments}
       me={me}
-      postAuthorId={post.authorId}
+      postAuthorId={post?.authorId ?? -1}
       onCreate={handleCreateComment}
       onToggleLike={handleToggleLike}
       onUpdate={handleUpdateComment}
       onDelete={handleDeleteComment}
+      onLoadReplies={handleLoadReplies}
+      onSortChange={handleSortChange}
     />
   );
+
+  if (loading) {
+    return (
+      <div className="mx-auto w-full max-w-4xl px-4 md:px-8 lg:px-10 py-16 text-center text-sm text-grayscale-dark/60">
+        불러오는 중...
+      </div>
+    );
+  }
+
+  if (errorMsg) {
+    return (
+      <div className="mx-auto w-full max-w-4xl px-4 md:px-8 lg:px-10 py-16 text-center text-sm text-red-500">
+        {errorMsg}
+      </div>
+    );
+  }
+
+  if (!post) {
+    return (
+      <div className="mx-auto w-full max-w-4xl px-4 md:px-8 lg:px-10 py-16 text-center text-sm text-grayscale-dark/60">
+        삭제됐거나 존재하지 않는 게시글이야.
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 md:px-8 lg:px-10">
       {/* Desktop */}
       <div className="hidden md:grid grid-cols-[6fr_5fr] gap-8 py-10">
+        {/* LEFT */}
         <section className="min-w-0 space-y-6">
-          <div className={`${cardBase}`}>
-            <div className="relative h-100 w-100 bg-grayscale-light/30">
-              <ImageCarousel urls={post.imageUrls} className="h-100 w-100" />
+          <div className="bg-white">
+            <div className="relative w-full aspect-square bg-black">
+              <MediaCarousel media={post.media} className="absolute inset-0" />
               <div className="pointer-events-none absolute inset-0 ring-1 ring-black/5" />
             </div>
           </div>
 
-          <div className={`${cardBase} rounded-lg text-left`}>
-            <div className="text-xl font-extrabold text-grayscale-dark">
-              {post.title}
-            </div>
-
-            <div className="mt-2 flex items-center gap-2 text-sm font-medium text-grayscale-dark/60">
-              <img
-                src={
-                  post.author.avatarUrl ??
-                  asset("icons/user/defaultProfile.svg")
-                }
-                onError={(e) =>
-                  (e.currentTarget.src = asset("icons/user/defaultProfile.svg"))
-                }
-                alt=""
-                className="h-6 w-6 rounded-full object-cover"
-                draggable={false}
-              />
-              <span className="font-bold text-grayscale-dark/80">
-                {post.author.nickname}
-              </span>
-              <span className="text-grayscale-dark/30">·</span>
-              <span>{new Date(post.createdAt).toLocaleString()}</span>
-            </div>
+          <div className="bg-white rounded-lg text-left p-6">
+            <BoardDetailHeader
+              title={post.title}
+              categoryName={post.category?.name}
+              authorNickname={post.author.nickname}
+              avatarUrl={post.author.avatarUrl}
+              createdAt={post.createdAt}
+              isOwner={post.isOwner}
+              onEdit={() =>
+                navigate(`/board/upload?mode=edit&boardId=${post.id}`)
+              }
+              onDelete={handleDelete}
+            />
 
             <div className="mt-6 space-y-3">
               <div className="text-sm font-extrabold text-grayscale-dark">
@@ -220,18 +417,18 @@ export default function BoardDetailPage({ type }: BoardDetailProps) {
           </div>
         </section>
 
+        {/* RIGHT */}
         <aside className="sticky top-24 h-[calc(100vh-96px)]">
           <div className="flex h-full min-h-0 flex-col gap-5">
-            <div className={`${cardBase} rounded-lg`}>
+            <div className="bg-white rounded-lg">
               <VotePanel
-                postId={post.id}
-                initialVote={null}
-                initialCounts={voteCounts}
+                vote={myVote}
+                counts={voteCounts}
                 onVote={handleVote}
                 allowUnvote
               />
             </div>
-            <div className={`${cardBase} flex-1 min-h-0 rounded-lg`}>
+            <div className="bg-white flex-1 min-h-0 rounded-lg">
               {renderCommentPanel()}
             </div>
           </div>
@@ -240,23 +437,22 @@ export default function BoardDetailPage({ type }: BoardDetailProps) {
 
       {/* Mobile */}
       <div className="md:hidden py-6 space-y-5">
-        <div className={`${cardBase} rounded-lg`}>
-          <div className="relative h-80 w-full bg-grayscale-light/30">
-            <ImageCarousel
-              urls={post.imageUrls}
-              className="h-80 w-full"
+        <div className="bg-white rounded-lg overflow-hidden">
+          <div className="relative w-full aspect-square bg-black">
+            <MediaCarousel
+              media={post.media}
+              className="absolute inset-0"
               rounded
             />
             <div className="pointer-events-none absolute inset-0 ring-1 ring-black/5" />
           </div>
         </div>
 
-        <div className={`${cardBase} rounded-lg`}>
+        <div className="bg-white rounded-lg">
           <div className="p-2">
             <VotePanel
-              postId={post.id}
-              initialVote={null}
-              initialCounts={voteCounts}
+              vote={myVote}
+              counts={voteCounts}
               onVote={handleVote}
               allowUnvote
             />
@@ -266,8 +462,10 @@ export default function BoardDetailPage({ type }: BoardDetailProps) {
         <MobileTabs
           post={post}
           comments={comments}
-          cardBase={cardBase}
+          cardBase="bg-white"
           renderCommentPanel={renderCommentPanel}
+          onEdit={() => navigate(`/board/upload?mode=edit&boardId=${post.id}`)}
+          onDelete={handleDelete}
         />
       </div>
     </div>
@@ -281,11 +479,15 @@ function MobileTabs({
   comments,
   cardBase,
   renderCommentPanel,
+  onEdit,
+  onDelete,
 }: {
   post: PostDetail;
   comments: CommentType[];
   cardBase: string;
   renderCommentPanel: () => React.ReactNode;
+  onEdit: () => void;
+  onDelete: () => void;
 }) {
   const [tab, setTab] = useState<"detail" | "comment">("detail");
 
@@ -319,29 +521,16 @@ function MobileTabs({
 
       {tab === "detail" ? (
         <div className="p-6 text-left">
-          <div className="text-lg font-extrabold text-grayscale-dark">
-            {post.title}
-          </div>
-
-          <div className="mt-2 flex items-center gap-2 text-sm font-medium text-grayscale-dark/60">
-            <img
-              src={
-                post.author.avatarUrl ??
-                `${import.meta.env.BASE_URL}icons/user/defaultProfile.svg`
-              }
-              onError={(e) =>
-                (e.currentTarget.src = `${import.meta.env.BASE_URL}icons/user/defaultProfile.svg`)
-              }
-              alt=""
-              className="h-6 w-6 rounded-full object-cover"
-              draggable={false}
-            />
-            <span className="font-bold text-grayscale-dark/80">
-              {post.author.nickname}
-            </span>
-            <span className="text-grayscale-dark/30">·</span>
-            <span>{new Date(post.createdAt).toLocaleString()}</span>
-          </div>
+          <BoardDetailHeader
+            title={post.title}
+            categoryName={post.category?.name}
+            authorNickname={post.author.nickname}
+            avatarUrl={post.author.avatarUrl}
+            createdAt={post.createdAt}
+            isOwner={post.isOwner}
+            onEdit={onEdit}
+            onDelete={onDelete}
+          />
 
           <div className="mt-5 text-sm font-extrabold text-grayscale-dark">
             내용
@@ -357,75 +546,118 @@ function MobileTabs({
   );
 }
 
-/* ================== ImageCarousel ================== */
+/* ================== MediaCarousel ================== */
 
-function ImageCarousel({
-  urls,
+function MediaCarousel({
+  media,
   className = "",
   rounded = false,
-}: ImageCarouselProps) {
-  const images = urls.length
-    ? urls
-    : [`${import.meta.env.BASE_URL}images/dummy.jpg`];
+}: {
+  media: { url: string; type: "IMAGE" | "VIDEO" }[];
+  className?: string;
+  rounded?: boolean;
+}) {
   const [index, setIndex] = useState(0);
+  const [items, setItems] = useState(media);
+
+  useEffect(() => {
+    setItems(media);
+    setIndex(0);
+  }, [media]);
+
+  if (!items.length) {
+    return (
+      <div
+        className={[
+          "aspect-square w-full flex items-center justify-center bg-gray-100",
+          rounded ? "rounded-lg" : "",
+          className,
+        ].join(" ")}
+      >
+        <img
+          src="/mango.svg"
+          alt="기본 이미지"
+          className="h-1/2 w-1/2 opacity-50 object-contain grayscale"
+        />
+      </div>
+    );
+  }
+
+  const safeIndex = Math.min(index, items.length - 1);
 
   return (
     <div className={["relative", className].join(" ")}>
       <div
         className={[
-          "overflow-hidden bg-grayscale-light/30",
+          "aspect-square w-full overflow-hidden bg-black",
           rounded ? "rounded-lg" : "",
         ].join(" ")}
       >
         <div
-          className="flex h-full transition-transform duration-300 ease-out"
-          style={{ transform: `translateX(-${index * 100}%)` }}
+          className="flex h-full w-full transition-transform duration-300 ease-out"
+          style={{ transform: `translateX(-${safeIndex * 100}%)` }}
         >
-          {images.map((src, i) => (
-            <div key={i} className="h-full w-full shrink-0">
-              <img
-                src={src}
-                alt={`image-${i}`}
-                className="h-full w-full object-cover"
-                draggable={false}
-                onError={(e) =>
-                  (e.currentTarget.src = `${import.meta.env.BASE_URL}images/dummy.jpg`)
-                }
-              />
+          {items.map((m, i) => (
+            <div
+              key={`${m.url}-${i}`}
+              className="h-full w-full shrink-0 bg-black"
+            >
+              {m.type === "VIDEO" ? (
+                <video
+                  src={m.url}
+                  className="h-full w-full object-contain"
+                  controls
+                  playsInline
+                  preload="metadata"
+                />
+              ) : (
+                <img
+                  src={m.url}
+                  alt={`media-${i}`}
+                  className="h-full w-full object-contain"
+                  draggable={false}
+                  onError={() => {
+                    setItems((prev) => prev.filter((x) => x.url !== m.url));
+                    setIndex((cur) =>
+                      Math.max(0, Math.min(cur, items.length - 2)),
+                    );
+                  }}
+                />
+              )}
             </div>
           ))}
         </div>
       </div>
 
-      {images.length > 1 && (
+      {items.length > 1 && (
         <>
           <ArrowButton
             dir="left"
             onClick={() =>
-              setIndex((i) => (i - 1 + images.length) % images.length)
+              setIndex((i) => (i - 1 + items.length) % items.length)
             }
             variant="floating"
-            ariaLabel="이전 이미지"
+            ariaLabel="이전 미디어"
             inset
           />
           <ArrowButton
             dir="right"
-            onClick={() => setIndex((i) => (i + 1) % images.length)}
+            onClick={() => setIndex((i) => (i + 1) % items.length)}
             variant="floating"
-            ariaLabel="다음 이미지"
+            ariaLabel="다음 미디어"
             inset
           />
         </>
       )}
 
-      {images.length > 1 && (
+      {items.length > 1 && (
         <div className="pointer-events-none absolute bottom-2 left-0 right-0 flex justify-center gap-1.5">
-          {images.map((_, i) => (
+          {items.map((_, i) => (
             <span
               key={i}
               className={[
                 "h-1.5 w-1.5 rounded-full",
-                i === index ? "bg-white" : "bg-white/40",
+                i === safeIndex ? "bg-white" : "bg-white/40",
               ].join(" ")}
             />
           ))}

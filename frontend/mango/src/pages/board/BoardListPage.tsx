@@ -1,117 +1,79 @@
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
+import CategoryBar from "../../components/list/CategoryBar";
 import BoardPostCard, {
   type CommunityPost,
 } from "../../components/board/BoardPostCard";
-
-type BoardType = "buy" | "bye";
-type SortKey = "latest" | "popular";
+import {
+  getBoardList,
+  type BoardSort,
+  type BoardType,
+} from "../../service/core/boards/fetchBoardList";
 
 type Props = { type: BoardType };
 
-// 업로드에서 넘어오는 state 타입(임시)
-type NavState = {
-  newPost?: CommunityPost;
-};
-
-const DUMMY_POSTS: CommunityPost[] = [
-  {
-    id: 1,
-    title: "이거진짜 고민돼요",
-    img: "/images/dummy.jpg",
-    created_at: "2026-01-25T10:30:00",
-    view_count: 120,
-  },
-  {
-    id: 2,
-    title: "저는 아직 잘 모르겠어요",
-    img: "/images/dummy.jpg",
-    created_at: "2026-01-25T12:45:00",
-    view_count: 540,
-  },
-  {
-    id: 3,
-    title: "어떻게 하면 좋을까요",
-    img: "/images/dummy.jpg",
-    created_at: "2026-01-23T10:30:00",
-    view_count: 150,
-  },
-  {
-    id: 4,
-    title: "다마고치 귀엽죠",
-    img: "/images/dummy.jpg",
-    created_at: "2026-01-24T15:30:00",
-    view_count: 10,
-  },
-  {
-    id: 5,
-    title: "제 강아지가 좋아하던 인형입니다.",
-    img: "/images/dummy.jpg",
-    created_at: "2026-01-24T8:30:00",
-    view_count: 300,
-  },
-  {
-    id: 6,
-    title: "이거 어때요",
-    img: "/images/dummy.jpg",
-    created_at: "2026-01-25T11:30:00",
-    view_count: 180,
-  },
-  {
-    id: 7,
-    title: "솔직히 좀 아닌가",
-    img: "/images/dummy.jpg",
-    created_at: "2026-01-23T19:30:00",
-    view_count: 230,
-  },
-  {
-    id: 8,
-    title: "현명한 도움 구합니다",
-    img: "/images/dummy.jpg",
-    created_at: "2026-01-25T7:30:00",
-    view_count: 60,
-  },
-  {
-    id: 9,
-    title: "이거 좀 괜찮지 않나요",
-    img: "/images/dummy.jpg",
-    created_at: "2026-01-25T13:30:00",
-    view_count: 75,
-  },
-  {
-    id: 10,
-    title: "엄마가 잔소리해요",
-    img: "/images/dummy.jpg",
-    created_at: "2026-01-24T14:30:00",
-    view_count: 250,
-  },
-];
-
 export default function BoardListPage({ type }: Props) {
   const navigate = useNavigate();
-  const location = useLocation();
 
-  const [sort, setSort] = useState<SortKey>("latest");
+  const [sort, setSort] = useState<BoardSort>("latest");
+  // API로 받아온 리스트
+  const [apiPosts, setApiPosts] = useState<CommunityPost[]>([]);
 
-  // ✅ posts를 state로 관리해야 추가가 반영됨
-  const [posts, setPosts] = useState<CommunityPost[]>(DUMMY_POSTS);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // ✅ 업로드에서 넘어온 새 글을 리스트에 반영
+  const [categoryId, setCategoryId] = useState<number | null>(null);
+
+  // 업로드에서 넘어온 새 글을 로컬 리스트에 반영
   useEffect(() => {
-    const state = location.state as NavState | null;
-    const newPost = state?.newPost;
-    if (!newPost) return;
+    let alive = true;
 
-    setPosts((prev) => {
-      // 중복 방지(뒤로가기/리렌더 등)
-      if (prev.some((p) => p.id === newPost.id)) return prev;
-      return [newPost, ...prev];
-    });
+    setLoading(true);
+    setErrorMsg(null);
 
-    // ✅ location.state를 비워서 새로고침/뒤로가기 때 또 추가되는 것 방지
-    window.history.replaceState({}, document.title);
-  }, [location.state]);
+    getBoardList(type, sort)
+      .then((res) => {
+        if (!alive) return;
+        const contents = res?.data?.contents ?? [];
+        const mapped: CommunityPost[] = contents.map((it: any) => ({
+          id: it.boardId,
+          title: it.title,
+          img:
+            it.thumbnailUrl && !it.thumbnailUrl.startsWith("http")
+              ? `https://${it.thumbnailUrl}`
+              : it.thumbnailUrl || "/mango.svg",
+          created_at: it.createdAt,
+          view_count: it.viewCount,
+          popularityScore: it.popularityScore,
 
+          categoryId: it.category?.id ?? null,
+          categoryName: it.category?.name ?? null,
+        }));
+
+        setApiPosts(mapped);
+      })
+      .catch((err) => {
+        if (!alive) return;
+        setErrorMsg(err?.message ?? "목록을 불러오지 못했습니다.");
+        setApiPosts([]);
+      })
+      .finally(() => {
+        if (!alive) return;
+        setLoading(false);
+      });
+
+    return () => {
+      alive = false;
+    };
+  }, [type, sort]);
+
+  // 화면에 보여줄 posts = 로컬 새글 + API 글 (중복 제거)
+  const posts = useMemo(() => {
+    return apiPosts;
+  }, [apiPosts]);
+
+  // 정렬은 서버가 해준다고 가정하면 굳이 프론트에서 안 해도 됨
+  // (서버 정렬이 확실하면 아래 sortedPosts 대신 posts 그대로 렌더해도 됨)
   const sortedPosts = useMemo(() => {
     const copy = [...posts];
     if (sort === "latest") {
@@ -121,10 +83,20 @@ export default function BoardListPage({ type }: Props) {
           new Date(a.created_at ?? 0).getTime(),
       );
     } else {
-      copy.sort((a, b) => (b.view_count ?? 0) - (a.view_count ?? 0));
+      // 인기순 (popularityScore가 있으면 그걸로, 없으면 조회수)
+      copy.sort((a, b) => {
+        const scoreA = a.popularityScore ?? a.view_count ?? 0;
+        const scoreB = b.popularityScore ?? b.view_count ?? 0;
+        return scoreB - scoreA;
+      });
     }
     return copy;
   }, [posts, sort]);
+
+  const filteredPosts = useMemo(() => {
+    if (categoryId === null) return sortedPosts;
+    return sortedPosts.filter((p) => p.categoryId === categoryId);
+  }, [sortedPosts, categoryId]);
 
   const handleClick = (post: CommunityPost) => {
     navigate(`/board/${type}/${post.id}`);
@@ -136,6 +108,7 @@ export default function BoardListPage({ type }: Props) {
 
   return (
     <main className="mx-auto w-full max-w-5xl px-6 md:px-18 lg:px-24">
+      <CategoryBar value={categoryId} onChange={setCategoryId} />
       <div className="mt-8 mb-4 flex items-center justify-between">
         <div className="flex items-center gap-3 text-sm">
           <button
@@ -175,11 +148,31 @@ export default function BoardListPage({ type }: Props) {
       </div>
 
       <section>
-        <div className="grid gap-6 grid-cols-2 lg:grid-cols-3 xl:grid-cols-3">
-          {sortedPosts.map((post) => (
-            <BoardPostCard key={post.id} post={post} onClick={handleClick} />
-          ))}
-        </div>
+        {loading && (
+          <div className="py-16 text-center text-sm text-grayscale-dark/60">
+            불러오는 중...
+          </div>
+        )}
+
+        {!loading && errorMsg && (
+          <div className="py-16 text-center text-sm text-red-500">
+            {errorMsg}
+          </div>
+        )}
+
+        {!loading && !errorMsg && filteredPosts.length === 0 && (
+          <div className="py-20 text-center text-sm text-grayscale-dark/60">
+            아직 올라온 게시글이 없어요. 게시글을 작성해보세요!
+          </div>
+        )}
+
+        {!loading && !errorMsg && filteredPosts.length > 0 && (
+          <div className="grid gap-6 grid-cols-2 lg:grid-cols-3 xl:grid-cols-3">
+            {filteredPosts.map((post) => (
+              <BoardPostCard key={post.id} post={post} onClick={handleClick} />
+            ))}
+          </div>
+        )}
       </section>
     </main>
   );

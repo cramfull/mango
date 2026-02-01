@@ -1,37 +1,28 @@
+// src/components/board/VotePanel.tsx
 import { useMemo, useState } from "react";
 import ThumbsDownIcon from "../../assets/thumbs/ThumbsDownIcon";
 import ThumbsUpIcon from "../../assets/thumbs/ThumbsUpIcon";
 
-type VoteVariant = "pros" | "cons";
+export type VoteVariant = "pros" | "cons";
 export type VoteState = "idle" | "selected" | "disabled";
 
-type VoteCounts = {
+export type VoteCounts = {
   pros: number;
   cons: number;
 };
 
+type VoteMeta = {
+  action: "vote" | "switch" | "unvote";
+  from: VoteVariant | null;
+  to: VoteVariant | null;
+};
+
 type Props = {
-  postId?: string | number;
-  initialVote?: VoteVariant | null;
-  initialCounts?: VoteCounts;
-
-  /**
-   * 서버 연동 시:
-   * - 추천: { action: "vote" | "switch" | "unvote", from?: VoteVariant, to?: VoteVariant }
-   * - 지금은 기존 시그니처를 유지하되, 필요하면 action을 추가하는 방향이 가장 안전함.
-   */
-  onVote?: (
-    variant: VoteVariant,
-    meta?: {
-      action: "vote" | "switch" | "unvote";
-      from: VoteVariant | null;
-      to: VoteVariant | null;
-    },
-  ) => Promise<{ counts?: VoteCounts } | void>;
-
+  vote: VoteVariant | null; // ✅ 부모가 내려줌 (단일 소스)
+  counts: VoteCounts; // ✅ 부모가 내려줌 (단일 소스)
+  onVote: (meta: VoteMeta) => Promise<void>; // ✅ 서버 호출+상태반영은 부모에서
   allowUnvote?: boolean;
   className?: string;
-
   prosLabel?: string;
   consLabel?: string;
 };
@@ -53,12 +44,10 @@ const getVoteButtonStyle = (variant: VoteVariant, state: VoteState) => {
           press: "active:bg-cons-press",
         };
 
-  if (state === "idle") {
+  if (state === "idle")
     return `${base} ${palette.bg} border-transparent ${palette.press}`;
-  }
-  if (state === "selected") {
+  if (state === "selected")
     return `${base} bg-white ${palette.borderColor} ${palette.press}`;
-  }
   return `${base} bg-white border-grayscale-light opacity-60 ${palette.press}`;
 };
 
@@ -70,17 +59,15 @@ function clampPct(n: number) {
 }
 
 export default function VotePanel({
-  initialVote = null,
-  initialCounts = { pros: 0, cons: 0 },
+  vote,
+  counts,
   onVote,
   allowUnvote = true,
   className = "",
   prosLabel = "찬성",
   consLabel = "반대",
 }: Props) {
-  const [vote, setVote] = useState<VoteVariant | null>(initialVote);
-  const [counts, setCounts] = useState<VoteCounts>(initialCounts);
-  const [loading, setLoading] = useState<null | VoteVariant>(null);
+  const [loading, setLoading] = useState(false);
 
   const getState = (variant: VoteVariant): VoteState => {
     if (vote === null) return "idle";
@@ -98,59 +85,31 @@ export default function VotePanel({
 
   const handleClick = async (variant: VoteVariant) => {
     if (loading) return;
-
     if (!allowUnvote && vote !== null) return;
 
     const prevVote = vote;
 
-    // nextVote 결정
-    let nextVote: VoteVariant | null = variant;
     let action: "vote" | "switch" | "unvote" = "vote";
+    let nextVote: VoteVariant | null = variant;
 
     if (prevVote === null) {
-      // 처음 투표
       action = "vote";
       nextVote = variant;
     } else if (prevVote === variant) {
-      // 같은 버튼 다시 누름 -> 취소
       if (!allowUnvote) return;
       action = "unvote";
       nextVote = null;
     } else {
-      // 반대편으로 변경
       if (!allowUnvote) return;
       action = "switch";
       nextVote = variant;
     }
 
-    // 낙관적 업데이트 (전이 기반)
-    setVote(nextVote);
-    setCounts((prev) => {
-      let { pros, cons } = prev;
-
-      // 1) 이전 표 제거
-      if (prevVote === "pros") pros = Math.max(0, pros - 1);
-      if (prevVote === "cons") cons = Math.max(0, cons - 1);
-
-      // 2) 다음 표 반영
-      if (nextVote === "pros") pros = pros + 1;
-      if (nextVote === "cons") cons = cons + 1;
-
-      return { pros, cons };
-    });
-
-    if (!onVote) return;
-
     try {
-      setLoading(variant);
-      const res = await onVote(variant, {
-        action,
-        from: prevVote,
-        to: nextVote,
-      });
-      if (res && "counts" in res && res.counts) setCounts(res.counts);
+      setLoading(true);
+      await onVote({ action, from: prevVote, to: nextVote });
     } finally {
-      setLoading(null);
+      setLoading(false);
     }
   };
 
@@ -163,7 +122,6 @@ export default function VotePanel({
         className,
       ].join(" ")}
     >
-      {/* 게이지바: 투표 전 회색 / 투표 후 분할 */}
       <div className="mb-3">
         <div className="h-6 w-full overflow-hidden rounded-full bg-grayscale-light/40">
           {!voted ? (
@@ -182,7 +140,6 @@ export default function VotePanel({
           )}
         </div>
 
-        {/* 퍼센트 */}
         <div className="mt-2 flex items-center justify-between text-xs font-semibold">
           <span
             className={voted ? "text-pros-color" : "text-grayscale-dark/60"}
@@ -197,7 +154,6 @@ export default function VotePanel({
         </div>
       </div>
 
-      {/* 버튼 */}
       <div className="flex items-center justify-between gap-2">
         <button
           type="button"

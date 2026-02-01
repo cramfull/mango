@@ -1,143 +1,224 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useSearchParams, useNavigate } from "react-router-dom";
 import Button from "../../components/buttons/Button";
+import type { MediaType } from "../../type/media/mediaType";
+import useCategories from "../../hooks/useCategories";
+import { postMedia } from "../../service/media/fetchMedia";
+import { getBoardDetail } from "../../service/core/boards/getBoardDetail";
+import updateBoard, {
+  type UpdateBoardReq,
+} from "../../service/core/boards/updateBoard";
+import postBoard from "../../service/core/boards/fetchBoardRegister";
+import useMediaStatus from "../../hooks/useMediaStatus";
 
-type BoardType = "buy" | "bye";
+type UploadItem = {
+  mediaId?: number;
+  file?: File;
+  preview: {
+    url: string;
+    FileType: MediaType;
+  };
+};
 
-interface PreviewProps {
-  url: string;
-  file: File;
-}
+type BoardType = "BUY" | "BYE";
 
 const BoardUploadPage = () => {
   const navigate = useNavigate();
 
+  //#region 상태 관리
   const [isDisabled, setIsDisabled] = useState(true);
 
-  const [boardType, setBoardType] = useState<BoardType>("buy");
+  // 미디어 상태
+  const [items, setItems] = useState<UploadItem[]>([]);
+  const [mediaIds, setMediaIds] = useState<number[]>([]);
+  const [uploading, setUploading] = useState(false);
+
+  // 게시글 상태
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
+  const [selected, setSelected] = useState(0);
+  const [type, setType] = useState<BoardType | "">("");
+  //#endregion
 
-  // 이미지 미리보기
-  const [previewList, setPreviewList] = useState<PreviewProps[]>([]);
+  const [searchParams] = useSearchParams();
+  const mode = searchParams.get("mode"); // "edit"
+  const editBoardId = searchParams.get("boardId"); // "7" 같은 문자열
+  const isEdit = mode === "edit" && !!editBoardId;
 
-  useEffect(() => {
-    const ok = previewList.length > 0 && !!title.trim() && !!content.trim();
-    setIsDisabled(!ok);
-  }, [previewList.length, title, content]);
+  const MAX_COUNT = 5;
 
-  // 언마운트/전체 교체 시 메모리 해제
-  useEffect(() => {
-    return () => {
-      previewList.forEach((p) => URL.revokeObjectURL(p.url));
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const handleAddFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.files) return;
 
-  const handleAddPreview = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files) return;
+    const currentCount = items.length;
+    const availableCount = MAX_COUNT - currentCount;
 
-    const newPreview: PreviewProps[] = [];
+    const selectedFiles = Array.from(e.target.files).slice(0, availableCount);
 
-    for (let i = 0; i < files.length; i++) {
-      const f = files[i];
-      const isImage = f.type.startsWith("image/");
-      if (!isImage) continue;
+    const newItems: UploadItem[] = selectedFiles
+      .filter(
+        (file) =>
+          file.type.startsWith("image/") || file.type.startsWith("video/"),
+      )
+      .map((file) => ({
+        file,
+        preview: {
+          url: URL.createObjectURL(file),
+          FileType: file.type.startsWith("video/") ? "VIDEO" : "IMAGE",
+        },
+      }));
 
-      newPreview.push({
-        url: URL.createObjectURL(f),
-        file: f,
+    // 추가 전 길이 기억
+    const baseIndex = items.length;
+
+    setItems((prev) => [...prev, ...newItems]);
+
+    try {
+      setUploading(true);
+
+      const uploadedMediaIds = await postMedia(selectedFiles); // number[]
+
+      // baseIndex부터 newItems 길이만큼 mediaId 매칭
+      setItems((prev) => {
+        const next = [...prev];
+        for (let i = 0; i < newItems.length; i++) {
+          const idx = baseIndex + i;
+          if (next[idx])
+            next[idx] = { ...next[idx], mediaId: uploadedMediaIds[i] };
+        }
+        return next;
       });
+
+      // mediaIds도 동기화
+      setMediaIds((prev) => [...prev, ...uploadedMediaIds]);
+    } catch (err) {
+      console.error("미디어 업로드 실패", err);
+
+      // 실패한 preview 롤백
+      setItems((prev) => {
+        newItems.forEach((it) => URL.revokeObjectURL(it.preview.url));
+        return prev.slice(0, prev.length - newItems.length);
+      });
+    } finally {
+      setUploading(false);
     }
 
-    setPreviewList((prev) => {
-      // 기존 + 신규 합쳐서 최대 5개
-      const merged = [...prev, ...newPreview].slice(0, 5);
-      // 초과로 잘린 애들은 메모리 해제
-      const overflow = [...prev, ...newPreview].slice(5);
-      overflow.forEach((p) => URL.revokeObjectURL(p.url));
-      return merged;
-    });
-
-    // 같은 파일 다시 선택 가능하게 초기화
-    e.currentTarget.value = "";
+    e.target.value = "";
   };
 
-  const handleDeletePreview = (idx: number) => {
-    setPreviewList((prev) => {
-      URL.revokeObjectURL(prev[idx].url);
-      return prev.filter((_, i) => i !== idx);
+  const handleDeleteItem = (index: number) => {
+    setItems((prev) => {
+      URL.revokeObjectURL(prev[index].preview.url);
+      return prev.filter((_, i) => i !== index);
     });
+
+    setMediaIds((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const handleSubmit = () => {
-    if (isDisabled) return;
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!type) return;
 
-    // TODO: API 연동
-    // - 보낼 때는 previewList의 file들을 FormData로 묶어서 업로드
-    // const form = new FormData();
-    // previewList.forEach(p => form.append("images", p.file));
-    // form.append("type", boardType);
-    // form.append("title", title);
-    // form.append("content", content);
+    const payload: UpdateBoardReq = {
+      title,
+      content,
+      type: type as BoardType,
+      categoryId: selected,
+    };
 
-    navigate(`/board/${boardType}`, {
-      state: {
-        newPost: {
-          id: Date.now(),
-          title,
-          img: previewList[0]?.url ?? "/images/dummy.jpg",
-          created_at: new Date().toISOString(),
-          view_count: 0,
-        },
-      },
-    });
+    // [임시 조치] 백엔드 500 에러(Duplicate Key) 방지를 위해 수정 시에는 미디어 ID 전송 제외
+    // 추후 백엔드 fix 되면 주석 해제하여 활성화 필요
+    // if (mediaIds.length > 0) payload.mediaIds = mediaIds;
+
+    if (isEdit) {
+      await updateBoard(editBoardId!, payload);
+      navigate(type === "BUY" ? "/board/buy" : "/board/bye", { replace: true });
+      return;
+    }
+
+    await postBoard(title, content, selected, type, mediaIds);
+
+    navigate(type === "BUY" ? "/board/buy" : "/board/bye", { replace: true });
   };
+
+  const { categories, isLoading } = useCategories();
+  const { isAllCompleted, isAnyFailed } = useMediaStatus(mediaIds);
+  useEffect(() => {
+    if (!isEdit) return;
+
+    const run = async () => {
+      const res = await getBoardDetail(editBoardId!);
+      const d = res.data;
+
+      setTitle(d.title ?? "");
+      setContent(d.content ?? "");
+      setSelected(d.category?.id ?? 0);
+      setType(d.type);
+
+      const mediaContents = d.media?.contents ?? [];
+
+      const mappedItems: UploadItem[] = mediaContents
+        .map((m: any) => {
+          let url = m.thumbnailUrl ?? m.mediaUrl;
+          // URL 프로토콜 보정 (http로 시작하지 않으면 https:// 붙임)
+          if (url && !url.startsWith("http")) {
+            url = `https://${url}`;
+          }
+
+          if (!m.mediaId || !url) return null;
+
+          const fileType: MediaType = m.type === "VIDEO" ? "VIDEO" : "IMAGE";
+
+          return {
+            mediaId: m.mediaId,
+            preview: { url, FileType: fileType },
+          } as UploadItem;
+        })
+        .filter(Boolean);
+
+      setItems(mappedItems);
+
+      setMediaIds(mappedItems.map((it) => it.mediaId!).filter(Boolean));
+    };
+
+    run();
+  }, [isEdit, editBoardId]);
+
+  useEffect(() => {
+    const hasRequiredFields =
+      !!title && !!content && selected !== 0 && !!type && !isAnyFailed;
+
+    const mediaOk = items.length === 0 ? true : isAllCompleted;
+
+    setIsDisabled(!(hasRequiredFields && mediaOk) || uploading);
+  }, [
+    items.length,
+    title,
+    content,
+    selected,
+    type,
+    isAllCompleted,
+    isAnyFailed,
+    uploading,
+  ]);
+
+  if (isLoading) return <div>로딩 중. . .</div>;
 
   return (
     <>
-      <main className="px-6 flex min-h-[calc(100dvh-64px-80px)] flex-col items-center lg:py-4">
+      <main className="px-6 flex flex-col items-center lg:py-4">
         <form
-          className="w-full lg:max-w-150 flex-1"
-          onSubmit={(e) => e.preventDefault()}
+          id="post-board"
+          onSubmit={handleSubmit}
+          className="w-full lg:max-w-150"
         >
           <section className="flex flex-col gap-4 py-3 font-bold border border-transparent border-b-grayscale-border">
-            <h1 className="text-xl text-left">게시글 작성</h1>
+            <h1 className="text-xl text-left">게시글 정보</h1>
 
-            {/* 살말 선택 */}
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={() => setBoardType("buy")}
-                className={[
-                  "rounded-full px-4 py-2 text-sm font-extrabold border transition",
-                  boardType === "buy"
-                    ? "bg-primary-accent text-white border-transparent"
-                    : "bg-white text-grayscale-dark border-grayscale-light",
-                ].join(" ")}
-              >
-                살까말까
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setBoardType("bye")}
-                className={[
-                  "rounded-full px-4 py-2 text-sm font-extrabold border transition",
-                  boardType === "bye"
-                    ? "bg-primary-accent text-white border-transparent"
-                    : "bg-white text-grayscale-dark border-grayscale-light",
-                ].join(" ")}
-              >
-                버릴까말까
-              </button>
-            </div>
-
-            {/* 이미지 업로드 영역 */}
+            {/** 이미지 업로드 영역 */}
             <div className="flex gap-3 overflow-x-auto">
               {/* 업로드 버튼 */}
-              {previewList.length < 5 && (
+              {items.length < MAX_COUNT && (
                 <label
                   htmlFor="previews"
                   className="flex items-center justify-center bg-grayscale-border size-20 rounded-sm border border-grayscale-border cursor-pointer shrink-0"
@@ -148,30 +229,46 @@ const BoardUploadPage = () => {
                       alt="image upload"
                     />
                     <p className="tracking-widest text-grayscale-default">
-                      {previewList.length}/5
+                      {items.length}/{MAX_COUNT}
                     </p>
                   </div>
                 </label>
               )}
 
               {/* 미리보기 리스트 */}
-              {previewList.map((item, index) => (
+              {items.map((item, index) => (
                 <div
-                  key={item.url}
+                  key={item.mediaId ?? item.preview.url}
                   className="relative size-20 rounded-sm border border-grayscale-border overflow-hidden shrink-0"
                 >
-                  <img
-                    src={item.url}
-                    alt="preview"
-                    className="w-full h-full object-cover"
-                  />
+                  {item.preview.FileType === "IMAGE" ? (
+                    <img
+                      src={item.preview.url}
+                      alt="preview"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="relative w-full h-full">
+                      <video
+                        src={item.preview.url}
+                        className="w-full h-full object-cover"
+                        muted
+                        playsInline
+                      />
+                      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                        <img
+                          src="/icons/auction/upload/videoUploadIcon.svg"
+                          alt="video icon"
+                          className="size-6"
+                        />
+                      </div>
+                    </div>
+                  )}
 
-                  {/* 삭제 버튼 */}
                   <button
                     type="button"
-                    onClick={() => handleDeletePreview(index)}
+                    onClick={() => handleDeleteItem(index)}
                     className="absolute top-1 right-1 size-5 flex items-center justify-center rounded-full bg-black/60 text-white text-xs"
-                    aria-label="delete preview"
                   >
                     ✕
                   </button>
@@ -183,12 +280,10 @@ const BoardUploadPage = () => {
                 id="previews"
                 className="hidden"
                 multiple
-                accept="image/*"
-                onChange={handleAddPreview}
+                onChange={handleAddFiles}
               />
             </div>
 
-            {/* 제목 */}
             <div className="flex flex-col gap-2">
               <label htmlFor="title" className="text-left">
                 제목
@@ -203,7 +298,6 @@ const BoardUploadPage = () => {
               />
             </div>
 
-            {/* 내용 */}
             <div className="flex flex-col gap-2">
               <label htmlFor="content" className="text-left">
                 내용
@@ -216,11 +310,55 @@ const BoardUploadPage = () => {
                 onChange={(e) => setContent(e.currentTarget.value)}
               />
             </div>
+
+            <div className="flex flex-col gap-2">
+              <label htmlFor="category" className="text-left">
+                카테고리
+              </label>
+              <select
+                id="category"
+                value={selected}
+                onChange={(e) => setSelected(Number(e.target.value))}
+                className="p-3 border border-grayscale-light rounded-lg outline-none font-normal"
+                required
+              >
+                <option value={0} disabled>
+                  카테고리를 선택하세요
+                </option>
+                {categories?.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <label htmlFor="type" className="text-left">
+                글 타입
+              </label>
+              <select
+                id="type"
+                value={type}
+                onChange={(e) => setType(e.target.value as BoardType)}
+                className="p-3 border border-grayscale-light rounded-lg outline-none font-normal"
+                required
+              >
+                <option value="" disabled>
+                  타입을 선택하세요
+                </option>
+                <option value="BUY">BUY</option>
+                <option value="BYE">BYE</option>
+              </select>
+
+              <p className="text-right font-normal text-sm text-grayscale-default">
+                BUY: 삽니다 / BYE: 바이바이(판매/처분)
+              </p>
+            </div>
           </section>
 
-          {/* 웹 버튼 */}
           <Button
-            onClick={handleSubmit}
+            formId="post-board"
             className="hidden my-4 lg:block"
             disabled={isDisabled}
           >
@@ -229,9 +367,8 @@ const BoardUploadPage = () => {
         </form>
       </main>
 
-      {/* 모바일 하단 고정 버튼 */}
-      <div className="fixed inset-x-0 bottom-0 w-full lg:max-w-150 flex-1 pb-24 bg-white  p-4 lg:hidden">
-        <Button onClick={handleSubmit} disabled={isDisabled}>
+      <div className="sticky inset-x-0 bottom-0 p-4 bg-white border border-transparent border-t-grayscale-border lg:hidden">
+        <Button formId="post-board" disabled={isDisabled}>
           게시글 등록하기
         </Button>
       </div>
