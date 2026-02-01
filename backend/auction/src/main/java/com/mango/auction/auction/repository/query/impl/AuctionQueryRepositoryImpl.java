@@ -25,6 +25,7 @@ import com.mango.auction.common.dto.CursorRequestDto;
 import com.mango.auction.media.dto.response.BoardMediaResponseDto;
 import com.mango.auction.media.entity.QMedia;
 import com.mango.auction.media.entity.QProductMedia;
+import com.mango.auction.user.dto.response.WriterResponseDto;
 import com.querydsl.core.types.Expression;
 import com.querydsl.core.types.ExpressionUtils;
 import com.querydsl.core.types.Projections;
@@ -480,7 +481,7 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
         return jpaQueryFactory
             .select(Projections.constructor(AuctionShortsResponseDto.class,
                 auction.id,
-                auction.user.id,
+                Projections.constructor(WriterResponseDto.class, user.id, user.nickname, user.profileImage),
                 // 1. 카테고리 정보 조립
                 Projections.constructor(CategoryResponseDto.class, category.id, category.name),
                 auction.title,
@@ -508,6 +509,7 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
                     .exists()
             ))
             .from(auction)
+            .leftJoin(auction.user, user)
             .leftJoin(auction.category, category)
             .leftJoin(auction.productMedia, productMedia).on(productMedia.sequence.eq(1))
             .leftJoin(productMedia.media, media)
