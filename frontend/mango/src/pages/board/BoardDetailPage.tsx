@@ -178,7 +178,7 @@ export default function BoardDetailPage() {
     }
   };
 
-  // ✅ VotePanel이 meta(action/from/to)를 주는 형태로 맞춤
+  // VotePanel이 meta(action/from/to)를 주는 형태로 맞춤
   const handleVote = useCallback(
     async (meta: {
       action: "vote" | "switch" | "unvote";
@@ -318,16 +318,14 @@ export default function BoardDetailPage() {
       const newReplies: CommentType[] = res.contents.map((c: any) => ({
         id: c.commentId,
         user: {
-          // 답글 API는 writer 객체 대신 writerId, nickname이 평문으로 오는 것으로 보임
-          id: c.writer?.userId ?? c.writerId ?? -1,
-          nickname: c.writer?.nickname ?? c.nickname ?? "알 수 없음",
+          id: c.writer.userId,
+          nickname: c.writer.nickname,
         },
         content: c.content,
         createdAt: c.createdAt,
         likesTotalCount: c.likeCount,
-        // 답글의 isLiked도 확인 필요. 일단 c.isLiked 없으면 false
-        likedByMe: !!c.isLiked,
-        parentId: parentId, 
+        likedByMe: c.isLiked,
+        parentId: parentId,
         replyCount: 0,
       }));
 
@@ -608,6 +606,15 @@ function MediaCarousel({
                   className="h-full w-full object-contain"
                   controls
                   playsInline
+                  autoPlay
+                  loop
+                  ref={(v) => {
+                    if (v && !v.dataset.initialized) {
+                      v.muted = true;
+                      v.dataset.initialized = "true";
+                      v.play().catch(() => {});
+                    }
+                  }}
                   preload="metadata"
                 />
               ) : (
