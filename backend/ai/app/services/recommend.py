@@ -68,7 +68,7 @@ class RecommendService:
             logger.info(f"✅ DB 검색 결과 개수: {len(metadatas)}개")
 
             # 6. 결과가 아예 없을 때의 방어 로직 (데이터가 적은 초기 단계 대비)
-            if not metadatas:
+            if  len(metadatas) == 0:
                 logger.warning("⚠️ 조건에 맞는 데이터가 없습니다. 필터 없이 5개를 샘플로 반환합니다.")
                 fallback_query = db_manager.collection.query(
                     query_embeddings=[user_vector],
@@ -98,7 +98,7 @@ class RecommendService:
         res = db_manager.collection.get(ids=doc_ids, include=["embeddings"])
         embeddings = res.get('embeddings')
         
-        if not embeddings or len(embeddings) == 0:
+        if  embeddings is None or len(embeddings) == 0:
             logger.warning(f"⚠️ 참조할 아이템 {doc_ids}의 임베딩이 DB에 없습니다.")
             return np.random.uniform(-0.1, 0.1, DIMENSION).tolist() 
             
