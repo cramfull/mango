@@ -27,7 +27,6 @@ import lombok.NoArgsConstructor;
 @Table(
         name = "users",
         uniqueConstraints = {
-                @UniqueConstraint(name = "uk_user_email", columnNames = {"email"}),
                 @UniqueConstraint(name = "uk_user_nickname", columnNames = {"nickname"}),
                 @UniqueConstraint(name = "uk_user_phone_number", columnNames = {"phone_number"})
         }
@@ -36,9 +35,6 @@ public class User extends BaseTime {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-
-    @NotNull
-    private String email;
 
     @NotNull
     @Column(length = 50)
