@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -29,14 +30,14 @@ public class NotificationController {
     private final NotificationService notificationService;
 
     @GetMapping(value = "/subscribe", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public SseEmitter subscribe(@RequestParam("X-USER-ID") Long userId) {
+    public SseEmitter subscribe(@RequestHeader("X-USER-ID") Long userId) {
         log.info(String.valueOf(userId));
         return notificationService.subscribe(userId);
     }
 
     @GetMapping
     public ResponseEntity<BaseResponse<ListResponseDto<NotificationResponseDto>>> getAllNotifications(
-        @RequestParam("X-USER-ID") Long userId
+        @RequestHeader("X-USER-ID") Long userId
     ) {
         ListResponseDto<NotificationResponseDto> notificationListResponseDto = notificationService.getAllUsersNotifications(
             userId);
@@ -47,7 +48,7 @@ public class NotificationController {
 
     @GetMapping("/counts")
     public ResponseEntity<BaseResponse<NotificationCountResponseDto>> getNotificationCount(
-        @RequestParam("X-USER-ID") Long userId
+        @RequestHeader("X-USER-ID") Long userId
     ) {
         NotificationCountResponseDto notificationCountResponseDto = notificationService.getUnreadNotificationCount(
             userId);
@@ -59,7 +60,7 @@ public class NotificationController {
 
     @DeleteMapping
     public ResponseEntity<BaseResponse<Void>> deleteNotifications(
-        @RequestParam("X-USER-ID") Long userId,
+        @RequestHeader("X-USER-ID") Long userId,
         @RequestBody NotificationRequestDto notificationDeleteRequestDto
     ) {
         notificationService.deleteNotifications(userId, notificationDeleteRequestDto);
@@ -70,7 +71,7 @@ public class NotificationController {
 
     @PatchMapping
     public ResponseEntity<BaseResponse<Void>> markAsReadNotification(
-        @RequestParam("X-USER-ID") Long userId,
+        @RequestHeader("X-USER-ID") Long userId,
         @RequestBody NotificationRequestDto notificationDeleteRequestDto
     ) {
         notificationService.readNotifications(userId, notificationDeleteRequestDto);
