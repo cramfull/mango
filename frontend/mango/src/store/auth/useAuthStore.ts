@@ -55,6 +55,27 @@ const useAuthStore = create<AuthStore>()(
         accessToken: state.accessToken,
         userInfo: state.userInfo,
       }),
+
+      onRehydrateStorage: () => (state, error) => {
+        if (error || !state) return;
+
+        (async () => {
+          try {
+            const response = await refreshToken();
+
+            useAuthStore.setState({
+              accessToken: response.accessToken,
+              userType: "User",
+            });
+          } catch (err) {
+            useAuthStore.setState({
+              userType: null,
+              accessToken: null,
+              userInfo: null,
+            });
+          }
+        })();
+      },
     },
   ),
 );
