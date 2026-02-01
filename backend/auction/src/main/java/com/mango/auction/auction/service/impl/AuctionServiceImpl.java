@@ -26,6 +26,9 @@ import com.mango.auction.auction.repository.AuctionRepository;
 import com.mango.auction.auction.repository.RecentAuctionRepository;
 import com.mango.auction.auction.service.AuctionRedisService;
 import com.mango.auction.auction.service.AuctionService;
+import com.mango.auction.balance.entity.AdminBalanceHistory;
+import com.mango.auction.balance.entity.AdminBalanceType;
+import com.mango.auction.balance.repository.AdminBalanceHistoryRepository;
 import com.mango.auction.bid.entity.Bid;
 import com.mango.auction.bid.service.BidService;
 import com.mango.auction.bid.service.DeliveryService;
@@ -83,6 +86,7 @@ public class AuctionServiceImpl implements AuctionService {
     private final AuctionReminderRepository auctionReminderRepository;
     private final DeliveryService deliveryService;
     private final RecentAuctionRepository recentAuctionRepository;
+    private final AdminBalanceHistoryRepository adminBalanceHistoryRepository;
 
     private final ProductMediaRepository productMediaRepository;
     private final MediaRepository mediaRepository;
@@ -684,6 +688,15 @@ public class AuctionServiceImpl implements AuctionService {
             // 낙찰 알림 전송
             notificationService.sendBidResult(auction.getUser().getId(), bid.getId(),
                 auction.getId(), auction.getTitle(), auction.getAuctionStatus());
+
+            // 관리자 거래 기록 추가
+            adminBalanceHistoryRepository.save(
+                AdminBalanceHistory
+                    .builder()
+                    .userId(userId)
+                    .adminBalanceType(AdminBalanceType.PAY)
+                    .amount(serverPrice)
+                    .build());
 
             Long savedAmount = auctionBidRequestDto.requestPrice() - serverPrice;
             return new AuctionBidResponseDto(bid.getId(), savedAmount, bid.getPrice());
