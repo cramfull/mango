@@ -58,6 +58,7 @@ spring:
 eureka:
   instance:
     prefer-ip-address: true
+    instance-id: ${spring.application.name}:${HOSTNAME}:${random.value}
     metadata-map:
       management.port: ${MANAGEMENT_PORT}
       management.path: ${MANAGEMENT_PATH}
