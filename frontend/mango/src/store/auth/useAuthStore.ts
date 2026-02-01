@@ -1,16 +1,19 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import type { UserType } from "../../type/user/userType";
 
 import fetchLogout from "../../service/core/auth/logout";
 import refreshToken from "../../service/core/auth/refreshToken";
 
-type UserType = "User" | null;
+type AuthUserType = "User" | null;
 
 interface AuthStore {
-  userType: UserType;
+  userType: AuthUserType;
   accessToken: string | null; // 로그인 시 받는 데이터
+  userInfo: UserType | null;
   login: () => Promise<string>;
-  setUserType: (type: UserType) => void;
+  setUserType: (type: AuthUserType) => void;
+  setUserInfo: (user: UserType | null) => void;
   logout: () => void;
 }
 
@@ -19,7 +22,9 @@ const useAuthStore = create<AuthStore>()(
     (set) => ({
       userType: null,
       accessToken: null,
+      userInfo: null,
       setUserType: (type) => set({ userType: type }),
+      setUserInfo: (user) => set({ userInfo: user }),
       login: async () => {
         try {
           const response = await refreshToken();
@@ -30,7 +35,7 @@ const useAuthStore = create<AuthStore>()(
           });
           return response.accessToken;
         } catch (err) {
-          set({ userType: null, accessToken: null });
+          set({ userType: null, accessToken: null, userInfo: null });
           throw err;
         }
       },
@@ -39,6 +44,7 @@ const useAuthStore = create<AuthStore>()(
         set({
           userType: null,
           accessToken: null,
+          userInfo: null,
         });
       },
     }),
@@ -47,6 +53,7 @@ const useAuthStore = create<AuthStore>()(
       partialize: (state) => ({
         userType: state.userType,
         accessToken: state.accessToken,
+        userInfo: state.userInfo,
       }),
     },
   ),

@@ -19,13 +19,17 @@ type MoneyLog = {
 
 const formatKrw = (n: number) => n.toLocaleString("ko-KR") + "원";
 
+import useAuthStore from "../../../store/auth/useAuthStore";
+
 export default function MoneyDetailPage() {
   const isApp = useIsApp(768);
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const [balance, setBalance] = useState<number>(34524);
+  const { userInfo } = useAuthStore();
+  // Sync balance with store or default to 0
+  const balance = userInfo?.balance ?? 0;
   const [withdrawOpen, setWithdrawOpen] = useState(false);
 
   const [tab, setTab] = useState<Tab>("all");
@@ -170,7 +174,16 @@ export default function MoneyDetailPage() {
           isOpen={withdrawOpen}
           onClose={closeWithdraw}
           balance={balance}
-          onWithdrawSuccess={(next: number) => setBalance(next)}
+          onWithdrawSuccess={() => {
+            // In real app, we should refetch or update store
+            // For now, let's just trigger a re-mount or assume MoneyLayout re-fetches
+            // Or better, let's expose setUserInfo and update it locally if needed,
+            // but correct way is to fetch fresh data.
+            // Given MoneyLayout fetches on mount, we might consistently fetch.
+            // But for immediate feedback, let's assume we can update store if we imported it.
+            // Ideally MoneyWithdrawModal calls an API that updates server, then we re-fetch.
+            window.location.reload(); // Simple refresh to sync data for now as MoneyLayout fetches on mount
+          }}
         />
       )}
     </div>

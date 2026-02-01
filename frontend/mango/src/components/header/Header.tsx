@@ -1,5 +1,7 @@
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import useAuthStore from "../../store/auth/useAuthStore";
+import { useMemo } from "react";
+import { jwtDecode } from "jwt-decode";
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
   [
@@ -12,8 +14,13 @@ const navClass = ({ isActive }: { isActive: boolean }) =>
   ].join(" ");
 
 const Header = ({ title }: { title?: string }) => {
+  const { accessToken, userType, logout } = useAuthStore();
   const navigate = useNavigate();
-  const { userType, logout } = useAuthStore();
+
+  const userId = useMemo<number | null>(() => {
+    if (!accessToken) return null;
+    return jwtDecode<{ userId: number }>(accessToken).userId;
+  }, [accessToken]);
 
   const location = useLocation();
   const isAuthPage = location.pathname.startsWith("/auth");
@@ -85,6 +92,13 @@ const Header = ({ title }: { title?: string }) => {
                 로그인 / 회원가입
               </span>
             )}
+            <span> | </span>
+            <Link
+              to={`/user/${userId}`}
+              className="cursor-pointer hover:text-black"
+            >
+              마이페이지
+            </Link>
           </div>
         </div>
 

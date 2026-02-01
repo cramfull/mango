@@ -18,6 +18,7 @@ type Props = {
   userName: string;
   view: View;
   money?: number;
+  userId?: number; // Add optional userId
   onOpenProfile?: () => void;
 };
 
@@ -42,15 +43,16 @@ const SideMenu: React.FC<Props> = ({
   userName,
   view,
   money = 0,
+  userId: propUserId,
   onOpenProfile,
 }) => {
   const isApp = view === "app";
   const navigate = useNavigate();
-  const { userId } = useParams();
+  const params = useParams();
   const location = useLocation();
 
-  const profileUserId = Number(userId);
-  const base = `/user/${profileUserId}`;
+  const userId = propUserId || params.userId;
+  const base = `/user/${userId}`;
 
   const goEdit = () => {
     navigate(`${base}/edit`);
