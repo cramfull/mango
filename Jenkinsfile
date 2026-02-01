@@ -13,7 +13,8 @@ pipeline {
     environment {
         DOCKER_HUB_CREDS = 'docker-hub-credential' 
         GIT_CREDS = 'gitlab-credential' 
-        ENV_FILE_ID = 'mango-env-file' // Jenkins에 등록한 Secret File ID
+        BE_ENV_FILE_ID = 'mango-be-env-file' // Jenkins에 등록한 Be Secret File ID
+        FE_ENV_FILE_ID = 'mango-fe-env-file' // Jenkins에 등록한 Fe Secret File ID
         DOCKER_HUB_ID = 'cramfull99'
         DEPLOY_PATH = '/var/www/mango' // 호스트와 연결된 배포 경로
     }
@@ -43,25 +44,32 @@ pipeline {
             }
         }
 
-				stage('Build & Deploy Frontend') {
-				    when { environment name: 'IS_FE', value: 'true' }
-				    steps {
-				        dir("${env.SERVICE_PATH}") {
-				            // Global Tool에 설정한 이름 'node24' 호출
-				            nodejs('node24') {
-				                sh 'pnpm install'
-				                sh 'pnpm run build'
-				                
-				                // 빌드 결과물(dist/)을 Nginx 경로로 복사
-				                // 볼륨 마운트 설정(-v /var/www/mango:/var/www/mango)이 되어 있어야 합니다.
-				                script {
-				                    sh "cp -r dist/* ${env.DEPLOY_PATH}/frontend/dist/"
-				                    echo "Frontend deployment to ${env.DEPLOY_PATH}/frontend/dist/ completed successfully."
-				                }
-				            }
-				        }
-				    }
-				}
+        stage('Build & Deploy Frontend') {
+            when { environment name: 'IS_FE', value: 'true' }
+            steps {
+                dir("${env.SERVICE_PATH}") {
+                    withCredentials([file(credentialsId: "${env.FE_ENV_FILE_ID}", variable: 'FE_DOTENV')]) {
+                        nodejs('node24') {
+                            script {
+                                // 빌드 실행 전, 가져온 파일을 .env로 복사
+                                sh "cp \$FE_DOTENV .env"
+
+                                sh 'pnpm install'
+                                sh 'pnpm run build'
+                                
+                                // 4. 빌드 결과물(dist/)을 Nginx 경로로 복사
+                                // 기존 파일이 꼬이지 않도록 대상 디렉토리를 먼저 정리하거나 덮어씁니다.
+                                sh "mkdir -p ${env.DEPLOY_PATH}/frontend/dist/"
+                                sh "rm -rf ${env.DEPLOY_PATH}/frontend/dist/*"
+                                sh "cp -r dist/* ${env.DEPLOY_PATH}/frontend/dist/"
+                                
+                                echo "Frontend deployment to ${env.DEPLOY_PATH}/frontend/dist/ completed successfully."
+                            }
+                        }
+                    }
+                }
+            }
+        }
 
         stage('Build Backend') {
             when { environment name: 'IS_FE', value: 'false' }
@@ -91,7 +99,7 @@ pipeline {
             steps {
                 script {
                     // 1. Secret File(.env)을 배포 경로로 복사
-                    withCredentials([file(credentialsId: "${env.ENV_FILE_ID}", variable: 'DOTENV')]) {
+                    withCredentials([file(credentialsId: "${env.BE_ENV_FILE_ID}", variable: 'DOTENV')]) {
                         sh "cp \$DOTENV ${env.DEPLOY_PATH}/.env"
                     }
                     
