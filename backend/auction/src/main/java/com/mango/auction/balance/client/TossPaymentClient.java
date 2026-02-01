@@ -26,7 +26,7 @@ public class TossPaymentClient {
     @Value("${toss.secret-key}")
     private String secretKey;
 
-    @Value("${toss.confirm-url}")
+    @Value("${toss.url.path.confirm}")
     private String tossPaymentConfirmUrl;
 
     public TossPaymentResponse confirm(ChargeConfirmRequestDto chargeConfirmRequestDto) {

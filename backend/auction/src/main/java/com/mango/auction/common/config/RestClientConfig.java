@@ -12,8 +12,8 @@ import org.springframework.web.client.RestClient;
 @Configuration
 public class RestClientConfig {
 
-    @Value("${toss.payment.url}")
-    private String TOSS_PAYMENT_URL;
+    @Value("${toss.url.base-url}")
+    private String TOSS_BASE_URL;
 
     @Bean
     public RestClient tossRestClient(RestClient.Builder builder) {
@@ -23,7 +23,7 @@ public class RestClientConfig {
 
         return builder
             .requestFactory(factory)
-            .baseUrl(TOSS_PAYMENT_URL)
+            .baseUrl(TOSS_BASE_URL)
             .defaultHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
             .build();
     }
