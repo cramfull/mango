@@ -126,9 +126,7 @@ const BoardUploadPage = () => {
       categoryId: selected,
     };
 
-    // [임시 조치] 백엔드 500 에러(Duplicate Key) 방지를 위해 수정 시에는 미디어 ID 전송 제외
-    // 추후 백엔드 fix 되면 주석 해제하여 활성화 필요
-    // if (mediaIds.length > 0) payload.mediaIds = mediaIds;
+    if (mediaIds.length > 0) payload.mediaIds = mediaIds;
 
     if (isEdit) {
       await updateBoard(editBoardId!, payload);
