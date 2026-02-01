@@ -1,5 +1,6 @@
 package com.mango.auction.notification.message;
 
+import java.util.HashMap;
 import java.util.Map;
 import org.springframework.stereotype.Component;
 
@@ -17,12 +18,12 @@ public class NotificationPayloadBuilder {
 
     // AUCTION_SOLD, AUCTION_EXPIRED
     public Map<String, Object> auctionBidResult(Long bidId, Long auctionId, String title, String status) {
-        return Map.of(
-            "bidId", bidId,
-            "auctionId", auctionId,
-            "auctionTitle", title,
-            "auctionStatus", status
-        );
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("bidId", bidId); // null 허용
+        payload.put("auctionId", auctionId);
+        payload.put("auctionTitle", title);
+        payload.put("auctionStatus", status);
+        return payload;
     }
 
     // DELIVERY_OK
