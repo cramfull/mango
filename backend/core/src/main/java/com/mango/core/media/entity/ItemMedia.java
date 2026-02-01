@@ -40,4 +40,8 @@ public class ItemMedia {
     private Media media;
 
     private Integer sequence;
+
+    public void updateSequence(Integer sequence) {
+        this.sequence = sequence;
+    }
 }

@@ -180,7 +180,8 @@ public class BoardServiceImpl implements BoardService {
 
         board.update(updateBoardRequestDto.title(), updateBoardRequestDto.content());
 
-        if (!Objects.equals(board.getCategory().getId(), updateBoardRequestDto.categoryId())) {
+        if (updateBoardRequestDto.categoryId() != null &&
+            !Objects.equals(board.getCategory().getId(), updateBoardRequestDto.categoryId())) {
             Category category = categoryRepository.findById(updateBoardRequestDto.categoryId())
                 .orElseThrow(
                     () -> new CustomException(ErrorCode.CATEGORY_NOT_FOUND));
