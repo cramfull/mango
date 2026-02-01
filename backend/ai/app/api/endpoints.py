@@ -5,6 +5,7 @@ from app.services.embedding import embedding_service
 from app.db.chromadb import db_manager
 from app.schemas.recommend import PersonalItemRequest, RecommendListResponse
 from app.services.recommend import recommend_service
+from typing import List
 
 # 로그 설정
 logger = logging.getLogger(__name__)
@@ -82,3 +83,15 @@ async def get_personal_recommendations(request: PersonalItemRequest):
     except Exception as e:
         logger.error(f"Recommendation Error: {str(e)}")
         raise HTTPException(status_code=500, detail="추천 생성 실패")
+
+@router.delete("/{item_type}")
+async def delete_items_bulk(item_type: str, item_ids: List[int]):
+    try:
+        # ["AUCTION_1", "AUCTION_2"] 형태로 변환
+        doc_ids = [f"{item_type.upper()}_{i}" for i in item_ids]
+        db_manager.collection.delete(ids=doc_ids)
+        logger.info(f"🗑️ ChromaDB 벌크 삭제 완료: {len(doc_ids)}건")
+        return {"status": "success", "deleted_count": len(doc_ids)}
+    except Exception as e:
+        logger.error(f"🚨 벌크 삭제 중 오류: {str(e)}")
+        raise HTTPException(status_code=500, detail=str(e))
