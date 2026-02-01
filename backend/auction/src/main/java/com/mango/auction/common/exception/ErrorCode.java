@@ -105,10 +105,20 @@ public enum ErrorCode {
     // ============================================================
     // 8. PAYMENT & POINT (결제 및 충전)
     // ============================================================
-    PAYMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "결제 내역을 찾을 수 없습니다."),
+    CHARGE_PREPARE_NOT_FOUND(HttpStatus.NOT_FOUND, "충전 요청 내역을 찾을 수 없습니다."),
     INSUFFICIENT_BALANCE(HttpStatus.BAD_REQUEST, "잔액이 부족합니다."),
     PAYMENT_APPROVAL_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "결제 최종 승인 중 오류가 발생했습니다."),
     REMITTANCE_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "송금 요청에 실패했습니다."),
+    CHARGE_AMOUNT_MISMATCH(HttpStatus.BAD_REQUEST, "충전 요청 금액이 상이합니다."),
+    PAYMENT_ABORTED(HttpStatus.BAD_REQUEST, "결제 승인이 실패했습니다."),
+    PAYMENT_UNSPECIFIED_ERROR(HttpStatus.BAD_REQUEST,"결제 유효 시간이 만료되어 결제가 취소되었습니다."),
+    PAYMENT_PROCESSING_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "토스 결제 응답이 없습니다."),
+    PAYMENT_WAITING_FOR_DEPOSIT(HttpStatus.BAD_REQUEST, "가상계좌 입금이 아직 완료되지 않았습니다."),
+    PAYMENT_IN_PROGRESS(HttpStatus.BAD_REQUEST,"결제 인증은 완료되었으나, 아직 최종 승인되지 않았습니다."),
+    PAYMENT_CANCELED(HttpStatus.BAD_REQUEST, "결제가 취소되었습니다."),
+    PAYMENT_PARTIAL_CANCELED(HttpStatus.BAD_REQUEST, "결제가 부분 취소되었습니다."),
+    PAYMENT_EXPIRED(HttpStatus.BAD_REQUEST,"결제 유효 시간이 만료되어 결제가 취소되었습니다."),
+
 
     // ============================================================
     // 9. CHAT (채팅)

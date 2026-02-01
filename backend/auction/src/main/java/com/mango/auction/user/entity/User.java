@@ -74,4 +74,9 @@ public class User extends BaseTime {
     public void settleAuctionBids(Long price) {
         this.balance += price;
     }
+
+    public Long chargeAndGetBalance(Long amount) {
+        this.balance += amount;
+        return this.balance;
+    }
 }
