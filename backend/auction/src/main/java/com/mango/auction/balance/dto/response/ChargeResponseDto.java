@@ -12,7 +12,7 @@ public record ChargeResponseDto(
     public static ChargeResponseDto from(Charge charge) {
         return new ChargeResponseDto(
             charge.getOrderId(),
-            charge.getAmount(),
+            charge.getTotalAmount(),
             charge.getPaymentStatus()
         );
     }

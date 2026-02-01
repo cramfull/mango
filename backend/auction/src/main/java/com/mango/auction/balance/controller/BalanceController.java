@@ -1,8 +1,10 @@
 package com.mango.auction.balance.controller;
 
+import com.mango.auction.balance.dto.request.BalanceTransferRequestDto;
 import com.mango.auction.balance.dto.request.ChargeConfirmRequestDto;
 import com.mango.auction.balance.dto.request.ChargeRequestDto;
 import com.mango.auction.balance.dto.response.BalanceResponseDto;
+import com.mango.auction.balance.dto.response.BalanceTransferResponseDto;
 import com.mango.auction.balance.dto.response.ChargeConfirmResponseDto;
 import com.mango.auction.balance.dto.response.ChargeResponseDto;
 import com.mango.auction.balance.service.BalanceService;
@@ -55,5 +57,15 @@ public class BalanceController {
     ) {
         ChargeConfirmResponseDto chargeConfirmResponseDto = chargeService.confirmCharges(userId, chargeConfirmRequestDto);
         return ResponseEntity.ok(BaseResponse.success("결제 요청 승인 성공", chargeConfirmResponseDto));
+    }
+
+    @PostMapping("/transferes")
+    public ResponseEntity<BaseResponse<BalanceTransferResponseDto>> transferBalance(
+        @RequestHeader("X-USER-ID") Long userId,
+        @RequestBody BalanceTransferRequestDto balanceTransferRequestDto
+    ) {
+        BalanceTransferResponseDto balanceTransferResponseDto = balanceService.transferBalance(
+            userId, balanceTransferRequestDto);
+        return ResponseEntity.ok(BaseResponse.success("송금 요청 성공", balanceTransferResponseDto));
     }
 }

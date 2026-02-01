@@ -42,7 +42,6 @@ public class Balance extends BaseTime {
     @Column(name = "balance_type")
     private BalanceType balanceType;
 
-    @NotNull
     @Column(name = "type_ref_id")
     private Long typeRefId;
 

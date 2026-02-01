@@ -29,15 +29,16 @@ public class AdminBalanceHistory extends BaseTime {
     private Long id;
 
     @NotNull
+    @Column(name = "user_id")
+    private Long userId;
+
+    @NotNull
     @Enumerated(EnumType.STRING)
     @Column(name = "admin_balance_type")
     private AdminBalanceType adminBalanceType;
 
     @NotNull
-    @Column(name = "user_id")
-    private Long userId;
-
-    @NotNull
     @Column(name = "amount", columnDefinition = "INT UNSIGNED")
     private Long amount;
+
 }

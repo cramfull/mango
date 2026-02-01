@@ -7,10 +7,13 @@ import com.mango.auction.balance.dto.request.ChargeRequestDto;
 import com.mango.auction.balance.dto.response.ChargeConfirmResponseDto;
 import com.mango.auction.balance.dto.response.ChargeResponseDto;
 import com.mango.auction.balance.dto.response.TossPaymentResponse;
+import com.mango.auction.balance.entity.AdminBalanceHistory;
+import com.mango.auction.balance.entity.AdminBalanceType;
 import com.mango.auction.balance.entity.Balance;
 import com.mango.auction.balance.entity.BalanceType;
 import com.mango.auction.balance.entity.Charge;
 import com.mango.auction.balance.entity.PaymentStatus;
+import com.mango.auction.balance.repository.AdminBalanceHistoryRepository;
 import com.mango.auction.balance.repository.BalanceRepository;
 import com.mango.auction.balance.repository.ChargeRepository;
 import com.mango.auction.balance.service.ChargeService;
@@ -21,6 +24,7 @@ import com.mango.auction.user.repository.UserRepository;
 import jakarta.transaction.Transactional;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -33,6 +37,8 @@ public class ChargeServiceImpl implements ChargeService {
     private final BalanceRepository balanceRepository;
     private final ChargeRepository chargeRepository;
     private final UserRepository userRepository;
+    private final AdminBalanceHistoryRepository adminBalanceHistoryRepository;
+
     private final TossPaymentClient tossPaymentClient;
 
     @Override
@@ -89,7 +95,24 @@ public class ChargeServiceImpl implements ChargeService {
             .build();
 
         balanceRepository.save(balance);
-        
+
+        // 관리자 거래 내역 저장
+        AdminBalanceHistory plusCash = AdminBalanceHistory
+            .builder()
+            .userId(userId)
+            .adminBalanceType(AdminBalanceType.CASH)
+            .amount(chargeConfirmRequestDto.amount())
+            .build();
+
+        AdminBalanceHistory minusPay = AdminBalanceHistory
+            .builder()
+            .userId(userId)
+            .adminBalanceType(AdminBalanceType.PAY)
+            .amount(chargeConfirmRequestDto.amount() * -1L)
+            .build();
+
+        adminBalanceHistoryRepository.saveAll(List.of(plusCash, minusPay));
+
         return ChargeConfirmResponseDto.from(userBalance, charge);
     }
 
