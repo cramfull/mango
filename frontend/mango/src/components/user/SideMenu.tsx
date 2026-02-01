@@ -129,7 +129,7 @@ const SideMenu: React.FC<Props> = ({
             <div className="font-bold">{userName}</div>
 
             <div className="ml-auto">
-              <ArrowButton dir="right" />
+              <ArrowButton dir="right" as="div" />
             </div>
           </button>
 
@@ -151,7 +151,7 @@ const SideMenu: React.FC<Props> = ({
             </div>
 
             <div className="ml-px">
-              <ArrowButton dir="right" className="text-primary-accent" />
+              <ArrowButton dir="right" className="text-primary-accent" as="div" />
             </div>
           </button>
         </div>
@@ -338,7 +338,7 @@ const MenuRow = ({
 
       {(isApp || showWebArrow) && (
         <div className="ml-auto">
-          <ArrowButton dir="right" />
+          <ArrowButton dir="right" as="div" />
         </div>
       )}
     </button>
