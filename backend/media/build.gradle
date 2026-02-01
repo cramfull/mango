@@ -43,7 +43,17 @@ dependencies {
     
     // Security Patch: CVE-2025-48924 (Upgrade from transitive 3.17.0)
     implementation 'org.apache.commons:commons-lang3:3.18.0'
-    
+
+	/* 메트릭 수집 (Prometheus) */
+	implementation 'org.springframework.boot:spring-boot-starter-actuator'
+	implementation 'io.micrometer:micrometer-registry-prometheus'
+
+	/* 2. 분산 트레이싱 (Trace ID 생성 및 전파) */
+	implementation 'io.micrometer:micrometer-tracing-bridge-brave'
+
+	/* 3. 트레이싱 데이터 전송 (Tempo용) */
+	implementation 'io.zipkin.reporter2:zipkin-reporter-brave'
+
 	compileOnly 'org.projectlombok:lombok'
 	runtimeOnly 'com.mysql:mysql-connector-j'
 	annotationProcessor 'org.projectlombok:lombok'
