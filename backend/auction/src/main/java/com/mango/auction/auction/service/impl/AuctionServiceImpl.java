@@ -254,8 +254,12 @@ public class AuctionServiceImpl implements AuctionService {
             throw new CustomException(ErrorCode.AUCTION_IN_PROGRESS);
         }
 
-        Category category = categoryRepository.findById(auctionUpdateRequestDto.categoryId())
-            .orElseThrow(() -> new CustomException(ErrorCode.CATEGORY_NOT_FOUND));
+        Category category = auction.getCategory();
+        if (auctionUpdateRequestDto.categoryId() != null && !Objects.equals(
+            auction.getCategory().getId(), auctionUpdateRequestDto.categoryId())) {
+            category = categoryRepository.findById(auctionUpdateRequestDto.categoryId())
+                .orElseThrow(() -> new CustomException(ErrorCode.CATEGORY_NOT_FOUND));
+        }
 
         auction.update(category, auctionUpdateRequestDto.title(),
             auctionUpdateRequestDto.description(), auctionUpdateRequestDto.startPrice(),

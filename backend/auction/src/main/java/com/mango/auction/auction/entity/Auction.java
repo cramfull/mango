@@ -26,6 +26,10 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -198,23 +202,37 @@ public class Auction extends BaseTime {
     }
 
     public void updateMedia(List<Media> media) {
-        this.productMedia.clear();
-
         if (media != null && !media.isEmpty()) {
             this.mediaStatus = MediaStatus.PROCESSING;
             this.totalMediaCount = media.size();
             this.completedMediaCount = 0;
 
+            // 1. 새 리스트에 없는 기존 미디어 제거 (Delete)
+            Set<Long> newMediaIds = media.stream()
+                .map(Media::getId)
+                .collect(Collectors.toSet());
+            this.productMedia.removeIf(pm -> !newMediaIds.contains(pm.getMedia().getId()));
+
+            // 2. 기존 미디어 Map 생성 (검색 최적화)
+            Map<Long, ProductMedia> currentMap = this.productMedia.stream()
+                .collect(Collectors.toMap(pm -> pm.getMedia().getId(), Function.identity()));
+
+            // 3. 순회하며 업데이트(Sequence) 혹은 추가(Insert)
             for (int i = 0; i < media.size(); i++) {
-                Media medium = media.get(i);
-                ProductMedia productMedia = ProductMedia.builder()
-                    .auction(this)
-                    .media(medium)
-                    .sequence(i + 1)
-                    .build();
-                this.productMedia.add(productMedia);
+                Media m = media.get(i);
+                if (currentMap.containsKey(m.getId())) {
+                    currentMap.get(m.getId()).updateSequence(i + 1);
+                } else {
+                    ProductMedia newProductMedia = ProductMedia.builder()
+                        .auction(this)
+                        .media(m)
+                        .sequence(i + 1)
+                        .build();
+                    this.productMedia.add(newProductMedia);
+                }
             }
         } else {
+            this.productMedia.clear();
             this.mediaStatus = MediaStatus.COMPLETED;
             this.totalMediaCount = 0;
             this.completedMediaCount = 0;
