@@ -171,7 +171,7 @@ const SnapContent = ({ content }: { content: ContentItem }) => {
   return (
     <section
       ref={ref}
-      className="relative h-screen w-full max-w-110 bg-neutral-900 flex flex-col snap-start shrink-0"
+      className="relative h-screen w-full lg:max-w-110 mx-auto bg-neutral-900 flex flex-col snap-start shrink-0"
     >
       {/* 미디어 영역 */}
       <div className="relative flex-1 overflow-hidden bg-neutral-900 flex items-center justify-center">
@@ -192,7 +192,7 @@ const SnapContent = ({ content }: { content: ContentItem }) => {
                 : "/src/assets/thumbnail/emptyImage.svg"
             }
             alt={data.title}
-            className="w-full h-full object-contain"
+            className="w-full h-full object-contain overflow-hidden"
           />
         )}
 
@@ -297,19 +297,17 @@ const SnapContent = ({ content }: { content: ContentItem }) => {
             }}
           >
             {auctionData.status === "PROGRESS" ||
-            auctionData.status === "OPENED"
-              ? "입장하기"
-              : isReminded
-                ? (
-                    <div className="flex justify-center items-center gap-1">
-                      <BellIcon /> 알림 신청 완료
-                    </div>
-                  )
-                : (
-                    <div className="flex justify-center items-center gap-1">
-                      <BellIcon /> 알림 신청
-                    </div>
-                  )}
+            auctionData.status === "OPENED" ? (
+              "입장하기"
+            ) : isReminded ? (
+              <div className="flex justify-center items-center gap-1">
+                <BellIcon /> 알림 신청 완료
+              </div>
+            ) : (
+              <div className="flex justify-center items-center gap-1">
+                <BellIcon /> 알림 신청
+              </div>
+            )}
           </Button>
         ) : (
           // Board: 투표 영역 (비율 반영 디자인)
@@ -362,15 +360,15 @@ const SnapContent = ({ content }: { content: ContentItem }) => {
       </div>
 
       {/* 우측 액션 버튼 사이드바 */}
-      <div className="absolute right-3 bottom-1/5 md:-right-18 md:bottom-36 flex flex-col gap-5 items-center z-10">
+      <div className="absolute right-3 bottom-1/5 lg:-right-18 lg:bottom-36 flex flex-col gap-5 items-center z-10">
         {/* 조회수 */}
         <div className="flex flex-col items-center gap-1">
-          <div className="w-13 h-13 rounded-full bg-white/10 md:bg-black/10 flex items-center justify-center text-white md:text-grayscale-strong">
+          <div className="w-13 h-13 rounded-full bg-white/10 lg:bg-black/10 flex items-center justify-center text-white lg:text-grayscale-strong">
             <span className="text-lg">
               <img src="/icons/common/eyeIconMedium.svg" />
             </span>
           </div>
-          <span className="text-sm text-white md:text-grayscale-strong font-semibold">
+          <span className="text-sm text-white lg:text-grayscale-strong font-semibold">
             {data.viewCount}
           </span>
         </div>
@@ -382,9 +380,9 @@ const SnapContent = ({ content }: { content: ContentItem }) => {
               active={isLiked}
               onToggle={handleLike}
               size={48}
-              className="w-13 h-13 bg-white/10 md:bg-black/10 hover:scale-105"
+              className="w-13 h-13 bg-white/10 lg:bg-black/10 hover:scale-105"
             />
-            <span className="text-sm text-white md:text-grayscale-strong font-semibold">
+            <span className="text-sm text-white lg:text-grayscale-strong font-semibold">
               찜
             </span>
           </div>
@@ -396,21 +394,21 @@ const SnapContent = ({ content }: { content: ContentItem }) => {
             title={data.title}
             text={isAuction ? auctionData?.description : boardData?.content}
             imgSize="size-10"
-            className="w-13 h-13 rounded-full bg-white/10 md:bg-black/10 flex items-center justify-center text-white md:text-grayscale-strong transition-all hover:scale-105"
+            className="w-13 h-13 rounded-full bg-white/10 lg:bg-black/10 flex items-center justify-center text-white lg:text-grayscale-strong transition-all hover:scale-105"
           />
-          <span className="text-sm text-white md:text-grayscale-strong font-semibold">
+          <span className="text-sm text-white lg:text-grayscale-strong font-semibold">
             공유
           </span>
         </div>
 
         {/* 신선도 (Auction) / 총 투표수 (Board) */}
         <div className="flex flex-col items-center gap-1">
-          <div className="w-13 h-13 rounded-full bg-white/10 md:bg-black/10 flex flex-col items-center justify-center text-primary-accent md:text-secondary-accent">
+          <div className="w-13 h-13 rounded-full bg-white/10 lg:bg-black/10 flex flex-col items-center justify-center text-primary-accent lg:text-secondary-accent">
             <span className="text-base font-bold">
               {isAuction ? auctionData?.freshness : boardVoteData?.totalCount}
             </span>
           </div>
-          <span className="text-sm text-white md:text-grayscale-strong font-semibold">
+          <span className="text-sm text-white lg:text-grayscale-strong font-semibold">
             {isAuction ? "신선도" : "총 투표"}
           </span>
         </div>

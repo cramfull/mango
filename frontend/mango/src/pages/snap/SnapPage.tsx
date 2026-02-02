@@ -29,7 +29,7 @@ const SnapPage = () => {
   }, [inView, hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   return (
-    <main className="w-full h-screen overflow-y-scroll snap-y snap-mandatory bg-background-warm flex flex-col items-center scrollbar-hide">
+    <main className="w-full h-screen overflow-y-scroll overflow-x-hidden snap-y snap-mandatory bg-background-warm flex flex-col items-center scrollbar-hide">
       {contents?.map((content, index) => {
         // 각 타입에 따라 적절한 ID 추출 (safe access)
         const itemId =
