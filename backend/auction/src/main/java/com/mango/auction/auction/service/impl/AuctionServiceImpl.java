@@ -9,10 +9,12 @@ import com.mango.auction.auction.dto.request.AuctionRequestDto;
 import com.mango.auction.auction.dto.request.AuctionUpdateRequestDto;
 import com.mango.auction.auction.dto.request.ItemRecommendRequestDto;
 import com.mango.auction.auction.dto.response.AuctionBidResponseDto;
+import com.mango.auction.auction.dto.response.AuctionCreateResponseDto;
 import com.mango.auction.auction.dto.response.AuctionDetailResponseDto;
 import com.mango.auction.auction.dto.response.AuctionLikeResponseDto;
 import com.mango.auction.auction.dto.response.AuctionReminderResponseDto;
 import com.mango.auction.auction.dto.response.AuctionSimpleResponseDto;
+import com.mango.auction.auction.dto.response.AuctionUpdateResponseDto;
 import com.mango.auction.auction.dto.response.RecentAuctionResponseDto;
 import com.mango.auction.auction.entity.Auction;
 import com.mango.auction.auction.entity.AuctionLike;
@@ -62,6 +64,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import javax.swing.ListModel;
@@ -99,7 +102,7 @@ public class AuctionServiceImpl implements AuctionService {
     private final EntityManager entityManager;
 
     @Override
-    public AuctionDetailResponseDto createAuction(Long userId,
+    public AuctionCreateResponseDto createAuction(Long userId,
         AuctionCreateRequestDto auctionCreateRequestDto) {
 
         User user = userRepository.findById(userId)
@@ -194,7 +197,7 @@ public class AuctionServiceImpl implements AuctionService {
 
         recommendService.sendToVectorDbAsync(ItemRecommendRequestDto.fromAuction(auction));
 
-        return AuctionDetailResponseDto.from(auction, 0L, true, false, mediaResponse);
+        return new AuctionCreateResponseDto(auction.getId());
     }
 
     @Override
@@ -211,8 +214,8 @@ public class AuctionServiceImpl implements AuctionService {
         // 최근 본 경매 추가
         auctionRedisService.addRecentAuctionView(userId, auctionId);
 
-        Boolean isOwner = auction.getUser().getId().equals(userId);
-        Boolean isLiked = auctionLikeRepository.existsByUserIdAndAuctionId(userId, auctionId);
+        AuctionDetailResponseDto auctionDetail = auctionRepository.findAuctionDetail(
+            userId, auctionId).orElseThrow(()-> new CustomException(ErrorCode.AUCTION_NOT_FOUND));
 
         if (auction.getMediaStatus() != MediaStatus.COMPLETED &&
             auction.getMediaStatus() != MediaStatus.FAILED) {
@@ -238,11 +241,20 @@ public class AuctionServiceImpl implements AuctionService {
                 medium.getMedia().getType() != null ? medium.getMedia().getType().name() : null))
             .toList();
 
-        return AuctionDetailResponseDto.from(auction, displayViewCount, isOwner, isLiked, media);
+        AuctionSimpleResponseDto auctionSimpleResponseDtoWithRealViewCount = auctionDetail.auctionSimpleResponseDto()
+            .withViewCount(displayViewCount);
+
+        return AuctionDetailResponseDto.from(
+            auctionSimpleResponseDtoWithRealViewCount,
+            auctionDetail.description(),
+            auctionDetail.freshness(),
+            auctionDetail.seller(),
+            media
+        );
     }
 
     @Override
-    public AuctionDetailResponseDto updateAuction(Long userId, Long auctionId,
+    public AuctionUpdateResponseDto updateAuction(Long userId, Long auctionId,
         AuctionUpdateRequestDto auctionUpdateRequestDto) {
         // 사진에 대한 처리 필요할듯
         // 사진 조회, 수정사항 존재 시 삭제 후 추가(업로드, 연관관계 추가)
@@ -357,7 +369,7 @@ public class AuctionServiceImpl implements AuctionService {
 
         recommendService.sendToVectorDbAsync(ItemRecommendRequestDto.fromAuction(auction));
 
-        return AuctionDetailResponseDto.from(auction, displayViewCount, true, isLiked, media);
+        return new AuctionUpdateResponseDto(auctionId);
     }
 
     @Override
@@ -475,7 +487,8 @@ public class AuctionServiceImpl implements AuctionService {
                          contents.set(i, new AuctionSimpleResponseDto(
                              dto.id(), dto.title(), dto.thumbnailUrl(), dto.startPrice(), dto.minPrice(),
                              dto.viewCount(), dto.openAt(), dto.startAt(), dto.endAt(), dto.auctionStatus(),
-                             dto.category(), dto.isOwner(), dto.isLiked(), dto.isReminder(),
+                             dto.category(), dto.isOwner(), dto.isLiked(), dto.isReminder(), dto.reminderCount(),
+                             dto.likeCount(),
                              auction.getMediaStatus(), // New Status
                              auction.getTotalMediaCount(), // New Count
                              auction.getCompletedMediaCount() // New Count
@@ -657,10 +670,10 @@ public class AuctionServiceImpl implements AuctionService {
     }
 
     @Override
-    public CursorPageResponseDto<AuctionSimpleResponseDto> getUsersAuctions(Long userId,
+    public CursorPageResponseDto<AuctionSimpleResponseDto> getUsersAuctions(Long userId, Long loginUserId,
         CursorRequestDto cursorRequestDto) {
         List<AuctionSimpleResponseDto> contents = auctionRepository.findAllUsersAuctions(
-            userId, cursorRequestDto);
+            userId, loginUserId, cursorRequestDto);
         boolean hasNext = contents.size() > cursorRequestDto.size();
         if (hasNext) {
             contents.remove(cursorRequestDto.size().intValue());
