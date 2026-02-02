@@ -20,6 +20,7 @@ export const patchAuction = async (
   minPrice: number,
   startAt: string,
   freshness: number,
+  mediaIds: number[]
 ) => {
   const response = await authClient.patch(
     `/auction/api/v1/auctions/${auctionId}`,
@@ -31,6 +32,7 @@ export const patchAuction = async (
       minPrice: minPrice,
       startAt: startAt,
       freshness: freshness,
+      mediaIds: mediaIds,
     },
   );
 

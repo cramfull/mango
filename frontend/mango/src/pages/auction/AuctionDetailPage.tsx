@@ -14,6 +14,7 @@ import {
   getAuctionDetail,
 } from "../../service/auction/auctions/fetchAuctionById";
 import LikeButton from "../../components/buttons/LikeButton";
+import LinkButton from "../../components/buttons/LinkButton";
 import {
   deleteAuctionLike,
   postAuctionLike,
@@ -134,12 +135,11 @@ const AuctionDetailPage = () => {
     <>
       <main className="flex flex-col pb-24 items-center">
         {/* 이미지 배너 */}
-        <div className="lg:flex lg:max-w-300">
+        <div className="w-full lg:flex lg:max-w-300">
           <div className="lg:flex-3/5">
             <section className="w-full">
               <ImageCarousel
                 media={auctionDetail.media}
-                // images={images}
                 auctionStatus={auctionDetail.auctionStatus}
               />
             </section>
@@ -221,9 +221,10 @@ const AuctionDetailPage = () => {
                 </>
               ) : (
                 <>
-                  <button onClick={handleLinkButton} className="shrink-0">
-                    <img src="/icons/common/linkIcon.svg" alt="share link" />
-                  </button>
+                  <LinkButton
+                    title={shareData.title}
+                    text={shareData.text}
+                  />
                   <Button
                     onClick={() => {
                       setIsAlarm(!isAlarm);
