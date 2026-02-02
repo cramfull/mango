@@ -23,12 +23,13 @@ import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
-
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class NotificationServiceImpl implements NotificationService {
 
     private static final Long DEFAULT_TIMEOUT = 60L * 1000 * 60; // 1시간
@@ -57,6 +58,7 @@ public class NotificationServiceImpl implements NotificationService {
         return emitter;
     }
 
+    @Transactional
     @Override
     public void createAndSendNotification(Long receiverId, NotificationCode type,
         NotificationPayload payload, String message) {
@@ -104,7 +106,7 @@ public class NotificationServiceImpl implements NotificationService {
         User user = userRepository.findById(userId)
             .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
 
-        List<Notification> myNotifications = notificationRepository.findAllByReceiverIdOrderByCreatedAtDesc(userId);
+        List<Notification> myNotifications = notificationRepository.findAllByReceiverIdWithTypeNameOrderByCreatedAtDesc(userId);
 
         List<NotificationResponseDto> myNotificationResponseDtoList = myNotifications.stream()
             .map(NotificationResponseDto::from)
@@ -122,6 +124,7 @@ public class NotificationServiceImpl implements NotificationService {
             notificationRepository.countByReceiverIdAndIsReadFalse(userId));
     }
 
+    @Transactional
     @Override
     public void deleteNotifications(Long userId, NotificationRequestDto notificationRequestDto) {
         User user = userRepository.findById(userId)
@@ -130,7 +133,7 @@ public class NotificationServiceImpl implements NotificationService {
         notificationRepository.deleteAllByIdsAndUserId(userId,
             notificationRequestDto.notificationIds());
     }
-
+    @Transactional
     @Override
     public void readNotifications(Long userId, NotificationRequestDto notificationRequestDto) {
         User user = userRepository.findById(userId)
@@ -141,3 +144,5 @@ public class NotificationServiceImpl implements NotificationService {
         notificationList.forEach(Notification::markAsRead);
     }
 }
+
+
