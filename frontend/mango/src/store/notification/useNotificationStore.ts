@@ -27,6 +27,34 @@ interface NotificationStore {
   fetchInitialData: () => Promise<void>;
 }
 
+const formatNotificationMessage = (notification: NotificationItem): NotificationItem => {
+    const { payload } = notification;
+    if (!payload) return notification;
+  
+    let message = notification.message || "";
+    
+    // 1. Replace 'senderNickName'
+    if (payload.senderNickName) {
+      message = message.replace('senderNickName', payload.senderNickName);
+    }
+    
+    // 2. Replace 'auctionTitle'
+    // Backend message might contain 'auctionTitle' (with or without quotes in the placeholder, but usually the string has quotes around it: "'auctionTitle' ...")
+    // We just replace the text auctionTitle.
+    const title = payload.auctionTitle || payload.boardTitle; 
+    if (title) {
+        message = message.replace('auctionTitle', title);
+    }
+
+    // 3. Replace {회원} -> payload.userName
+    if (message.includes('{회원}')) {
+        const userName = payload.userName || "회원";
+        message = message.replace('{회원}', userName);
+    }
+  
+    return { ...notification, message };
+  };
+
 const useNotificationStore = create<NotificationStore>()(
   persist(
     (set, get) => ({
@@ -42,13 +70,15 @@ const useNotificationStore = create<NotificationStore>()(
           get().disconnectSSE();
         }
       },
-      setNotifications: (notifications) => set({ notifications }),
+      setNotifications: (notifications) => set({ 
+        notifications: notifications.map(formatNotificationMessage) 
+      }),
       setUnreadCount: (count) => set({ unreadCount: count }),
       addNotification: (notification) =>
         set((state) => ({
-          notifications: [notification, ...state.notifications],
+          notifications: [formatNotificationMessage(notification), ...state.notifications],
           unreadCount: state.unreadCount + 1,
-          lastNotification: notification,
+          lastNotification: formatNotificationMessage(notification),
         })),
 
       markAsRead: (ids) =>
