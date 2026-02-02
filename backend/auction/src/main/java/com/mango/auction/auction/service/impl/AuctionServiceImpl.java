@@ -428,11 +428,62 @@ public class AuctionServiceImpl implements AuctionService {
     }
 
     @Override
-    @Transactional(readOnly = true)
+    @Transactional
     public CursorPageResponseDto<AuctionSimpleResponseDto> getAuctionsWithCursor(Long userId,
         AuctionRequestDto auctionRequestDto) {
-        List<AuctionSimpleResponseDto> contents = auctionRepository.findAllWithCursor(userId,
-            auctionRequestDto);
+        List<AuctionSimpleResponseDto> contents = new ArrayList<>(auctionRepository.findAllWithCursor(userId,
+            auctionRequestDto));
+
+        // Lazy Update Logic (List View)
+        List<Long> checkIds = contents.stream()
+            .filter(dto -> dto.mediaStatus() != MediaStatus.COMPLETED &&
+                           dto.mediaStatus() != MediaStatus.FAILED)
+            .map(AuctionSimpleResponseDto::id)
+            .toList();
+
+        if (!checkIds.isEmpty()) {
+            List<Auction> auctionsToCheck = auctionRepository.findAllWithMedia(checkIds);
+            Map<Long, Auction> auctionMap = auctionsToCheck.stream()
+                .collect(Collectors.toMap(Auction::getId, Function.identity()));
+
+            // Update DTOs in place
+            for (int i = 0; i < contents.size(); i++) {
+                AuctionSimpleResponseDto dto = contents.get(i);
+                if (auctionMap.containsKey(dto.id())) {
+                    Auction auction = auctionMap.get(dto.id());
+                    
+                    // Reconcile Status
+                    long actualCompletedCount = auction.getProductMedia().stream()
+                        .filter(m -> m.getMedia().getStatus() == MediaStatus.COMPLETED)
+                        .count();
+                    long actualFailedCount = auction.getProductMedia().stream()
+                        .filter(m -> m.getMedia().getStatus() == MediaStatus.FAILED)
+                        .count();
+
+                    boolean updated = false;
+                    if (actualCompletedCount > 0 || actualFailedCount > 0) {
+                        // Logic similar to getAuction (Detail)
+                        if (actualCompletedCount != auction.getCompletedMediaCount() || actualFailedCount > 0) {
+                             auction.reconcileMediaStatus((int) actualCompletedCount, (int) actualFailedCount);
+                             auctionRepository.save(auction);
+                             updated = true;
+                        }
+                    }
+
+                    // Reflect changes to DTO if updated
+                    if (updated) {
+                         contents.set(i, new AuctionSimpleResponseDto(
+                             dto.id(), dto.title(), dto.thumbnailUrl(), dto.startPrice(), dto.minPrice(),
+                             dto.viewCount(), dto.openAt(), dto.startAt(), dto.endAt(), dto.auctionStatus(),
+                             dto.category(), dto.isMine(), dto.isLiked(), dto.isReminder(),
+                             auction.getMediaStatus(), // New Status
+                             auction.getTotalMediaCount(), // New Count
+                             auction.getCompletedMediaCount() // New Count
+                         ));
+                    }
+                }
+            }
+        }
 
         boolean hasNext = contents.size() > auctionRequestDto.size();
         if (hasNext) {
