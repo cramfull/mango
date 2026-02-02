@@ -1,4 +1,5 @@
 import Header from "../../components/header/Header";
+import NotificationToast from "../../components/notification/NotificationToast";
 import BottomNav from "../../components/nav/BottomNav";
 import { Outlet, useParams } from "react-router-dom";
 import SideMenu from "../../components/user/SideMenu";
@@ -51,6 +52,7 @@ const UserLayout = () => {
   return (
     <div className={`min-h-screen ${isApp ? "bg-white" : "bg-[#f7f4ee]"}`}>
       <Header />
+      <NotificationToast />
       {!isApp ? (
         <div className={`${containerClass} mx-auto py-10`}>
           <div className="flex gap-10 items-start min-h-[calc(100vh-160px)]">

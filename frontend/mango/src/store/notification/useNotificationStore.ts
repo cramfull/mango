@@ -1,0 +1,229 @@
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
+import { getSSESubscribeUrl, getNotifications, getUnreadCount } from "../../service/notification/fetchNotifications";
+import type { NotificationItem } from "../../type/notification/notificationType";
+import { fetchEventSource } from "@microsoft/fetch-event-source";
+
+interface NotificationStore {
+  // State
+  isPushEnabled: boolean;
+  notifications: NotificationItem[];
+  unreadCount: number;
+  lastNotification: NotificationItem | null; // For toast
+  abortController: AbortController | null;
+
+  // Actions
+  setPushEnabled: (enabled: boolean) => void;
+  setNotifications: (notifications: NotificationItem[]) => void;
+  setUnreadCount: (count: number) => void;
+  addNotification: (notification: NotificationItem) => void;
+  markAsRead: (ids: number[]) => void;
+  removeNotifications: (ids: number[]) => void;
+  clearLastNotification: () => void;
+  
+  // Async / Logic
+  connectSSE: (token: string) => void;
+  disconnectSSE: () => void;
+  fetchInitialData: () => Promise<void>;
+}
+
+const formatNotificationMessage = (notification: NotificationItem): NotificationItem => {
+    const { payload } = notification;
+    if (!payload) return notification;
+  
+    let message = notification.message || "";
+    
+    // 1. Replace 'senderNickName'
+    if (payload.senderNickName) {
+      // Handle both "senderNickName" and "senderNickName" (formatting might vary)
+      message = message.split('senderNickName').join(payload.senderNickName);
+    }
+    
+    // 2. Replace 'auctionTitle' (including potential single quotes)
+    // The placeholder in the enum is "'auctionTitle'". 
+    // We should look for 'auctionTitle' first, and replacing it with the title.
+    const title = payload.auctionTitle || payload.boardTitle; 
+    if (title) {
+        // If the message has 'auctionTitle' (with quotes), we replace the inner part
+        // Result: 'MacBook Pro' -> user sees 'MacBook Pro'
+        // If the backend sent: "'auctionTitle' 상품..." -> we want "'MacBook Pro' 상품..."
+        message = message.split('auctionTitle').join(title);
+    }
+
+    // 3. Replace {회원}
+    if (message.includes('{회원}')) {
+        const userName = payload.userName || "회원";
+        message = message.split('{회원}').join(userName);
+    }
+  
+    return { ...notification, message };
+  };
+
+const useNotificationStore = create<NotificationStore>()(
+  persist(
+    (set, get) => ({
+      isPushEnabled: true, // Default true
+      notifications: [],
+      unreadCount: 0,
+      lastNotification: null,
+      abortController: null,
+
+      setPushEnabled: (enabled) => {
+        set({ isPushEnabled: enabled });
+        if (!enabled) {
+          get().disconnectSSE();
+        }
+      },
+      setNotifications: (notifications) => set({ 
+        notifications: notifications.map(formatNotificationMessage) 
+      }),
+      setUnreadCount: (count) => set({ unreadCount: count }),
+      addNotification: (notification) =>
+        set((state) => ({
+          notifications: [formatNotificationMessage(notification), ...state.notifications],
+          unreadCount: state.unreadCount + 1,
+          lastNotification: formatNotificationMessage(notification),
+        })),
+
+      markAsRead: (ids) =>
+        set((state) => {
+          let decreased = 0;
+          const newNotis = state.notifications.map((n) => {
+            if (ids.includes(n.id) && !n.isRead) {
+              decreased++;
+              return { ...n, isRead: true };
+            }
+            return n;
+          });
+          return {
+            notifications: newNotis,
+            unreadCount: Math.max(0, state.unreadCount - decreased),
+          };
+        }),
+        
+
+      removeNotifications: (ids) =>
+        set((state) => {
+           const newNotis = state.notifications.filter(n => !ids.includes(n.id));
+           const removedUnread = state.notifications.filter(n => ids.includes(n.id) && !n.isRead).length;
+           return {
+               notifications: newNotis,
+               unreadCount: Math.max(0, state.unreadCount - removedUnread)
+           };
+        }),
+        
+      clearLastNotification: () => set({ lastNotification: null }),
+
+      connectSSE: async (token: string) => {
+        const { isPushEnabled, abortController } = get();
+        if (!isPushEnabled || abortController) return;
+
+        console.log("Attempting SSE Connect (Header Auth)...");
+
+        const ctrl = new AbortController();
+        set({ abortController: ctrl });
+
+        // token 없이 호출 -> URL만 가져옴 (토큰은 헤더에)
+        const url = getSSESubscribeUrl(); 
+        
+        try {
+            await fetchEventSource(url, {
+                method: 'GET',
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                },
+                signal: ctrl.signal,
+                openWhenHidden: true, // 백그라운드에서도 유지
+                async onopen(response) {
+                    if (response.ok) {
+                        console.log("SSE Connected");
+                        return; 
+                    }
+                    if (response.status === 401) {
+                         console.error("SSE 401 Unauthorized");
+                         // 재시도 하지 않음
+                         throw new Error("Unauthorized"); 
+                    }
+                    throw new Error(`Failed to connect: ${response.status}`);
+                },
+                onmessage(msg) {
+                    try {
+                        const data = JSON.parse(msg.data) as NotificationItem;
+                        console.log("SSE Msg:", data);
+
+                        // Filter out system messages
+                        // Check if message content is related to connection
+                        if (data.message && (
+                            data.message.includes("connect completed") || 
+                            data.message.includes("SSE Connected") ||
+                            data.message.toLowerCase().includes("connect")
+                        )) {
+                            return;
+                        }
+
+                        get().addNotification(data);
+                    } catch (e) {
+                        // If it's not JSON, check raw string
+                        if (msg.data.includes("connect completed")) return;
+                        console.log("SSE Non-JSON Msg:", msg.data);
+                    }
+                },
+                onclose() {
+                    console.log("SSE Closed by server");
+                    set({ abortController: null });
+                },
+                onerror(err) {
+                    console.error("SSE Error:", err);
+                    // 401 등으로 명시적 throw한 경우 재시도 중단
+                    if (err instanceof Error && err.message === "Unauthorized") {
+                        set({ abortController: null });
+                        throw err; 
+                    }
+                    // 그 외에는 자동 재시도
+                }
+            });
+        } catch (err) {
+            console.error("SSE Connection Fatal Error:", err);
+            set({ abortController: null });
+        }
+      },
+
+      disconnectSSE: () => {
+        const { abortController } = get();
+        if (abortController) {
+          abortController.abort();
+          set({ abortController: null });
+          console.log("SSE Disconnected");
+        }
+      },
+      
+      fetchInitialData: async () => {
+          try {
+              const [listRes, countRes] = await Promise.all([
+                  getNotifications(),
+                  getUnreadCount()
+              ]);
+              if(listRes.data && countRes.data) {
+                  set({ 
+                      notifications: listRes.data.contents.map(formatNotificationMessage),
+                      unreadCount: countRes.data.notificationCount 
+                  });
+              }
+          } catch(e: any) {
+              // Backend might be missing (404) or Auth failed (401)
+              if (e.response && (e.response.status === 404 || e.response.status === 401)) {
+                 console.warn("Notification API not available (404/401). Real-time features might not work.");
+              } else {
+                 console.error(e);
+              }
+          }
+      }
+    }),
+    {
+      name: "notification-storage",
+      partialize: (state) => ({ isPushEnabled: state.isPushEnabled }), // Only persist setting
+    }
+  )
+);
+
+export default useNotificationStore;
