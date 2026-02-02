@@ -112,18 +112,6 @@ public class BalanceServiceImpl implements BalanceService {
         User user = userRepository.findById(userId)
             .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
 
-        Long userBalance = user.withdrawAndGetBalance(balanceTransferRequestDto.amount());
-
-        // 유저 거래 내역 저장
-        String description = balanceTransferRequestDto.bankName() + " " + balanceTransferRequestDto.accountNumber();
-        Balance balance = Balance.builder()
-            .user(user)
-            .balanceType(BalanceType.WITHDRAW)
-            .description(description)
-            .build();
-
-        balanceRepository.save(balance);
-
         // 관리자 거래 내역 저장
         AdminBalanceHistory minusCash = AdminBalanceHistory
             .builder()
@@ -140,6 +128,19 @@ public class BalanceServiceImpl implements BalanceService {
             .build();
 
         adminBalanceHistoryRepository.saveAll(List.of(minusCash, plusPay));
+
+        Long userBalance = user.withdrawAndGetBalance(balanceTransferRequestDto.amount());
+
+        // 유저 거래 내역 저장
+        String description = balanceTransferRequestDto.bankName() + " " + balanceTransferRequestDto.accountNumber();
+        Balance balance = Balance.builder()
+            .user(user)
+            .balanceType(BalanceType.WITHDRAW)
+            .typeRefId(minusCash.getId())
+            .description(description)
+            .build();
+
+        balanceRepository.save(balance);
 
         return new BalanceTransferResponseDto(
             userBalance,

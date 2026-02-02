@@ -6,7 +6,10 @@ import com.mango.auction.auction.entity.Auction;
 import com.mango.auction.auction.repository.AuctionRepository;
 import com.mango.auction.balance.entity.AdminBalanceHistory;
 import com.mango.auction.balance.entity.AdminBalanceType;
+import com.mango.auction.balance.entity.Balance;
+import com.mango.auction.balance.entity.BalanceType;
 import com.mango.auction.balance.repository.AdminBalanceHistoryRepository;
+import com.mango.auction.balance.repository.BalanceRepository;
 import com.mango.auction.bid.dto.request.DeliveryUpdateRequestDto;
 import com.mango.auction.bid.dto.response.BidResponseDto;
 import com.mango.auction.bid.entity.Bid;
@@ -24,6 +27,7 @@ import com.mango.auction.notification.service.NotificationService;
 import com.mango.auction.user.entity.Address;
 import com.mango.auction.user.entity.User;
 import com.mango.auction.user.repository.AddressRepository;
+import com.mango.auction.user.repository.UserRepository;
 import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
@@ -35,9 +39,11 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class BidServiceImpl implements BidService {
 
+    private final UserRepository userRepository;
     private final BidRepository bidRepository;
     private final DeliveryRepository deliveryRepository;
     private final AddressRepository addressRepository;
+    private final BalanceRepository balanceRepository;
     private final AdminBalanceHistoryRepository adminBalanceHistoryRepository;
 
     private final NotificationService notificationService;
@@ -56,6 +62,8 @@ public class BidServiceImpl implements BidService {
     @Transactional(readOnly=true)
     @Override
     public BidResponseDto getBidDetail(Long userId, Long bidId) {
+        User user = userRepository.findById(userId)
+            .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
         Bid bid = bidRepository.findById(bidId).orElseThrow(
             () -> new CustomException(ErrorCode.BID_NOT_FOUND));
 
@@ -73,6 +81,8 @@ public class BidServiceImpl implements BidService {
 
     @Override
     public void updateBidsDelivery(Long userId, Long bidId, DeliveryUpdateRequestDto deliveryUpdateRequestDto) {
+        User user = userRepository.findById(userId)
+            .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
         Bid bid = bidRepository.findById(bidId).orElseThrow(
             () -> new CustomException(ErrorCode.BID_NOT_FOUND));
 
@@ -90,6 +100,8 @@ public class BidServiceImpl implements BidService {
 
     @Override
     public void buyerConfirmBids(Long userId, Long bidId) {
+        User user = userRepository.findById(userId)
+            .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
         Bid bid = bidRepository.findById(bidId).orElseThrow(
             () -> new CustomException(ErrorCode.BID_NOT_FOUND));
 
@@ -103,11 +115,20 @@ public class BidServiceImpl implements BidService {
 
         seller.settleAuctionBids(bid.getPrice());
 
+        Balance balance = Balance.builder()
+            .user(seller)
+            .balanceType(BalanceType.SETTLEMENT)
+            .typeRefId(bid.getId())
+            .description(bid.getAuction().getTitle())
+            .build();
+
+        balanceRepository.save(balance);
+
         adminBalanceHistoryRepository.save(
             AdminBalanceHistory.builder()
                 .userId(userId)
                 .adminBalanceType(AdminBalanceType.PAY)
-                .amount(bid.getPrice())
+                .amount(bid.getPrice() * -1L)
                 .build()
         );
     }
