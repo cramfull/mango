@@ -71,6 +71,10 @@ dependencies {
 
 	// rabbitmq
 	implementation 'org.springframework.boot:spring-boot-starter-amqp'
+
+	// uuid 생성용
+	implementation 'com.fasterxml.uuid:java-uuid-generator:5.1.0'
+
 }
 
 dependencyManagement {

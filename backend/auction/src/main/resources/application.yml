@@ -49,6 +49,13 @@ rabbitmq:
     routing-key: notification.auction
     queue-name: notification.queue
 
+toss:
+  secret-key: ${TOSS_SECRET_KEY}
+  url:
+    base-url: https://api.tosspayments.com
+    path:
+      confirm: /v1/payments/confirm
+
 server:
   port: ${AUCTION_PORT}
 

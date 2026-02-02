@@ -2,18 +2,26 @@ package com.mango.auction.balance.service.impl;
 
 import static com.mango.auction.balance.entity.QBalance.balance;
 
+import com.mango.auction.balance.dto.request.BalanceTransferRequestDto;
 import com.mango.auction.balance.dto.response.BalanceResponseDto;
+import com.mango.auction.balance.dto.response.BalanceTransferResponseDto;
 import com.mango.auction.balance.entity.AdminBalanceHistory;
 import com.mango.auction.balance.entity.AdminBalanceType;
 import com.mango.auction.balance.entity.Balance;
+import com.mango.auction.balance.entity.BalanceType;
 import com.mango.auction.balance.entity.Charge;
 import com.mango.auction.balance.repository.AdminBalanceHistoryRepository;
+import com.mango.auction.balance.repository.BalanceRepository;
 import com.mango.auction.balance.repository.ChargeRepository;
 import com.mango.auction.balance.service.BalanceService;
 import com.mango.auction.bid.entity.Bid;
 import com.mango.auction.bid.repository.BidRepository;
 import com.mango.auction.common.dto.CursorInfo;
 import com.mango.auction.common.dto.CursorPageResponseDto;
+import com.mango.auction.common.exception.CustomException;
+import com.mango.auction.common.exception.ErrorCode;
+import com.mango.auction.user.entity.User;
+import com.mango.auction.user.repository.UserRepository;
 import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import java.util.ArrayList;
@@ -34,6 +42,8 @@ public class BalanceServiceImpl implements BalanceService {
     private final BidRepository bidRepository;
     private final ChargeRepository chargeRepository;
     private final AdminBalanceHistoryRepository adminBalanceHistoryRepository;
+    private final UserRepository userRepository;
+    private final BalanceRepository balanceRepository;
     private final JPAQueryFactory queryFactory;
 
     @Override
@@ -95,6 +105,49 @@ public class BalanceServiceImpl implements BalanceService {
             responseDtos);
     }
 
+    @Transactional
+    @Override
+    public BalanceTransferResponseDto transferBalance(Long userId,
+        BalanceTransferRequestDto balanceTransferRequestDto) {
+        User user = userRepository.findById(userId)
+            .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
+
+        Long userBalance = user.withdrawAndGetBalance(balanceTransferRequestDto.amount());
+
+        // 유저 거래 내역 저장
+        String description = balanceTransferRequestDto.bankName() + " " + balanceTransferRequestDto.accountNumber();
+        Balance balance = Balance.builder()
+            .user(user)
+            .balanceType(BalanceType.WITHDRAW)
+            .description(description)
+            .build();
+
+        balanceRepository.save(balance);
+
+        // 관리자 거래 내역 저장
+        AdminBalanceHistory minusCash = AdminBalanceHistory
+            .builder()
+            .userId(userId)
+            .adminBalanceType(AdminBalanceType.CASH)
+            .amount(balanceTransferRequestDto.amount() * -1L)
+            .build();
+
+        AdminBalanceHistory plusPay = AdminBalanceHistory
+            .builder()
+            .userId(userId)
+            .adminBalanceType(AdminBalanceType.PAY)
+            .amount(balanceTransferRequestDto.amount())
+            .build();
+
+        adminBalanceHistoryRepository.saveAll(List.of(minusCash, plusPay));
+
+        return new BalanceTransferResponseDto(
+            userBalance,
+            balanceTransferRequestDto.amount(),
+            description,
+            balance.getCreatedAt());
+    }
+
     private BalanceResponseDto mapToDto(Balance balance, Map<Long, Bid> bidMap,
         Map<Long, Charge> chargeMap, Map<Long, AdminBalanceHistory> adminMap) {
         Long amount = 0L;
@@ -108,7 +161,7 @@ public class BalanceServiceImpl implements BalanceService {
                 break;
             case CHARGE:
                 if (chargeMap.containsKey(refId)) {
-                    amount = chargeMap.get(refId).getAmount(); // 충전 (+)
+                    amount = chargeMap.get(refId).getTotalAmount(); // 충전 (+)
                 }
                 break;
             case SETTLEMENT:

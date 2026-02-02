@@ -74,4 +74,17 @@ public class User extends BaseTime {
     public void settleAuctionBids(Long price) {
         this.balance += price;
     }
+
+    public Long chargeAndGetBalance(Long amount) {
+        this.balance += amount;
+        return this.balance;
+    }
+
+    public Long withdrawAndGetBalance(Long amount) {
+        if (this.balance < amount) {
+            throw new CustomException(ErrorCode.INSUFFICIENT_BALANCE);
+        }
+        this.balance -= amount;
+        return this.balance;
+    }
 }

@@ -4,6 +4,9 @@ import com.mango.auction.auction.dto.response.AuctionLikeResponseDto;
 import com.mango.auction.auction.dto.response.AuctionSimpleResponseDto;
 import com.mango.auction.auction.entity.Auction;
 import com.mango.auction.auction.repository.AuctionRepository;
+import com.mango.auction.balance.entity.AdminBalanceHistory;
+import com.mango.auction.balance.entity.AdminBalanceType;
+import com.mango.auction.balance.repository.AdminBalanceHistoryRepository;
 import com.mango.auction.bid.dto.request.DeliveryUpdateRequestDto;
 import com.mango.auction.bid.dto.response.BidResponseDto;
 import com.mango.auction.bid.entity.Bid;
@@ -35,6 +38,7 @@ public class BidServiceImpl implements BidService {
     private final BidRepository bidRepository;
     private final DeliveryRepository deliveryRepository;
     private final AddressRepository addressRepository;
+    private final AdminBalanceHistoryRepository adminBalanceHistoryRepository;
 
     private final NotificationService notificationService;
 
@@ -98,6 +102,14 @@ public class BidServiceImpl implements BidService {
             .orElseThrow(() -> new CustomException(ErrorCode.BID_SELLER_NOT_FOUND, "경매 판매자를 찾을 수 없습니다."));
 
         seller.settleAuctionBids(bid.getPrice());
+
+        adminBalanceHistoryRepository.save(
+            AdminBalanceHistory.builder()
+                .userId(userId)
+                .adminBalanceType(AdminBalanceType.PAY)
+                .amount(bid.getPrice())
+                .build()
+        );
     }
 
     @Override
