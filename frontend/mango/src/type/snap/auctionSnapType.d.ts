@@ -32,4 +32,5 @@ export interface AuctionData {
 
   status: AuctionType;
   isLiked: boolean;
+  isReminder: boolean;
 }

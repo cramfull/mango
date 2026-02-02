@@ -43,6 +43,7 @@ import MoneyWithdrawPage from "../pages/money/withdraw/MoneyWithdrawPage";
 import MoneyChargePage from "../pages/money/charge/MoneyChargePage";
 import ChargeSuccessPage from "../pages/money/charge/ChargeSuccessPage";
 import ChargeFailPage from "../pages/money/charge/ChargeFailPage";
+import SnapPage from "../pages/snap/SnapPage";
 
 const router = createBrowserRouter([
   {
@@ -142,6 +143,10 @@ const router = createBrowserRouter([
   },
   { path: "success", element: <ChargeSuccessPage /> },
   { path: "fail", element: <ChargeFailPage /> },
+  {
+    path: "snap",
+    element: <SnapPage />,
+  },
 ]);
 
 export default function Router() {
