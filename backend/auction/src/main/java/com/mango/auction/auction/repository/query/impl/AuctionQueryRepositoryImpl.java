@@ -350,14 +350,18 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
             ))
             .from(auction)
             .where(
-                auction.auctionStatus.in(AuctionStatus.READY, AuctionStatus.OPENED, AuctionStatus.PROGRESS),
+                auction.auctionStatus.in(AuctionStatus.READY, AuctionStatus.OPENED,
+                    AuctionStatus.PROGRESS),
                 auction.endAt.loe(now).or(auction.startAt.loe(now)).or(auction.openAt.loe(now))
             )
             .fetch();
 
-        if (updateTargets.isEmpty()) return List.of();
+        if (updateTargets.isEmpty()) {
+            return List.of();
+        }
 
-        List<Long> updateTargetIds = updateTargets.stream().map(AuctionStatusUpdateDto::auctionId).toList();
+        List<Long> updateTargetIds = updateTargets.stream().map(AuctionStatusUpdateDto::auctionId)
+            .toList();
 
         jpaQueryFactory
             .update(auction)
@@ -481,7 +485,8 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
         return jpaQueryFactory
             .select(Projections.constructor(AuctionShortsResponseDto.class,
                 auction.id,
-                Projections.constructor(WriterResponseDto.class, user.id, user.nickname, user.profileImage),
+                Projections.constructor(WriterResponseDto.class, user.id, user.nickname,
+                    user.profileImage),
                 // 1. 카테고리 정보 조립
                 Projections.constructor(CategoryResponseDto.class, category.id, category.name),
                 auction.title,
@@ -500,14 +505,14 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
                 auction.openAt,
                 auction.startAt,
                 auction.endAt,
-                auction.auctionStatus, // DTO의 status 필드와 매핑
-                // 3. 찜 여부 실시간 확인 (userId 기반)
+                auction.auctionStatus,
                 JPAExpressions.selectOne()
                     .from(auctionLike)
                     .where(
                         auctionLike.auction.id.eq(auction.id).and(auctionLike.user.id.eq(userId)))
-                    .exists()
-            ))
+                    .exists(),
+                isAuctionReminder(userId))
+            )
             .from(auction)
             .leftJoin(auction.user, user)
             .leftJoin(auction.category, category)
