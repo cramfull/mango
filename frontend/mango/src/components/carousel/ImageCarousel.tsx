@@ -34,21 +34,33 @@ const ImageCarousel = ({ media, auctionStatus }: ImageCarouselProps) => {
     <div className="relative w-full aspect-square overflow-hidden">
       {/* 이미지 */}
       <div
-        className="h-full flex transition-transform duration-300 ease-out"
+        className="h-full w-full flex transition-transform duration-300 ease-out"
         style={{ transform: `translateX(-${currentIndex * 100}%)` }}
       >
-        {media.map((item) => (
-          <div
-            key={item.mediaId}
-            className="w-full h-full shrink-0 flex items-center justify-center"
-          >
-            {item.type === "IMAGE" ? (
-              <img
-                src={`https://${item.mediaUrl}`}
-                alt={`media-${item.mediaId}`}
-                className="w-full h-full object-cover"
-              />
-            ) : (
+        {media.map((item) => {
+          // 비디오인데 mediaUrl이 없거나 썸네일이 없는 경우 (처리 중)
+          // 이미지는 데이터 구조상 thumbnailUrl이 항상 null이므로 mediaUrl 존재 여부로 판단
+          const isProcessing = !item.mediaUrl || (item.type === "VIDEO" && !item.thumbnailUrl);
+          
+          return (
+            <div
+              key={item.mediaId}
+              className="w-full h-full shrink-0 flex items-center justify-center"
+            >
+              {isProcessing ? (
+                // 처리 중일 때 placeholder 이미지 표시 (꽉 차게)
+                <img
+                  src="/src/assets/thumbnail/emptyImage.svg"
+                  alt="Processing..."
+                  className="w-full h-full object-cover opacity-50 bg-grayscale-border"
+                />
+              ) : item.type === "IMAGE" ? (
+                <img
+                  src={`https://${item.mediaUrl}`}
+                  alt={`media-${item.mediaId}`}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
               // <ReactPlayer
               //   src={`https://${item.mediaUrl}`}
               //   poster={`https://${item.thumbnailUrl}`}
@@ -58,10 +70,11 @@ const ImageCarousel = ({ media, auctionStatus }: ImageCarouselProps) => {
               //   width={"100%"}
               //   height={"100%"}
               // />
-              <VideoPlayer src={`https://${item.mediaUrl}`} type="m3u8" />
-            )}
-          </div>
-        ))}
+                <VideoPlayer src={`https://${item.mediaUrl}`} type="m3u8" />
+              )}
+            </div>
+          );
+        })}
       </div>
 
       {auctionStatus === "READY" && (

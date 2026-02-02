@@ -4,7 +4,7 @@ import type { MediaType } from "../../type/media/mediaType";
 import useCategories from "../../hooks/useCategories";
 import { postMedia } from "../../service/media/fetchMedia";
 import postAuction from "../../service/auction/auctions/fetchAuctionRegister";
-import useMediaStatus from "../../hooks/useMediaStatus";
+import { useNavigate } from "react-router-dom";
 
 interface PreviewProps {
   url: string;
@@ -17,6 +17,7 @@ type UploadItem = {
 };
 
 const AuctionUploadPage = () => {
+  const navigate = useNavigate();
   //#region 상태 관리
   const [isDisabled, setIsDisabled] = useState(true);
 
@@ -93,16 +94,15 @@ const AuctionUploadPage = () => {
       URL.revokeObjectURL(prev[index].preview.url);
       return prev.filter((_, i) => i !== index);
     });
+    
+    // mediaIds 배열에서도 같은 인덱스 삭제
+    setMediaIds((prev) => prev.filter((_, i) => i !== index));
   };
 
   const handlePostItem = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     if (uploading) return;
-    if (!isAllCompleted) {
-      alert("아직 업로드 중입니다!");
-      return;
-    }
 
     try {
       const response = await postAuction(
@@ -116,6 +116,7 @@ const AuctionUploadPage = () => {
         mediaIds,
       );
       console.log(response);
+      navigate("/auction", { replace: true });
     } catch (err) {
       console.log(err);
     }
@@ -136,11 +137,6 @@ const AuctionUploadPage = () => {
   });
 
   const { categories, isLoading } = useCategories();
-  const { isAllCompleted, isAnyFailed } = useMediaStatus(mediaIds);
-
-  useEffect(() => {
-    console.log(isAllCompleted, isAnyFailed);
-  }, [isAllCompleted, isAnyFailed]);
 
   if (isLoading) return <div>로딩 중. . .</div>;
   return (

@@ -37,7 +37,6 @@ const UserPage: React.FC = () => {
 
     try {
       const response = await getUsers(userId, isMyPage);
-      console.log(response);
       setUserInfo(response);
       if (isMyPage && response) {
         useAuthStore.getState().setUserInfo(response);
