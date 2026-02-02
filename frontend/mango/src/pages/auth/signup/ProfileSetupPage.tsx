@@ -88,7 +88,7 @@ const ProfileSetupPage = () => {
     try {
       await fetchNewSocialCompletion(
         nickname,
-        socialInfo.name,
+        name,
         phoneNum,
         zonecode,
         fullAddress,

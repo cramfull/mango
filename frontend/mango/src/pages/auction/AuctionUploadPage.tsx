@@ -94,7 +94,7 @@ const AuctionUploadPage = () => {
       URL.revokeObjectURL(prev[index].preview.url);
       return prev.filter((_, i) => i !== index);
     });
-    
+
     // mediaIds 배열에서도 같은 인덱스 삭제
     setMediaIds((prev) => prev.filter((_, i) => i !== index));
   };

@@ -3,12 +3,11 @@ import { useNavigate, useParams } from "react-router-dom";
 import Button from "../../components/buttons/Button";
 import type { MediaType } from "../../type/media/mediaType";
 import useCategories from "../../hooks/useCategories";
-import { postMedia } from "../../service/media/fetchMedia";
+import { postMedia, getMediaDetail } from "../../service/media/fetchMedia";
 import {
   getAuctionDetail,
   patchAuction,
 } from "../../service/auction/auctions/fetchAuctionById";
-import useMediaStatus from "../../hooks/useMediaStatus";
 
 interface PreviewProps {
   url: string;
@@ -56,20 +55,25 @@ const AuctionEditPage = () => {
         setDescription(data.description);
         setSelected(data.categoryId);
         setFreshness(data.freshness);
-        setStartDate(data.startAt.slice(0, 16)); // ISO string format to datetime-local format
+        setStartDate(data.startAt.slice(0, 16));
         setStartPrice(data.startPrice);
         setMinPrice(data.minPrice);
 
         // 기존 미디어 처리
-        const existingItems: UploadItem[] = data.media.map((m) => ({
+        const mediaIdList = data.media.map((m) => m.mediaId);
+        const mediaDetails = await Promise.all(
+          mediaIdList.map((mid) => getMediaDetail(mid)),
+        );
+
+        const existingItems: UploadItem[] = mediaDetails.map((m) => ({
           preview: {
-            url: m.mediaUrl,
+            url: m.type === "VIDEO" ? m.thumbnailPath : m.path,
             FileType: m.type,
           },
-          id: m.mediaId,
+          id: m.id,
         }));
         setItems(existingItems);
-        setMediaIds(data.media.map((m) => m.mediaId));
+        setMediaIds(mediaIdList);
       } catch (err) {
         console.error("경매 정보 로드 실패", err);
         alert("정보를 불러오는데 실패했습니다.");
@@ -143,10 +147,6 @@ const AuctionEditPage = () => {
     e.preventDefault();
 
     if (uploading) return;
-    if (!isAllCompleted) {
-      alert("아직 업로드 중입니다!");
-      return;
-    }
 
     if (!id) return;
 
@@ -160,6 +160,7 @@ const AuctionEditPage = () => {
         minPrice,
         startDate,
         freshness,
+        mediaIds,
       );
       alert("수정이 완료되었습니다.");
       navigate(`/auction/detail/${id}`);
@@ -184,7 +185,7 @@ const AuctionEditPage = () => {
   }, [items, title, description, selected, startDate, startPrice, minPrice]);
 
   const { categories, isLoading: isCategoryLoading } = useCategories();
-  const { isAllCompleted } = useMediaStatus(mediaIds);
+  // const { isAllCompleted } = useMediaStatus(mediaIds);
 
   if (loading || isCategoryLoading) return <div>로딩 중. . .</div>;
 
@@ -226,18 +227,30 @@ const AuctionEditPage = () => {
                 >
                   {item.preview.FileType === "IMAGE" ? (
                     <img
-                      src={item.preview.url}
+                      src={
+                        item.preview.url.startsWith("blob:")
+                          ? item.preview.url
+                          : `https://${item.preview.url}`
+                      }
                       alt="preview"
                       className="w-full h-full object-cover"
                     />
                   ) : (
                     <div className="relative w-full h-full">
-                      <video
-                        src={item.preview.url}
-                        className="w-full h-full object-cover"
-                        muted
-                        playsInline
-                      />
+                      {item.preview.url.startsWith("blob:") ? (
+                        <video
+                          src={item.preview.url}
+                          className="w-full h-full object-cover"
+                          muted
+                          playsInline
+                        />
+                      ) : (
+                        <img
+                          src={`https://${item.preview.url}`}
+                          alt="preview"
+                          className="w-full h-full object-cover"
+                        />
+                      )}
                       <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                         <img
                           src="/icons/auction/upload/videoUploadIcon.svg"
