@@ -43,6 +43,7 @@ import MoneyWithdrawPage from "../pages/money/withdraw/MoneyWithdrawPage";
 import MoneyChargePage from "../pages/money/charge/MoneyChargePage";
 import ChargeSuccessPage from "../pages/money/charge/ChargeSuccessPage";
 import ChargeFailPage from "../pages/money/charge/ChargeFailPage";
+import NotificationPage from "../pages/notification/NotificationPage";
 
 const router = createBrowserRouter([
   {
@@ -142,6 +143,14 @@ const router = createBrowserRouter([
   },
   { path: "success", element: <ChargeSuccessPage /> },
   { path: "fail", element: <ChargeFailPage /> },
+  {
+    path: "notifications",
+    element: <App />, // Reuse App layout which likely has Header? Or create NotificationLayout?
+    // If App has Header, then yes.
+    children: [
+        { index: true, element: <NotificationPage /> }
+    ]
+  }
 ]);
 
 export default function Router() {

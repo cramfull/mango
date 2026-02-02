@@ -1,6 +1,6 @@
-import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import useIsApp from "./UserPageApp";
+import useNotificationStore from "../../store/notification/useNotificationStore";
 
 type RowType = "link" | "toggle" | "danger";
 
@@ -22,7 +22,8 @@ type SettingSection = {
 export default function UserSettingsPage() {
   const isApp = useIsApp(768);
 
-  const [pushOn, setPushOn] = useState(true);
+  // Store integration
+  const { isPushEnabled, setPushEnabled } = useNotificationStore();
 
   const navigate = useNavigate();
   const { userId } = useParams();
@@ -46,8 +47,8 @@ export default function UserSettingsPage() {
           key: "push",
           label: "알림 수신 설정",
           type: "toggle",
-          toggleValue: pushOn,
-          onToggle: setPushOn,
+          toggleValue: isPushEnabled,
+          onToggle: setPushEnabled,
         },
       ],
     },

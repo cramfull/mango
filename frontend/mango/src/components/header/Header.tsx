@@ -1,7 +1,9 @@
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import useAuthStore from "../../store/auth/useAuthStore";
-import { useMemo } from "react";
+import useNotificationStore from "../../store/notification/useNotificationStore";
+import { useMemo, useState } from "react";
 import { jwtDecode } from "jwt-decode";
+import NotificationDropdown from "../notification/NotificationDropdown";
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
   [
@@ -14,8 +16,10 @@ const navClass = ({ isActive }: { isActive: boolean }) =>
   ].join(" ");
 
 const Header = ({ title }: { title?: string }) => {
-  const { accessToken, userType, logout } = useAuthStore();
+  const { accessToken, userType } = useAuthStore();
+  const { unreadCount } = useNotificationStore();
   const navigate = useNavigate();
+  const [notiOpen, setNotiOpen] = useState(false);
 
   const userId = useMemo<number | null>(() => {
     if (!accessToken) return null;
@@ -69,7 +73,7 @@ const Header = ({ title }: { title?: string }) => {
             </div>
           </div>
 
-          <div className="flex items-center gap-4 text-sm text-grayscale-warm">
+          <div className="flex items-center gap-4 text-sm text-grayscale-warm relative">
             <Link
               to={"/auction/upload"}
               className="cursor-pointer hover:text-black"
@@ -78,12 +82,26 @@ const Header = ({ title }: { title?: string }) => {
             </Link>
             <span> | </span>
             {userType === "User" ? (
-              <span
-                className="cursor-pointer hover:text-black"
-                onClick={logout}
-              >
-                로그아웃
-              </span>
+              <div className="flex items-center gap-4">
+                 {/* 알람 아이콘 */}
+                 <button 
+                    onClick={() => setNotiOpen(prev => !prev)}
+                    className="relative"
+                 >
+                    <img src="/icons/header/bellIcon.svg" alt="알림" className="h-6 w-6 cursor-pointer" />
+                    {unreadCount > 0 && (
+                      <span className="absolute top-0 right-0 h-2.5 w-2.5 rounded-full bg-red-500 border-2 border-white transform translate-x-1/4 -translate-y-1/4"></span>
+                    )}
+                 </button>
+                 
+                 {/* 알림 드롭다운 */}
+                 {notiOpen && userId && <NotificationDropdown onClose={() => setNotiOpen(false)} />}
+                 
+                 {/* 유저 아이콘 */}
+                 <Link to={`/user/${userId}`}>
+                    <img src="/icons/header/userIcon.svg" alt="마이페이지" className="h-6 w-6 cursor-pointer" />
+                 </Link>
+              </div>
             ) : (
               <span
                 className="cursor-pointer hover:text-black"
@@ -92,23 +110,11 @@ const Header = ({ title }: { title?: string }) => {
                 로그인 / 회원가입
               </span>
             )}
-            <span> | </span>
-            <Link
-              to={`/user/${userId}`}
-              className="cursor-pointer hover:text-black"
-            >
-              마이페이지
-            </Link>
           </div>
         </div>
 
         <div className="mx-auto max-w-6xl px-4 pb-3">
           <div className="flex items-center gap-6 text-sm">
-            {/* 카테고리: 라우트 아직 없으면 일단 /category로 */}
-            <NavLink to="/category" className={navClass}>
-              ☰ 카테고리
-            </NavLink>
-
             {/* 경매: /auction 하위 경로들도 활성 유지 */}
             <NavLink to="/auction" className={navClass}>
               경매
@@ -123,6 +129,11 @@ const Header = ({ title }: { title?: string }) => {
             <NavLink to="/board/bye" className={navClass}>
               버릴까말까
             </NavLink>
+            
+            {/* Snap: 연결 X */}
+            <div className={navClass({ isActive: false })}>
+               Snap
+            </div>
           </div>
         </div>
       </div>
