@@ -6,11 +6,13 @@ import com.mango.auction.auction.dto.request.AuctionRequestDto;
 import com.mango.auction.auction.dto.request.AuctionUpdateRequestDto;
 import com.mango.auction.auction.dto.response.AuctionActivityResponseDto;
 import com.mango.auction.auction.dto.response.AuctionBidResponseDto;
+import com.mango.auction.auction.dto.response.AuctionCreateResponseDto;
 import com.mango.auction.auction.dto.response.AuctionDetailResponseDto;
 import com.mango.auction.auction.dto.response.AuctionLikeResponseDto;
 import com.mango.auction.auction.dto.response.AuctionReminderResponseDto;
 import com.mango.auction.auction.dto.response.AuctionShortsResponseDto;
 import com.mango.auction.auction.dto.response.AuctionSimpleResponseDto;
+import com.mango.auction.auction.dto.response.AuctionUpdateResponseDto;
 import com.mango.auction.auction.service.AuctionService;
 import com.mango.auction.auction.service.AuctionShortsService;
 import com.mango.auction.common.dto.BaseResponse;
@@ -48,20 +50,20 @@ public class AuctionController {
     private final AuctionShortsService auctionShortsService;
 
     @PostMapping
-    public ResponseEntity<BaseResponse<AuctionDetailResponseDto>> createAuction(
+    public ResponseEntity<BaseResponse<AuctionCreateResponseDto>> createAuction(
         @RequestHeader("X-USER-ID") Long userId,
         @RequestBody @Valid AuctionCreateRequestDto auctionCreateRequestDto
     ) {
-        AuctionDetailResponseDto auctionDetailResponseDto = auctionService.createAuction(userId,
+        AuctionCreateResponseDto auctionCreateResponseDto = auctionService.createAuction(userId,
             auctionCreateRequestDto);
 
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
             .path("/{id}")
-            .buildAndExpand(auctionDetailResponseDto.id())
+            .buildAndExpand(auctionCreateResponseDto.auctionId())
             .toUri();
 
         return ResponseEntity.created(location)
-            .body(BaseResponse.success("경매 생성 성공", auctionDetailResponseDto));
+            .body(BaseResponse.success("경매 생성 성공", auctionCreateResponseDto));
     }
 
     @GetMapping("/{auctionId}")
@@ -76,16 +78,16 @@ public class AuctionController {
     }
 
     @PatchMapping("/{auctionId}")
-    public ResponseEntity<BaseResponse<AuctionDetailResponseDto>> updateAuction(
+    public ResponseEntity<BaseResponse<AuctionUpdateResponseDto>> updateAuction(
         @RequestHeader("X-USER-ID") Long userId,
         @PathVariable Long auctionId,
         @RequestBody @Valid AuctionUpdateRequestDto auctionUpdateRequestDto
     ) {
-        AuctionDetailResponseDto auctionDetailResponseDto = auctionService.updateAuction(userId,
+        AuctionUpdateResponseDto auctionUpdateResponseDto = auctionService.updateAuction(userId,
             auctionId,
             auctionUpdateRequestDto);
 
-        return ResponseEntity.ok(BaseResponse.success("경매 수정 성공", auctionDetailResponseDto));
+        return ResponseEntity.ok(BaseResponse.success("경매 수정 성공", auctionUpdateResponseDto));
     }
 
 
@@ -182,11 +184,12 @@ public class AuctionController {
 
     @GetMapping("users/{userId}")
     public ResponseEntity<BaseResponse<CursorPageResponseDto<AuctionSimpleResponseDto>>> getUsersAuctions(
-        @RequestHeader("X-USER-ID") Long userId,
+        @RequestHeader(value = "X-USER-ID", required = false) Long loginUserId,
+        @PathVariable Long userId,
         @ModelAttribute CursorRequestDto cursorRequestDto
     ) {
         CursorPageResponseDto<AuctionSimpleResponseDto> usersAuctions = auctionService.getUsersAuctions(
-            userId, cursorRequestDto);
+            userId, loginUserId, cursorRequestDto);
         return ResponseEntity.ok(BaseResponse.success("유저 경매 리스트 조회 성공", usersAuctions));
     }
 
