@@ -24,10 +24,13 @@ export default function NotificationPage() {
   };
 
   const getIcon = (type: string) => {
-      if (type === "DELIVERY_OK" || type === "DELIVERY") return "/icons/noti/deliveryIcon.svg";
-      if (type.startsWith("AUCTION")) return "/icons/noti/aucNotiIcon.svg"; 
-      if (type.startsWith("COMENT") || type === "COMMENT") return "/icons/noti/commentIcon.svg";
-      if (type === "BID") return "/icons/noti/bidIcon.svg"; 
+      // 1. DELIVERY
+      if (type.includes("DELIVERY")) return "/icons/noti/deliveryIcon.svg";
+      // 2. COMMENT
+      if (type.includes("COMMENT") || type.includes("COMENT")) return "/icons/noti/commentIcon.svg"; // Handle typo just in case
+      // 3. BID / SOLD / EXPIRED -> bidIcon (Hammer)
+      if (type.includes("BID") || type === "AUCTION_SOLD" || type === "AUCTION_EXPIRED") return "/icons/noti/bidIcon.svg";
+      // 4. Default AUCTION (OPEN, START) -> aucNotiIcon (Bell)
       return "/icons/noti/aucNotiIcon.svg";
   };
 

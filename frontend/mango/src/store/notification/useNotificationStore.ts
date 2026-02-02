@@ -35,21 +35,25 @@ const formatNotificationMessage = (notification: NotificationItem): Notification
     
     // 1. Replace 'senderNickName'
     if (payload.senderNickName) {
-      message = message.replace('senderNickName', payload.senderNickName);
+      // Handle both "senderNickName" and "senderNickName" (formatting might vary)
+      message = message.split('senderNickName').join(payload.senderNickName);
     }
     
-    // 2. Replace 'auctionTitle'
-    // Backend message might contain 'auctionTitle' (with or without quotes in the placeholder, but usually the string has quotes around it: "'auctionTitle' ...")
-    // We just replace the text auctionTitle.
+    // 2. Replace 'auctionTitle' (including potential single quotes)
+    // The placeholder in the enum is "'auctionTitle'". 
+    // We should look for 'auctionTitle' first, and replacing it with the title.
     const title = payload.auctionTitle || payload.boardTitle; 
     if (title) {
-        message = message.replace('auctionTitle', title);
+        // If the message has 'auctionTitle' (with quotes), we replace the inner part
+        // Result: 'MacBook Pro' -> user sees 'MacBook Pro'
+        // If the backend sent: "'auctionTitle' 상품..." -> we want "'MacBook Pro' 상품..."
+        message = message.split('auctionTitle').join(title);
     }
 
-    // 3. Replace {회원} -> payload.userName
+    // 3. Replace {회원}
     if (message.includes('{회원}')) {
         const userName = payload.userName || "회원";
-        message = message.replace('{회원}', userName);
+        message = message.split('{회원}').join(userName);
     }
   
     return { ...notification, message };
@@ -143,13 +147,25 @@ const useNotificationStore = create<NotificationStore>()(
                     throw new Error(`Failed to connect: ${response.status}`);
                 },
                 onmessage(msg) {
-                    if (msg.data === "connect completed") return;
                     try {
                         const data = JSON.parse(msg.data) as NotificationItem;
                         console.log("SSE Msg:", data);
+
+                        // Filter out system messages
+                        // Check if message content is related to connection
+                        if (data.message && (
+                            data.message.includes("connect completed") || 
+                            data.message.includes("SSE Connected") ||
+                            data.message.toLowerCase().includes("connect")
+                        )) {
+                            return;
+                        }
+
                         get().addNotification(data);
                     } catch (e) {
-                        console.error("SSE Parse Error:", e);
+                        // If it's not JSON, check raw string
+                        if (msg.data.includes("connect completed")) return;
+                        console.log("SSE Non-JSON Msg:", msg.data);
                     }
                 },
                 onclose() {
@@ -189,7 +205,7 @@ const useNotificationStore = create<NotificationStore>()(
               ]);
               if(listRes.data && countRes.data) {
                   set({ 
-                      notifications: listRes.data.contents,
+                      notifications: listRes.data.contents.map(formatNotificationMessage),
                       unreadCount: countRes.data.notificationCount 
                   });
               }

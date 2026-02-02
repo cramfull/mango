@@ -42,10 +42,11 @@ export default function NotificationDropdown({ onClose }: Props) {
   };
   
   const getIcon = (type: string) => {
-      if (type === "DELIVERY") return "/icons/noti/deliveryIcon.svg";
-      if (type === "AUCTION") return "/icons/noti/aucNotiIcon.svg"; 
-      if (type === "COMMENT") return "/icons/noti/commentIcon.svg";
-      if (type === "BID") return "/icons/noti/bidIcon.svg"; 
+      if (type.includes("DELIVERY")) return "/icons/noti/deliveryIcon.svg";
+      if (type.includes("COMMENT")) return "/icons/noti/commentIcon.svg";
+      // AUCTION_SOLD, AUCTION_EXPIRED, BID -> bidIcon.svg
+      if (type === "AUCTION_SOLD" || type === "AUCTION_EXPIRED" || type.includes("BID")) return "/icons/noti/bidIcon.svg"; 
+      // AUCTION_OPEN, AUCTION_START -> aucNotiIcon.svg
       return "/icons/noti/aucNotiIcon.svg";
   };
 

@@ -48,7 +48,13 @@ export default function NotificationToast() {
     >
       <div className="flex-shrink-0 pt-1">
         <img
-          src="/icons/logo/orangeLogo.svg"
+          src={
+            lastNotification.type.includes("SEARCH") ? "/icons/header/searchIcon.svg" :
+            lastNotification.type.includes("DELIVERY") ? "/icons/noti/deliveryIcon.svg" :
+            lastNotification.type.includes("COMMENT") ? "/icons/noti/commentIcon.svg" :
+            lastNotification.type.includes("BID") || lastNotification.type.includes("SOLD") || lastNotification.type.includes("EXPIRED") ? "/icons/noti/bidIcon.svg" :
+            "/icons/noti/aucNotiIcon.svg"
+          }
           alt="Notification"
           className="h-12 w-12 rounded-full bg-orange-50 p-2 shadow-sm"
         />
