@@ -144,7 +144,7 @@ public class BoardQueryRepositoryImpl implements BoardQueryRepository {
                     vote.id,
                     JPAExpressions.select(uv.count()).from(uv).where(uv.vote.id.eq(vote.id)), // total
                     JPAExpressions.select(uv.count()).from(uv).where(uv.vote.id.eq(vote.id).and(uv.choice.isTrue())), // agree
-                    userVote.id.isNotNull()
+                    userVote.choice
                 ),
 
                 board.createdAt
