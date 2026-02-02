@@ -1,111 +1,122 @@
-import { useMemo, useState } from "react";
+import { useState, useEffect } from "react";
 import { useParams } from "react-router-dom";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import Button from "../../components/buttons/Button";
+import { confirmPurchase, getBidDetail, updateDelivery } from "../../service/bid/fetchBid";
+import { getAuctionDetail } from "../../service/auction/auctions/fetchAuctionById";
+import type { DeliveryUpdateRequest } from "../../type/bid/bidType";
 
+// Local UI Types (can be kept or refactored)
 type Role = "BUYER" | "SELLER";
-
-type AuctionInfo = {
-  id: number;
-  title: string;
-  thumbnailUrl?: string;
-  startPrice: number;
-};
-
-type Delivery = {
-  name: string;
-  phoneNumber: string;
-  zipCode: string;
-  address: string;
-  addressDetail: string;
-  courier?: string | null;
-  trackingNumber?: string | null;
-};
-
-type BidDetail = {
-  bidId: number;
-  role: Role;
-  auction: AuctionInfo;
-  bidPrice: number;
-  delivery: Delivery;
-  derived: {
-    isShipped: boolean;
-    isDelivered: boolean;
-  };
-};
 
 const BidDetailPage = () => {
   const { bidId } = useParams();
+  const queryClient = useQueryClient();
+  const bidIdNum = Number(bidId);
 
-  const data: BidDetail = useMemo(() => {
-    const asSeller = Number(bidId) % 2 === 0;
-    return {
-      bidId: Number(bidId ?? 0),
-      role: asSeller ? "SELLER" : "BUYER",
-      auction: {
-        id: 3,
-        title: "귀여운 푸들 텀블러 판매합니다.",
-        startPrice: 40000,
-        // thumbnailUrl: "/images/dummy.png",
-      },
-      bidPrice: 14342,
-      delivery: {
-        name: "김싸피",
-        phoneNumber: "010-1234-5678",
-        zipCode: "34153",
-        address: "대전광역시 동구 동서대로 98-39",
-        addressDetail: "교동로 207호",
-        courier: asSeller ? null : "CJ대한통운",
-        trackingNumber: asSeller ? null : "1234567890123",
-      },
-      derived: {
-        isShipped: !asSeller,
-        isDelivered: false,
-      },
-    };
-  }, [bidId]);
+  // 1. Fetch Bid Detail
+  const { data: bidResponse, isLoading: isBidLoading, isError: isBidError } = useQuery({
+    queryKey: ['bid', bidIdNum],
+    queryFn: () => getBidDetail(bidIdNum),
+    enabled: !!bidIdNum,
+  });
 
-  const isSeller = data.role === "SELLER";
-  const shipped = Boolean(data.delivery.trackingNumber);
+  const bidData = bidResponse?.data;
 
-  // 판매자: 운송장 입력(더미)
-  const [courier, setCourier] = useState<string>(data.delivery.courier ?? "");
-  const [trackingNumber, setTrackingNumber] = useState<string>(
-    data.delivery.trackingNumber ?? "",
-  );
+  // 2. Fetch Auction Detail to determine Role (Buyer vs Seller) via isOwner
+  const { data: auctionData, isLoading: isAuctionLoading } = useQuery({
+    queryKey: ['auction', bidData?.auctionId],
+    queryFn: () => getAuctionDetail(String(bidData?.auctionId)),
+    enabled: !!bidData?.auctionId,
+  });
 
-  // 구매자: 복사
-  const onCopyTracking = async () => {
-    if (!data.delivery.trackingNumber) return;
-    await navigator.clipboard.writeText(data.delivery.trackingNumber);
+  // Determine Role
+  // If I am the owner of the auction, I am the SELLER of this bid transaction.
+  // If I am not the owner, and I can see this page (API allowed), I am likely the BUYER.
+  const role: Role | null = auctionData ? (auctionData.isOwner ? "SELLER" : "BUYER") : null;
+  const isSeller = role === "SELLER";
+
+  // States for Seller Input
+  const [courier, setCourier] = useState("");
+  const [trackingNumber, setTrackingNumber] = useState("");
+
+  // Initialize input states when data is loaded
+  useEffect(() => {
+    if (bidData?.delivery?.courier) setCourier(bidData.delivery.courier);
+    if (bidData?.delivery?.trackingNumber) setTrackingNumber(bidData.delivery.trackingNumber);
+  }, [bidData]);
+
+  // Mutations
+  const updateDeliveryMutation = useMutation({
+    mutationFn: (data: DeliveryUpdateRequest) => updateDelivery(bidIdNum, data),
+    onSuccess: () => {
+      alert("운송 정보가 성공적으로 등록/수정되었습니다.");
+      queryClient.invalidateQueries({ queryKey: ['bid', bidIdNum] });
+    },
+    onError: (err) => {
+      console.error(err);
+      alert("운송 정보 등록에 실패했습니다.");
+    }
+  });
+
+  const confirmPurchaseMutation = useMutation({
+    mutationFn: () => confirmPurchase(bidIdNum),
+    onSuccess: () => {
+      alert("구매가 확정되었습니다.");
+      queryClient.invalidateQueries({ queryKey: ['bid', bidIdNum] });
+      // navigate('/somewhere'); // Optional: redirect
+    },
+    onError: (err) => {
+      console.error(err);
+      alert("구매 확정에 실패했습니다.");
+    }
+  });
+
+  if (isBidLoading || isAuctionLoading) return <div className="p-6 text-center">로딩 중...</div>;
+  if (isBidError || !bidData) return <div className="p-6 text-center">낙찰 정보를 불러올 수 없습니다.</div>;
+
+  const shipped = Boolean(bidData.delivery.trackingNumber);
+
+  const handleUpdateTracking = () => {
+    if (!courier.trim() || !trackingNumber.trim()) return;
+    updateDeliveryMutation.mutate({ courier, trackingNumber });
   };
 
-  // 구매자: 배송완료(더미)
-  const [delivered, setDelivered] = useState<boolean>(data.derived.isDelivered);
+  const onCopyTracking = async () => {
+    if (!bidData.delivery.trackingNumber) return;
+    try {
+        await navigator.clipboard.writeText(bidData.delivery.trackingNumber);
+        alert("운송장 번호가 복사되었습니다.");
+    } catch(e) {
+        console.error(e);
+    }
+  };
 
   return (
     <div className="space-y-6">
       <Title />
 
       <AuctionSummary
-        auction={data.auction}
-        bidPrice={data.bidPrice}
-        bidAt={"01월 14일 오후 1:38:29"}
+        thumbnailUrl={auctionData?.media && auctionData.media.length > 0 ? auctionData.media[0].thumbnailUrl : undefined}
+        title={bidData.title}
+        bidPrice={bidData.price}
+        bidAt={new Date(bidData.createdAt).toLocaleString()} 
       />
 
-      {/* 배송지 정보는 구매자/판매자 동일 */}
+      {/* 배송지 정보 */}
       <DeliveryInfoSection
         title="배송지 정보"
         info={{
-          name: data.delivery.name,
-          phoneNumber: data.delivery.phoneNumber,
-          zipCode: data.delivery.zipCode,
-          address: data.delivery.address,
-          addressDetail: data.delivery.addressDetail,
-          label: "집",
+          name: bidData.delivery.name,
+          phoneNumber: bidData.delivery.phoneNumber,
+          address: bidData.delivery.address,
+          addressDetail: bidData.delivery.addressDetail,
+          zipCode: "",
+          label: bidData.alias || "기본 배송지",
         }}
       />
 
-      {/* 운송장/배송상태는 역할에 따라 */}
+      {/* 운송장/배송상태 분기 */}
       {isSeller ? (
         <SellerShippingSection
           shipped={shipped}
@@ -113,17 +124,18 @@ const BidDetailPage = () => {
           setCourier={setCourier}
           trackingNumber={trackingNumber}
           setTrackingNumber={setTrackingNumber}
-          currentCourier={data.delivery.courier}
-          currentTrackingNumber={data.delivery.trackingNumber}
+          onUpdate={handleUpdateTracking}
+          currentCourier={bidData.delivery.courier}
+          currentTrackingNumber={bidData.delivery.trackingNumber}
         />
       ) : (
         <BuyerShippingSection
           shipped={shipped}
-          delivered={delivered}
-          trackingNumber={data.delivery.trackingNumber}
-          courier={data.delivery.courier}
+          trackingNumber={bidData.delivery.trackingNumber}
+          courier={bidData.delivery.courier}
+          escrowStatus={bidData.escrowStatus}
           onCopyTracking={onCopyTracking}
-          onConfirmDelivered={() => setDelivered(true)}
+          onConfirmDelivered={() => confirmPurchaseMutation.mutate()}
         />
       )}
     </div>
@@ -160,11 +172,13 @@ const SectionShell = ({
 };
 
 const AuctionSummary = ({
-  auction,
+  thumbnailUrl,
+  title,
   bidPrice,
   bidAt,
 }: {
-  auction: AuctionInfo & { thumbnailUrl?: string };
+  thumbnailUrl?: string;
+  title: string;
   bidPrice: number;
   bidAt?: string;
 }) => {
@@ -180,14 +194,14 @@ const AuctionSummary = ({
             shrink-0 overflow-hidden rounded-lg bg-gray-100
           "
         >
-          {auction.thumbnailUrl ? (
+          {thumbnailUrl ? (
             <img
-              src={auction.thumbnailUrl}
-              alt={auction.title}
+              src={thumbnailUrl}
+              alt={title}
               className="h-full w-full object-cover"
             />
           ) : (
-            <div className="h-full w-full" />
+            <div className="h-full w-full bg-gray-200 flex items-center justify-center text-gray-400 text-xs">No Image</div>
           )}
         </div>
 
@@ -198,7 +212,7 @@ const AuctionSummary = ({
           </div>
 
           <div className="mt-1 line-clamp-2 text-sm font-semibold text-grayscale-strong md:mt-2 md:text-lg lg:text-xl">
-            {auction.title}
+            {title}
           </div>
 
           <div className="mt-auto pb-2 text-lg font-extrabold text-primary-accent md:text-2xl lg:text-3xl">
@@ -213,7 +227,7 @@ const AuctionSummary = ({
 type DeliveryInfo = {
   name: string;
   phoneNumber: string;
-  zipCode: string;
+  zipCode?: string;
   address: string;
   addressDetail: string;
   label?: string;
@@ -243,7 +257,7 @@ const DeliveryInfoSection = ({
         </div>
 
         <div className="mt-2 text-sm text-gray-700 leading-6 md:text-base">
-          ({info.zipCode}) {info.address}
+          {info.zipCode ? `(${info.zipCode}) ` : ""}{info.address}
           {info.addressDetail ? <> {info.addressDetail}</> : null}
         </div>
       </div>
@@ -257,6 +271,7 @@ const SellerShippingSection = ({
   setCourier,
   trackingNumber,
   setTrackingNumber,
+  onUpdate,
   currentCourier,
   currentTrackingNumber,
 }: {
@@ -265,29 +280,48 @@ const SellerShippingSection = ({
   setCourier: (v: string) => void;
   trackingNumber: string;
   setTrackingNumber: (v: string) => void;
+  onUpdate: () => void;
   currentCourier?: string | null;
   currentTrackingNumber?: string | null;
 }) => {
+  
+  // 수정 모드 상태 (이미 등록된 경우 수정을 위해)
+  const [isEditing, setIsEditing] = useState(false);
+
+  // shipped 상태이고 수정 모드가 아니면 조회 모드, 아니면 입력 모드
+  const showInput = !shipped || isEditing;
+
   return (
     <SectionShell title="배송 상태">
-      {shipped ? (
+      {!showInput ? (
         <div className="text-left">
-          <div className="text-sm text-gray-600 md:text-base">운송장 번호</div>
-          <div className="mt-2 text-base font-semibold text-gray-900 md:text-lg">
-            {currentTrackingNumber}
+          <div className="flex justify-between items-center">
+             <div>
+                <div className="text-sm text-gray-600 md:text-base">운송장 번호</div>
+                <div className="mt-2 text-base font-semibold text-gray-900 md:text-lg">
+                    {currentTrackingNumber}
+                </div>
+                {currentCourier ? (
+                    <div className="mt-1 text-sm text-gray-600 md:text-base">
+                    {currentCourier}
+                    </div>
+                ) : null}
+             </div>
+             <Button
+                variant="default"
+                size="sm"
+                onClick={() => setIsEditing(true)}
+             >
+                수정
+             </Button>
           </div>
-          {currentCourier ? (
-            <div className="mt-1 text-sm text-gray-600 md:text-base">
-              {currentCourier}
-            </div>
-          ) : null}
         </div>
       ) : (
         <div className="grid gap-3">
           <input
             value={courier}
             onChange={(e) => setCourier(e.target.value)}
-            placeholder="택배사"
+            placeholder="택배사 입력 (예: CJ대한통운)"
             className="h-11 rounded-lg px-3 md:h-12
             border border-grayscale-light  
             focus:outline-none
@@ -299,7 +333,7 @@ const SellerShippingSection = ({
             <input
               value={trackingNumber}
               onChange={(e) => setTrackingNumber(e.target.value)}
-              placeholder="운송장 번호"
+              placeholder="운송장 번호 입력"
               className="h-11 flex-1 rounded-lg px-3 md:h-12
               border border-grayscale-light 
               focus:outline-none
@@ -307,17 +341,30 @@ const SellerShippingSection = ({
               focus:ring-1
               focus:ring-primary-accent"
             />
-            <Button
-              variant="primary"
-              size="md"
-              disabled={!courier.trim() || !trackingNumber.trim()}
-              onClick={() => {
-                // TODO: POST /bids/:bidId/delivery/tracking
-              }}
-              className="w-24 md:w-28"
-            >
-              확인
-            </Button>
+            <div className="flex gap-2">
+                {isEditing && (
+                    <Button
+                        variant="default"
+                        size="md"
+                        onClick={() => setIsEditing(false)}
+                        className="w-16 md:w-20"
+                    >
+                        취소
+                    </Button>
+                )}
+                <Button
+                variant="primary"
+                size="md"
+                disabled={!courier.trim() || !trackingNumber.trim()}
+                onClick={() => {
+                    onUpdate();
+                    setIsEditing(false);
+                }}
+                className="w-24 md:w-28"
+                >
+                등록
+                </Button>
+            </div>
           </div>
         </div>
       )}
@@ -327,19 +374,20 @@ const SellerShippingSection = ({
 
 const BuyerShippingSection = ({
   shipped,
-  delivered,
   trackingNumber,
   courier,
+  escrowStatus,
   onCopyTracking,
   onConfirmDelivered,
 }: {
   shipped: boolean;
-  delivered: boolean;
   trackingNumber?: string | null;
   courier?: string | null;
+  escrowStatus: string;
   onCopyTracking: () => void;
   onConfirmDelivered: () => void;
 }) => {
+  const isConfirmed = escrowStatus === "SETTLED" || escrowStatus === "CONFIRMED";
   return (
     <SectionShell title="배송 상태">
       {!shipped ? (
@@ -362,8 +410,7 @@ const BuyerShippingSection = ({
             ) : null}
           </div>
 
-          {/* 복사 버튼 */}
-          <div w-20>
+          <div className="w-20">
             <Button
               variant="default"
               size="sm"
@@ -376,15 +423,15 @@ const BuyerShippingSection = ({
         </div>
       )}
 
-      {/* 배송완료 버튼 */}
+      {/* 배송완료/구매확정 버튼 */}
       <Button
         variant="primary"
         size="md"
-        disabled={delivered || !shipped}
+        disabled={!shipped || isConfirmed}
         onClick={onConfirmDelivered}
         className="mt-4"
       >
-        {delivered ? "배송완료 처리됨" : "배송완료"}
+        {isConfirmed ? "구매확정 완료" : "구매 확정 (배송 완료)"}
       </Button>
     </SectionShell>
   );
