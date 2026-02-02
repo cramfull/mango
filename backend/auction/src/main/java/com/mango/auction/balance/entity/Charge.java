@@ -38,7 +38,7 @@ public class Charge {
     private UUID orderId;
 
     @NotNull
-    @Column(name = "total_amount",nullable = false)
+    @Column(name = "total_amount", columnDefinition = "INT UNSIGNED", nullable = false)
     private Long totalAmount;
 
     @NotNull
