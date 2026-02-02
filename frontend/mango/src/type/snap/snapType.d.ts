@@ -3,16 +3,6 @@ import type { BoardContent } from "./boardSnapType";
 
 export type ContentType = "BOARD" | "AUCTION";
 
-interface CursorInfo {
-  hasNext: boolean;
-  nextCursorId: number | null;
-}
-
-interface SortInfo {
-  by: string;
-  direction: string;
-}
-
 export interface MediaThumbnail {
   mediaId: number;
   mediaUrl: string;
@@ -23,7 +13,6 @@ export interface MediaThumbnail {
 export type ContentItem = BoardContent | AuctionContent;
 
 export interface MixedContentResponse {
-  cursor: CursorInfo;
-  sort: SortInfo;
+  count: number;
   contents: ContentItem[];
 }

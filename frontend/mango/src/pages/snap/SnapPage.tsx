@@ -12,11 +12,10 @@ const SnapPage = () => {
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage } =
     useInfiniteQuery({
       queryKey: ["snapList"],
-      queryFn: async ({ pageParam }) =>
-        await getSnapList({ cursorId: pageParam }),
+      queryFn: async () => await getSnapList(),
       initialPageParam: 0,
-      getNextPageParam: (lastPage) =>
-        lastPage.cursor.hasNext ? lastPage.cursor.nextCursorId : undefined,
+      getNextPageParam: (lastPage, allPages) =>
+        lastPage.count === 0 ? undefined : allPages.length,
       select: (data) => data.pages.flatMap((page) => page.contents),
     });
 
@@ -27,6 +26,18 @@ const SnapPage = () => {
       fetchNextPage();
     }
   }, [inView, hasNextPage, isFetchingNextPage, fetchNextPage]);
+
+  if (!contents || contents.length === 0)
+    return (
+      <main className="w-full h-screen overflow-y-scroll overflow-x-hidden snap-y snap-mandatory bg-background-warm flex flex-col items-center scrollbar-hide">
+        <section
+          ref={ref}
+          className="relative h-screen w-full lg:max-w-110 mx-auto bg-neutral-900/90 flex flex-col snap-start shrink-0 text-background-warm justify-center items-center"
+        >
+          <span className="text-xl">현재 스냅이 없습니다!</span>
+        </section>
+      </main>
+    );
 
   return (
     <main className="w-full h-screen overflow-y-scroll overflow-x-hidden snap-y snap-mandatory bg-background-warm flex flex-col items-center scrollbar-hide">

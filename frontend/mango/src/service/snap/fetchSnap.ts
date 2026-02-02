@@ -6,19 +6,10 @@ import type {
   MixedContentResponse,
 } from "../../type/snap/snapType";
 
-interface SnapListProps {
-  cursorId?: number;
-  size?: number;
-}
-
-export const getSnapList = async ({ cursorId, size = 10 }: SnapListProps) => {
+export const getSnapList = async () => {
   const response = await authClient.get<Response<MixedContentResponse>>(
     `/core/api/v1/shorts`,
     {
-      params: {
-        size,
-        ...(cursorId !== undefined && { cursorId }),
-      },
       withCredentials: true,
     },
   );
