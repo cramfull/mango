@@ -7,20 +7,8 @@ type Props = {
 };
 
 export default function NotificationDropdown({ onClose }: Props) {
-  const { notifications, markAsRead, addNotification } = useNotificationStore();
+  const { notifications, markAsRead } = useNotificationStore();
 
-  const handleTestAdd = (e: React.MouseEvent) => {
-      e.stopPropagation();
-      addNotification({
-          id: Date.now(),
-          message: "테스트 알림입니다! " + new Date().toLocaleTimeString(),
-          type: "AUCTION",
-          isRead: false,
-          createdAt: new Date().toISOString(),
-          payload: {}
-      });
-  };
-  
   const displayNotifications = notifications.slice(0, 5);
 
   const handleRead = async (id: number) => {
@@ -66,12 +54,6 @@ export default function NotificationDropdown({ onClose }: Props) {
       <div className="flex items-center justify-between border-b border-grayscale-light px-5 py-4 bg-gray-50/50 rounded-t-xl">
         <span className="font-bold text-lg text-grayscale-dark">알림</span>
         <div className="flex gap-3">
-            <button 
-                onClick={handleTestAdd}
-                className="text-xs text-primary-accent hover:underline font-bold"
-            >
-                [테스트 발송]
-            </button>
             <button 
                 onClick={handleReadAll}
                 className="text-xs text-grayscale-dark/50 hover:text-grayscale-dark font-medium"
