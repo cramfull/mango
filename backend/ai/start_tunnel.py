@@ -33,7 +33,7 @@ def start_tunnel():
         "ssh",
         "-i", ssh_key_path,
         "-R", "0.0.0.0:8000:127.0.0.1:8000", # Remote(any:8000) -> Local(8000)
-        "-L", "8761:localhost:8761", # Local(8761) -> Remote(8761) : 내가 원격 유레카 서버 호출용
+        "-L", "8762:localhost:8761", # Local(8762) -> Remote(8761) : 내가 원격 유레카 서버 호출용 (8762로 우회)
         "-N",
         f"{ssh_user}@{ssh_host}",
         "-o", "StrictHostKeyChecking=no" 
