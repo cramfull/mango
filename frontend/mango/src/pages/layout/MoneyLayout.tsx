@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from "react";
 import Header from "../../components/header/Header";
+import NotificationToast from "../../components/notification/NotificationToast";
 import BottomNav from "../../components/nav/BottomNav";
 import { Outlet } from "react-router-dom";
 import SideMenu from "../../components/user/SideMenu";
@@ -42,6 +43,7 @@ const MoneyLayout = () => {
   return (
     <div className={`min-h-screen ${isApp ? "bg-white" : "bg-[#f7f4ee]"}`}>
       <Header />
+      <NotificationToast />
 
       {!isApp ? (
         <div className="mx-auto max-w-6xl px-6 py-10">
