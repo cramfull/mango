@@ -25,7 +25,7 @@ public class AuctionProcessScheduler {
     private final NotificationService notificationService;
     private final AuctionBatchService auctionBatchService;
 
-    @Scheduled(cron = "0 * * * * *")
+    @Scheduled(cron = "1 * * * * *")
     @SchedulerLock(name = "auction_task_lock", lockAtMostFor = "50s", lockAtLeastFor = "10s")
     public void scheduleAuctionTasks() {
         log.info("옥션 스테이터스 동기화 시작");

@@ -350,9 +350,7 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
             ))
             .from(auction)
             .where(
-                auction.auctionStatus.in(AuctionStatus.READY, AuctionStatus.OPENED,
-                    AuctionStatus.PROGRESS),
-                auction.endAt.loe(now).or(auction.startAt.loe(now)).or(auction.openAt.loe(now))
+                needToChangeStatus(now)
             )
             .fetch();
 
@@ -378,6 +376,20 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
             .when(auction.startAt.loe(now)).then(AuctionStatus.PROGRESS)
             .when(auction.openAt.loe(now)).then(AuctionStatus.OPENED)
             .otherwise(auction.auctionStatus);
+    }
+
+    private BooleanExpression needToChangeStatus(LocalDateTime now) {
+        return
+            // 1. 종료 되어야 함 (상태가 아직 EXPIRED가 아닌데, 종료 시간이 지난 경우)
+            (auction.auctionStatus.in(AuctionStatus.READY, AuctionStatus.OPENED, AuctionStatus.PROGRESS).and(auction.endAt.loe(now)))
+                .or(
+                    // 2. 시작(진행) 되어야 함 (상태가 OPENED인데, 시작 시간이 지난 경우)
+                    auction.auctionStatus.eq(AuctionStatus.OPENED).and(auction.startAt.loe(now))
+                )
+                .or(
+                    // 3. 오픈 되어야 함 (상태가 READY인데, 오픈 시간이 지난 경우)
+                    auction.auctionStatus.eq(AuctionStatus.READY).and(auction.openAt.loe(now))
+                );
     }
 
     @Override
