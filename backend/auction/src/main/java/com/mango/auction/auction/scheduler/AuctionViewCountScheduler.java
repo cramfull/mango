@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.data.redis.core.Cursor;
 import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.core.ScanOptions;
@@ -24,12 +25,15 @@ public class AuctionViewCountScheduler {
 
     // 주기 = 10분
     @Scheduled(fixedDelay = 600000)
+    @SchedulerLock(name = "auction_view_count_lock", lockAtMostFor = "9m", lockAtLeastFor = "30s")
     public void syncViewCount() {
         log.info("auction_view_count sync start");
 
         doSync("auctions", AUCTION_VIEW_COUNT_PREFIX);
     }
 
+    
+    // redis multiget 방법으로 최적화 고려해보자
     private void doSync(String tableName, String prefix) {
         ScanOptions options = ScanOptions.scanOptions()
             .match(prefix + "*")

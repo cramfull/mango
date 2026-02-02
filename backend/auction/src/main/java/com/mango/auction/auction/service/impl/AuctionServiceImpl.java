@@ -475,7 +475,7 @@ public class AuctionServiceImpl implements AuctionService {
                          contents.set(i, new AuctionSimpleResponseDto(
                              dto.id(), dto.title(), dto.thumbnailUrl(), dto.startPrice(), dto.minPrice(),
                              dto.viewCount(), dto.openAt(), dto.startAt(), dto.endAt(), dto.auctionStatus(),
-                             dto.category(), dto.isMine(), dto.isLiked(), dto.isReminder(),
+                             dto.category(), dto.isOwner(), dto.isLiked(), dto.isReminder(),
                              auction.getMediaStatus(), // New Status
                              auction.getTotalMediaCount(), // New Count
                              auction.getCompletedMediaCount() // New Count
