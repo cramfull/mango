@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { getSSESubscribeUrl, getNotifications, getUnreadCount } from "../../service/notification/fetchNotifications";
 import type { NotificationItem } from "../../type/notification/notificationType";
+import { fetchEventSource } from "@microsoft/fetch-event-source";
 
 interface NotificationStore {
   // State
@@ -9,7 +10,7 @@ interface NotificationStore {
   notifications: NotificationItem[];
   unreadCount: number;
   lastNotification: NotificationItem | null; // For toast
-  eventSource: EventSource | null;
+  abortController: AbortController | null;
 
   // Actions
   setPushEnabled: (enabled: boolean) => void;
@@ -33,7 +34,7 @@ const useNotificationStore = create<NotificationStore>()(
       notifications: [],
       unreadCount: 0,
       lastNotification: null,
-      eventSource: null,
+      abortController: null,
 
       setPushEnabled: (enabled) => {
         set({ isPushEnabled: enabled });
@@ -79,49 +80,73 @@ const useNotificationStore = create<NotificationStore>()(
         
       clearLastNotification: () => set({ lastNotification: null }),
 
-      connectSSE: (token: string) => {
-        const { isPushEnabled, eventSource } = get();
-        if (!isPushEnabled || eventSource) return;
+      connectSSE: async (token: string) => {
+        const { isPushEnabled, abortController } = get();
+        if (!isPushEnabled || abortController) return;
 
-        // DEBUG: Check token and URL
-        console.log("Attempting SSE Connect with Token:", token ? `${token.substring(0, 10)}...` : "None");
-        const url = getSSESubscribeUrl(token);
-        console.log("Full SSE URL:", url);
+        console.log("Attempting SSE Connect (Header Auth)...");
+
+        const ctrl = new AbortController();
+        set({ abortController: ctrl });
+
+        // token 없이 호출 -> URL만 가져옴 (토큰은 헤더에)
+        const url = getSSESubscribeUrl(); 
         
-        const es = new EventSource(url);
-
-        es.onopen = () => {
-            console.log("SSE Connected");
-        };
-
-        es.onmessage = (event) => {
-            // Heartbeat or dummy data
-            if(event.data === "connect completed") return;
-            
-            try {
-                const data = JSON.parse(event.data) as NotificationItem;
-                console.log("SSE Msg:", data);
-                get().addNotification(data);
-            } catch (e) {
-                console.error("SSE Parse Error:", e);
-            }
-        };
-
-        es.onerror = (err) => {
-            console.error("SSE Error:", err);
-            es.close();
-            set({ eventSource: null });
-            // Reconnection logic could go here or rely on component retry
-        };
-
-        set({ eventSource: es });
+        try {
+            await fetchEventSource(url, {
+                method: 'GET',
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                },
+                signal: ctrl.signal,
+                openWhenHidden: true, // 백그라운드에서도 유지
+                async onopen(response) {
+                    if (response.ok) {
+                        console.log("SSE Connected");
+                        return; 
+                    }
+                    if (response.status === 401) {
+                         console.error("SSE 401 Unauthorized");
+                         // 재시도 하지 않음
+                         throw new Error("Unauthorized"); 
+                    }
+                    throw new Error(`Failed to connect: ${response.status}`);
+                },
+                onmessage(msg) {
+                    if (msg.data === "connect completed") return;
+                    try {
+                        const data = JSON.parse(msg.data) as NotificationItem;
+                        console.log("SSE Msg:", data);
+                        get().addNotification(data);
+                    } catch (e) {
+                        console.error("SSE Parse Error:", e);
+                    }
+                },
+                onclose() {
+                    console.log("SSE Closed by server");
+                    set({ abortController: null });
+                },
+                onerror(err) {
+                    console.error("SSE Error:", err);
+                    // 401 등으로 명시적 throw한 경우 재시도 중단
+                    if (err instanceof Error && err.message === "Unauthorized") {
+                        set({ abortController: null });
+                        throw err; 
+                    }
+                    // 그 외에는 자동 재시도
+                }
+            });
+        } catch (err) {
+            console.error("SSE Connection Fatal Error:", err);
+            set({ abortController: null });
+        }
       },
 
       disconnectSSE: () => {
-        const { eventSource } = get();
-        if (eventSource) {
-          eventSource.close();
-          set({ eventSource: null });
+        const { abortController } = get();
+        if (abortController) {
+          abortController.abort();
+          set({ abortController: null });
           console.log("SSE Disconnected");
         }
       },
