@@ -10,8 +10,8 @@ const getVariantStyle = (variant: ButtonVariant) => {
               active:bg-primary-press active:text-grayscale-warm 
               disabled:bg-grayscale-light disabled:text-white disabled:cursor-not-allowed`,
     default: `bg-white text-primary-accent border border-primary-accent
-              hover:bg-primary-accent/10
-              active:bg-primary-accent/20
+              hover:bg-background-warm
+              active:bg-primary-light
               disabled:bg-white disabled:text-grayscale-light disabled:border-grayscale-light disabled:cursor-not-allowed`,
   };
 

@@ -39,6 +39,7 @@ const VideoPlayer = ({ src, type }: VideoPlayerProps) => {
       playsInline
       preload="metadata"
       className="w-full h-full"
+      autoPlay
     />
   );
 };
