@@ -1,5 +1,7 @@
 package com.mango.gateway.config;
 
+import static org.springframework.cloud.gateway.support.RouteMetadataUtils.RESPONSE_TIMEOUT_ATTR;
+
 import com.mango.gateway.filter.AuthorizationHeaderFilter;
 import com.mango.gateway.filter.AuthorizationHeaderFilter.Config;
 import com.mango.gateway.filter.AuthorizationQueryParamFilter;
@@ -52,6 +54,16 @@ public class RouteConfig {
                     return f.stripPrefix(1)
                         .filter(authorizationHeaderFilter.apply(config));
                 })
+                .uri("lb://CORE"))
+
+            // Path: /core/api/v1/notifications/subscribe 자체 (With AUTH)
+            // Core Service SSE 연결
+            .route("core-service-sse", r -> r
+                .path("/core/api/v1/notifications/subscribe")
+                .filters(f -> f.stripPrefix(1)
+                    .filter(authorizationHeaderFilter.apply(new AuthorizationHeaderFilter.Config()))
+                )
+                .metadata(RESPONSE_TIMEOUT_ATTR, -1) // 타임아웃 무제한 설정 (n
                 .uri("lb://CORE"))
 
             // Protected Endpoints (With Auth)
