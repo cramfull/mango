@@ -5,10 +5,12 @@ import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface NotificationRepository extends JpaRepository<Notification, Long> {
 
-    List<Notification> findAllByReceiverIdOrderByCreatedAtDesc(Long userId);
+    @Query("SELECT n FROM Notification n JOIN FETCH n.notificationType WHERE n.receiver.id = :userId ORDER BY n.createdAt DESC")
+    List<Notification> findAllByReceiverIdWithTypeNameOrderByCreatedAtDesc(@Param("userId") Long userId);
 
     Long countByReceiverIdAndIsReadFalse(Long userId);
 
