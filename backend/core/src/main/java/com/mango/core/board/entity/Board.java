@@ -135,7 +135,15 @@ public class Board extends BaseTime {
     }
 
     public void updateCategory(Category category) {
-        this.category = category;
+        if (category != null) {
+            this.category = category;
+        }
+    }
+
+    public void updateType(BoardType type) {
+        if (type != null) {
+            this.type = type;
+        }
     }
 
     public void updateMedia(List<Media> media) {

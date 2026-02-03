@@ -189,6 +189,8 @@ public class BoardServiceImpl implements BoardService {
             board.updateCategory(category);
         }
 
+        board.updateType(updateBoardRequestDto.type());
+
         if (updateBoardRequestDto.mediaIds() != null) {
             List<Long> newMediaIds = updateBoardRequestDto.mediaIds();
             List<Long> oldMediaIds = board.getItemMedia().stream()
