@@ -68,15 +68,29 @@ public class MediaServiceImpl implements MediaService {
     @Value("${spring.cloud.aws.cloudfront.domain}")
     private String cloudfrontDomain;
 
-    private static final Set<String> ALLOWED_EXTENSIONS_IMG = Set.of("jpg", "jpeg", "png", "webp", "gif");
+    private static final Set<String> ALLOWED_EXTENSIONS_IMG = Set.of("jpg", "jpeg", "png", "webp",
+        "gif");
     private static final Set<String> ALLOWED_EXTENSIONS_VIDEO = Set.of("mp4", "mov", "avi", "webm");
 
     @Override
     public List<Long> saveFiles(List<MultipartFile> files, Long boardId, Long auctionId,
         Long userId) {
-        // 1. 서비스 레벨 검증: 파일이 없거나 비어있는 경우
+        // 서비스 레벨 검증: 파일이 없거나 비어있는 경우
         if (files == null || files.isEmpty() || (files.size() == 1 && files.get(0).isEmpty())) {
             throw new CustomException(ErrorCode.INVALID_PARAMETER);
+        }
+
+        // 존재 여부 검증
+        if (boardId != null) {
+            if (!boardStateRepository.existsById(boardId)) {
+                throw new CustomException(ErrorCode.BOARD_NOT_FOUND);
+            }
+        }
+
+        if (auctionId != null) {
+            if (!auctionStateRepository.existsById(auctionId)) {
+                throw new CustomException(ErrorCode.AUCTION_NOT_FOUND);
+            }
         }
 
         List<Long> mediaIds = new ArrayList<>();
@@ -84,7 +98,7 @@ public class MediaServiceImpl implements MediaService {
         for (MultipartFile file : files) {
             String originalName = file.getOriginalFilename();
 
-            // 2. 파일명 검증
+            // 파일명 검증
             if (originalName == null || originalName.isBlank()) {
                 throw new CustomException(ErrorCode.INVALID_PARAMETER);
             }
@@ -93,7 +107,7 @@ public class MediaServiceImpl implements MediaService {
 
             MediaType type = determineMediaType(originalName);
 
-            // 3. DB에 PROCESSING 상태로 우선 저장 (TransactionTemplate 사용)
+            // DB에 PROCESSING 상태로 우선 저장 (TransactionTemplate 사용)
             Media media = transactionTemplate.execute(status ->
                 mediaRepository.save(Media.builder()
                     .originalFileName(originalName)
@@ -107,11 +121,11 @@ public class MediaServiceImpl implements MediaService {
             }
             mediaIds.add(media.getId());
 
-            // 2. 디스크에 임시 저장
+            // 디스크에 임시 저장
             try {
                 File tempFile = saveToDisk(file);
 
-                // 3. 비동기 처리 시작 (TaskExecutor 직접 사용 - Self-Invocation 방지)
+                // 비동기 처리 시작 (TaskExecutor 직접 사용 - Self-Invocation 방지)
                 boolean isVideo = (type == MediaType.VIDEO);
                 videoTaskExecutor.execute(
                     () -> processMediaFile(tempFile, media.getId(), boardId, auctionId, isVideo));
@@ -144,7 +158,7 @@ public class MediaServiceImpl implements MediaService {
         }
         return fileName.substring(dotIndex + 1).toLowerCase();
     }
-    
+
     private File saveToDisk(MultipartFile file) throws IOException {
         String originalName = file.getOriginalFilename();
         String uuid = UUID.randomUUID().toString();
