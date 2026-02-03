@@ -25,6 +25,7 @@ public class CustomLogoutFilter extends GenericFilterBean {
     private final JwtProvider jwtProvider;
     private final RedisTemplate<String, String> redisTemplate;
     private final ObjectMapper objectMapper;
+    private final CookieUtil cookieUtil;
 
     @Override
     public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
@@ -103,7 +104,7 @@ public class CustomLogoutFilter extends GenericFilterBean {
         redisTemplate.delete(redisKey);
 
         // Refresh 토큰 Cookie 값 0
-        CookieUtil.addCookie(response, "refreshToken", null, 0, true, "/core/api/v1/auth");
+        cookieUtil.addCookie(response, "refreshToken", null, 0, true, "/core/api/v1/auth");
 
         response.setStatus(HttpServletResponse.SC_OK);
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
