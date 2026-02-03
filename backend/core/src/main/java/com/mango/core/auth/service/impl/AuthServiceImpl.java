@@ -45,6 +45,12 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public void sendCode(String phone, String tempSocialId) {
+        // 1. 쿠키 검증
+        if (!redisTemplate.hasKey("TEMP_SOCIAL_INFO:" + tempSocialId)) {
+            throw new CustomException(ErrorCode.INVALID_TEMP_ID);
+        }
+
+        // 2. 입력값 검증
         if (phone == null || !phone.matches("^010-?\\d{3,4}-?\\d{4}$")) {
             throw new CustomException(ErrorCode.INVALID_PHONE_FORMAT);
         }
@@ -81,7 +87,7 @@ public class AuthServiceImpl implements AuthService {
 
         String normalizedPhone = PhoneNumberUtil.format(phone);
 
-        // 1. 세션 검증
+        // 1. 쿠키 검증
         if (!redisTemplate.hasKey("TEMP_SOCIAL_INFO:" + tempSocialId)) {
             throw new CustomException(ErrorCode.INVALID_TEMP_ID);
         }
@@ -155,7 +161,7 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public SocialCompletionServiceResponseDto socialCompletion(String tempSocialId,
         SocialCompletionRequestDto request) {
-        // 1. 세션 확인
+        // 1. 쿠키 확인
         String redisKey = "TEMP_SOCIAL_INFO:" + tempSocialId;
         String json = redisTemplate.opsForValue().get(redisKey);
 
