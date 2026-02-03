@@ -1,24 +1,35 @@
 import type { MediaResType, MediaStatusType } from "../../media/mediaType";
+import type { CategoryType } from "../category/categoryType";
 import type { AuctionType } from "./auctionType";
+
+export interface SellerType {
+  id: number;
+  nickname: string;
+  profileImageUrl: string;
+}
 
 export interface AuctionDetailType {
   id: number;
-  userId: number;
-  categoryId: number;
   title: string;
-  description: string;
+  thumbnailUrl: string;
   startPrice: number;
   minPrice: number;
-  freshness: number;
   viewCount: number;
   openAt: string;
   startAt: string;
   endAt: string;
   auctionStatus: AuctionType;
-  media: MediaResType[];
+  category: CategoryType;
+  isOwner: boolean;
+  isLiked: boolean;
+  isReminder: boolean;
+  reminderCount: number;
+  likeCount: number;
   mediaStatus: MediaStatusType;
   totalMediaCount: number;
   completedMediaCount: number;
-  isOwner: boolean;
-  isLiked: boolean;
+  description: string;
+  freshness: number;
+  seller: SellerType;
+  media: MediaResType[];
 }

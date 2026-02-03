@@ -27,6 +27,8 @@ export interface ContentType {
   isOwner: boolean;
   isLiked: boolean;
   isReminder: boolean;
+  reminderCount: number;
+  likeCount: number;
   mediaStatus: MediaStatusType;
   totalMediaCount: number;
   completedMediaCount: number;
