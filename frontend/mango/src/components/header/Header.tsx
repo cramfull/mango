@@ -15,11 +15,15 @@ const navClass = ({ isActive }: { isActive: boolean }) =>
       : "",
   ].join(" ");
 
+import SearchHistory, { addToSearchHistory } from "./SearchHistory";
+
 const Header = ({ title }: { title?: string }) => {
   const { accessToken, userType } = useAuthStore();
   const { unreadCount } = useNotificationStore();
   const navigate = useNavigate();
   const [notiOpen, setNotiOpen] = useState(false);
+  const [isSearchFocused, setIsSearchFocused] = useState(false);
+  const [keyword, setKeyword] = useState("");
 
   const userId = useMemo<number | null>(() => {
     if (!accessToken) return null;
@@ -28,6 +32,13 @@ const Header = ({ title }: { title?: string }) => {
 
   const location = useLocation();
   const isAuthPage = location.pathname.startsWith("/auth");
+
+  // Sync keyword with URL if needed (optional, but good UX)
+  // useEffect(() => {
+  //   const params = new URLSearchParams(location.search);
+  //   const q = params.get('keyword');
+  //   if (q) setKeyword(q);
+  // }, [location.search]);
 
   if (isAuthPage) return null;
 
@@ -61,15 +72,55 @@ const Header = ({ title }: { title?: string }) => {
                 onClick={() => navigate("/")}
               />
             </div>
-            <div className="flex items-center gap-2">
-              <div className="w-105 h-10 rounded-full border border-grayscale-light px-4 flex items-center justify-between text-sm text-grayscale-warm">
-                <span>텀블러 경매 나와라 뚝딱!</span>
-                <img
-                  src="\icons\header\searchIcon.svg"
-                  alt="search"
-                  className="opacity-30"
+            <div className="flex items-center gap-2 relative">
+              <form 
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (keyword.trim()) {
+                    addToSearchHistory(keyword.trim(), userId);
+                    (document.activeElement as HTMLElement).blur();
+                    navigate(`/search?keyword=${encodeURIComponent(keyword.trim())}`);
+                  }
+                }}
+                className="relative z-50 w-105 h-10 rounded-full border border-grayscale-light px-4 flex items-center justify-between text-sm text-grayscale-warm focus-within:border-primary-main focus-within:ring-1 focus-within:ring-primary-main bg-white"
+              >
+                <input 
+                  type="text"
+                  name="keyword"
+                  value={keyword}
+                  onChange={(e) => setKeyword(e.target.value)}
+                  placeholder="텀블러 경매 나와라 뚝딱!"
+                  className="w-full h-full bg-transparent outline-none text-black placeholder:text-grayscale-warm"
+                  autoComplete="off"
+                  onFocus={() => setIsSearchFocused(true)}
+                  onBlur={(e) => {
+                       if (!e.currentTarget.form?.contains(e.relatedTarget as Node)) {
+                           setTimeout(() => setIsSearchFocused(false), 200);
+                       }
+                  }}
                 />
-              </div>
+                <button type="submit">
+                  <img
+                    src="\icons\header\searchIcon.svg"
+                    alt="search"
+                    className="opacity-30 hover:opacity-100 transition"
+                  />
+                </button>
+              </form>
+              
+              {/* 최근 검색어 드롭다운 */}
+              {isSearchFocused && (
+                  <SearchHistory 
+                    userId={userId}
+                    onSelect={(selectedKeyword) => {
+                        setKeyword(selectedKeyword);
+                        addToSearchHistory(selectedKeyword, userId);
+                        navigate(`/search?keyword=${encodeURIComponent(selectedKeyword)}`);
+                        setIsSearchFocused(false);
+                    }}
+                    onClose={() => setIsSearchFocused(false)}
+                  />
+              )}
             </div>
           </div>
 

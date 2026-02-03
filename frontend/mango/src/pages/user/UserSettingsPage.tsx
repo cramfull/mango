@@ -1,6 +1,7 @@
 import { useNavigate, useParams } from "react-router-dom";
 import useIsApp from "./UserPageApp";
 import useNotificationStore from "../../store/notification/useNotificationStore";
+import useAuthStore from "../../store/auth/useAuthStore";
 
 type RowType = "link" | "toggle" | "danger";
 
@@ -24,9 +25,21 @@ export default function UserSettingsPage() {
 
   // Store integration
   const { isPushEnabled, setPushEnabled } = useNotificationStore();
+  const { logout } = useAuthStore();
 
   const navigate = useNavigate();
   const { userId } = useParams();
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+      navigate("/");
+    } catch (error) {
+      console.error("Logout failed:", error);
+      // Force navigation anyway or handle error
+      navigate("/");
+    }
+  };
 
   const sections: SettingSection[] = [
     {
@@ -77,7 +90,7 @@ export default function UserSettingsPage() {
           key: "logout",
           label: "로그아웃",
           type: "link",
-          onClick: () => console.log("로그아웃"),
+          onClick: handleLogout,
         },
         {
           key: "withdraw",

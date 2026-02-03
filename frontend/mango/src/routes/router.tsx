@@ -45,6 +45,7 @@ import ChargeSuccessPage from "../pages/money/charge/ChargeSuccessPage";
 import ChargeFailPage from "../pages/money/charge/ChargeFailPage";
 import NotificationPage from "../pages/notification/NotificationPage";
 import SnapPage from "../pages/snap/SnapPage";
+import SearchPage from "../pages/search/SearchPage";
 
 const router = createBrowserRouter([
   {
@@ -150,6 +151,10 @@ const router = createBrowserRouter([
     children: [
         { index: true, element: <NotificationPage /> }
     ]
+  },
+  {
+      path: "search",
+      element: <SearchPage />,
   },
   {
   path: "snap",
