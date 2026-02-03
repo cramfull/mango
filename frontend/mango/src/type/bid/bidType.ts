@@ -1,30 +1,47 @@
 
-export interface DeliveryInfo {
+// Common Auction Simple DTO (nested in BidItem)
+export interface AuctionSimpleResponseDto {
   id: number;
-  name: string;
-  phoneNumber: string;
-  address: string;
-  addressDetail: string;
-  courier?: string | null;
-  trackingNumber?: string | null;
-}
-
-export interface BidDetailResponse {
-  message: string;
-  data: {
+  title: string;
+  thumbnailUrl: string;
+  startPrice: number;
+  minPrice: number;
+  viewCount: number;
+  openAt: string;
+  startAt: string;
+  endAt: string;
+  auctionStatus: "READY" | "OPENED" | "PROGRESS" | "SOLD" | "EXPIRED";
+  category: {
     id: number;
-    createdAt: string;
-    price: number;
-    auctionId: number;
-    title: string;
-    delivery: DeliveryInfo;
-    isDefaultAddress: boolean;
-    alias: string;
-    escrowStatus: string;
+    name: string;
   };
+  isOwner: boolean;
+  isLiked: boolean;
+  isReminder: boolean;
+  mediaStatus: string; // "COMPLETED"
+  totalMediaCount: number;
+  completedMediaCount: number;
 }
 
-export interface DeliveryUpdateRequest {
-  courier: string;
-  trackingNumber: string;
+// Bid Item (The main item in the list)
+export interface BidItem {
+  id: number; // bidId
+  price: number; // My Bid Price
+  escrowStatus: string; // "HOLD", etc. (Add exact enums if known, e.g. WAIT, CONFIRM)
+  createdAt: string;
+  auctionSimpleResponseDto: AuctionSimpleResponseDto;
+}
+
+// API Response
+export interface BidHistoryResponse {
+  cursor: {
+    hasNext: boolean;
+    nextCursorId: number | null;
+    totalElements: number | null;
+  };
+  sort: {
+    order: string;
+    field: string;
+  };
+  contents: BidItem[];
 }
