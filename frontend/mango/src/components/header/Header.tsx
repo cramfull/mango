@@ -15,11 +15,14 @@ const navClass = ({ isActive }: { isActive: boolean }) =>
       : "",
   ].join(" ");
 
+import SearchHistory, { addToSearchHistory } from "./SearchHistory";
+
 const Header = ({ title }: { title?: string }) => {
   const { accessToken, userType } = useAuthStore();
   const { unreadCount } = useNotificationStore();
   const navigate = useNavigate();
   const [notiOpen, setNotiOpen] = useState(false);
+  const [isSearchFocused, setIsSearchFocused] = useState(false);
 
   const userId = useMemo<number | null>(() => {
     if (!accessToken) return null;
@@ -61,15 +64,65 @@ const Header = ({ title }: { title?: string }) => {
                 onClick={() => navigate("/")}
               />
             </div>
-            <div className="flex items-center gap-2">
-              <div className="w-105 h-10 rounded-full border border-grayscale-light px-4 flex items-center justify-between text-sm text-grayscale-warm">
-                <span>텀블러 경매 나와라 뚝딱!</span>
-                <img
-                  src="\icons\header\searchIcon.svg"
-                  alt="search"
-                  className="opacity-30"
+            <div className="flex items-center gap-2 relative">
+              <form 
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const formData = new FormData(e.currentTarget);
+                  const keyword = formData.get('keyword') as string;
+                  if (keyword.trim()) {
+                    addToSearchHistory(keyword.trim(), userId);
+                    // focus out to hide history
+                    (document.activeElement as HTMLElement).blur();
+                    navigate(`/search?keyword=${encodeURIComponent(keyword)}`);
+                  }
+                }}
+                className="relative z-50 w-105 h-10 rounded-full border border-grayscale-light px-4 flex items-center justify-between text-sm text-grayscale-warm focus-within:border-primary-main focus-within:ring-1 focus-within:ring-primary-main bg-white"
+              >
+                <input 
+                  type="text"
+                  name="keyword"
+                  placeholder="텀블러 경매 나와라 뚝딱!"
+                  className="w-full h-full bg-transparent outline-none text-black placeholder:text-grayscale-warm"
+                  autoComplete="off"
+                  onFocus={() => setIsSearchFocused(true)}
+                  onBlur={(e) => {
+                       // prevent closing if clicking inside history
+                       if (!e.currentTarget.form?.contains(e.relatedTarget as Node)) {
+                           // Delay slightly to allow click event to register? 
+                           // actually react onBlur relatedTarget helps.
+                           // But if we click the history item, it's outside input but inside the 'relative' container? 
+                           // No, history is absolute.
+                           // Actually, simplest is to use a timeout or check relation.
+                           // The History component is separate. Let's handle it by checking if relatedTarget is within the container.
+                           // But the container is the form?
+                           // Let's rely on overlay or carefully structured blur.
+                           // A common trick is delay.
+                           setTimeout(() => setIsSearchFocused(false), 200);
+                       }
+                  }}
                 />
-              </div>
+                <button type="submit">
+                  <img
+                    src="\icons\header\searchIcon.svg"
+                    alt="search"
+                    className="opacity-30 hover:opacity-100 transition"
+                  />
+                </button>
+              </form>
+              
+              {/* 최근 검색어 드롭다운 */}
+              {isSearchFocused && (
+                  <SearchHistory 
+                    userId={userId}
+                    onSelect={(keyword) => {
+                        addToSearchHistory(keyword, userId);
+                        navigate(`/search?keyword=${encodeURIComponent(keyword)}`);
+                        setIsSearchFocused(false);
+                    }}
+                    onClose={() => setIsSearchFocused(false)}
+                  />
+              )}
             </div>
           </div>
 
