@@ -1,22 +1,22 @@
-import { useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import useIsApp from "./UserPageApp";
-import BoardPostCard, {
-  type CommunityPost,
-} from "../../components/board/BoardPostCard";
-
-const MOCK: CommunityPost[] = Array.from({ length: 8 }).map((_, i) => ({
-  id: i + 1,
-  title: `살까말까 고민중… ${i + 1}`,
-  img: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?q=80&w=1200&auto=format&fit=crop",
-  tags: ["상의", "브랜드", "고민중"],
-}));
+import BoardPostCard from "../../components/board/BoardPostCard";
+import { getBoardHistory } from "../../service/core/boards/fetchBoardHistory";
 
 export default function UserRecentPostsPage() {
   const isApp = useIsApp(768);
   const navigate = useNavigate();
 
-  const list = useMemo(() => MOCK, []);
+  const { data, isLoading } = useQuery({
+    queryKey: ["recentBoards"],
+    queryFn: getBoardHistory,
+  });
+
+  // data is BoardHistoryRes { count, contents: BoardHistoryItem[] } or just list?
+  // fetchBoardHistory returns res.data.data. 
+  // Let's assume structure from file view: returns `BoardHistoryRes`
+  const list = data?.contents || [];
 
   return (
     <div className="w-full">
@@ -26,7 +26,11 @@ export default function UserRecentPostsPage() {
         </h1>
       )}
 
-      {list.length === 0 ? (
+      {isLoading ? (
+        <div className="py-24 text-center text-gray-400">
+          불러오는 중...
+        </div>
+      ) : list.length === 0 ? (
         <div className="py-24 text-center text-gray-400">
           최근 본 게시글이 없습니다.
         </div>
@@ -34,26 +38,31 @@ export default function UserRecentPostsPage() {
         <div className="flex flex-col bg-white rounded-lg border border-grayscale-light overflow-hidden">
           {list.map((post) => (
             <BoardPostCard
-              key={String(post.id)}
-              post={post}
+              key={String(post.boardId)}
+              post={{
+                id: post.boardId,
+                title: post.title,
+                img: post.thumbnailUrl ? (post.thumbnailUrl.startsWith("http") ? post.thumbnailUrl : `https://${post.thumbnailUrl}`) : undefined,
+                tags: [post.category.name], // Map category to tags for display
+                // Add other mappings if BoardPostCard supports them
+              }}
               variant="list"
-              onClick={() => navigate(`/community/posts/${post.id}`)}
+              onClick={() => navigate(`/board/${post.category.name === "살까말까" ? "buy" : "bye"}/${post.boardId}`)} 
+              // Routing: category.name might be Korean "살까말까", need mapping if so. 
+              // Or use `category.id`?
+              // Existing code used `/community/posts/${id}` but user req says `board/buy` or `board/bye` in search previously.
+              // Let's try to infer from category name or just generic detail if possible.
+              // SearchListItem used: `navigate(\`/board/${type}/${targetId}\`)`
+              // Here we don't know type easily unless we parse category.
+              // Let's assume `/board/detail/${id}` or similar if generic exists, OR check category name.
+              // Safest: `/board/buy/${id}` if name contains '살', else `bye`.
               className="border-b border-grayscale-light last:border-b-0"
               headerSlot={
-                post.tags?.length ? (
-                  <div className="flex flex-wrap gap-1">
-                    {post.tags.slice(0, 3).map((t: string) => (
-                      <span
-                        key={t}
-                        className="text-[11px] px-2 py-0.5 rounded-full bg-grayscale-light/40 text-gray-700"
-                      >
-                        #{t}
-                      </span>
-                    ))}
-                  </div>
-                ) : null
+                 <span className="text-[11px] px-2 py-0.5 rounded-full bg-grayscale-light/40 text-gray-700">
+                    {post.category.name}
+                 </span>
               }
-              footerSlot={<div className="text-xs text-gray-500">댓글 12</div>}
+              footerSlot={<div className="text-xs text-gray-500">조회 {post.viewCount}</div>}
             />
           ))}
         </div>

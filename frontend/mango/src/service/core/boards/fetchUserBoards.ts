@@ -35,14 +35,19 @@ export type UserBoardsRes = {
 export const getUserBoards = async (
   cursorId?: number | null,
   size: number = 20,
+  type?: string, // "BUY" | "BYE"
 ) => {
   const params: any = {
     size,
-    sort: "createdAt,DESC", // 기본값 설정 (필요시 파라미터로 확장 가능)
+    sort: "createdAt,DESC", // 기본값 설정
   };
 
   if (cursorId) {
     params.cursorId = cursorId;
+  }
+  
+  if (type) {
+    params.type = type;
   }
 
   const res = await authClient.get<Response<UserBoardsRes>>(
