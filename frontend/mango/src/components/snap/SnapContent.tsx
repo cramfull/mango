@@ -27,6 +27,7 @@ import { Link, useNavigate } from "react-router-dom";
 import Button from "../buttons/Button";
 import { postSnapView } from "../../service/snap/fetchSnap";
 import BellIcon from "../../assets/common/BellIcon";
+import useAuthStore from "../../store/auth/useAuthStore";
 
 const SnapContent = forwardRef<HTMLElement, { content: ContentItem }>(
   ({ content }, ref) => {
@@ -164,7 +165,8 @@ const SnapContent = forwardRef<HTMLElement, { content: ContentItem }>(
 
     // 읽음 처리 (조회수 증가)
     useEffect(() => {
-      if (inView) {
+      const isUser = useAuthStore.getState().userType === "User";
+      if (inView && isUser) {
         const id = isAuction ? auctionData?.id : boardData?.boardId;
         if (id) {
           postSnapView(id, content.type);

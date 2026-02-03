@@ -1,11 +1,15 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { getSnapList } from "../service/snap/fetchSnap";
+import useAuthStore from "../store/auth/useAuthStore";
 
 export const useSnap = () => {
+  const { userType } = useAuthStore();
+  const isUser = userType === "User";
+
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isError } =
     useInfiniteQuery({
-      queryKey: ["snapList"],
-      queryFn: async () => await getSnapList(),
+      queryKey: ["snapList", userType],
+      queryFn: async () => await getSnapList(isUser),
       initialPageParam: 0,
       getNextPageParam: (lastPage, allPages) =>
         lastPage.count < 20 ? undefined : allPages.length,
