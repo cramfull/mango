@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useLocation } from "react-router-dom";
 import Button from "../../components/buttons/Button";
 import type { MediaType } from "../../type/media/mediaType";
 import useCategories from "../../hooks/useCategories";
@@ -43,21 +43,33 @@ const AuctionEditPage = () => {
   const [minPrice, setMinPrice] = useState<number>(0);
 
   const [loading, setLoading] = useState(true);
+  const location = useLocation();
+  const stateDetail = location.state?.detail;
 
   //#endregion
 
   useEffect(() => {
+    const initFromData = (data: any) => {
+      setTitle(data.title);
+      setDescription(data.description);
+      setSelected(data.category?.id || data.categoryId || 0);
+      setFreshness(data.freshness);
+      if (data.startAt) {
+        setStartDate(data.startAt.slice(0, 16));
+      }
+      setStartPrice(data.startPrice);
+      setMinPrice(data.minPrice);
+    };
+
+    if (stateDetail) {
+      initFromData(stateDetail);
+    }
+
     const fetchDetail = async () => {
       if (!id) return;
       try {
         const data = await getAuctionDetail(id);
-        setTitle(data.title);
-        setDescription(data.description);
-        setSelected(data.categoryId);
-        setFreshness(data.freshness);
-        setStartDate(data.startAt.slice(0, 16));
-        setStartPrice(data.startPrice);
-        setMinPrice(data.minPrice);
+        initFromData(data);
 
         // 기존 미디어 처리
         const mediaIdList = data.media.map((m) => m.mediaId);
