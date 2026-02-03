@@ -1,37 +1,101 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Button from "../buttons/Button";
+// import { useNavigate } from "react-router-dom";
+import useAuthStore from "../../store/auth/useAuthStore";
+import useCategories from "../../hooks/useCategories";
+import { getDefaultAddress } from "../../service/core/address/fetchDefaultAddress";
+import type { Address } from "../../service/core/address/fetchAddresses";
+import type { AuctionDetailType } from "../../type/auction/auctions/auctionDetailType";
+import { postBids } from "../../service/auction/bids/fetchBids";
 
-// interface BidContentProps {
-//   title: string;
-//   category: string;
-//   price: number;
-//   onClose: () => void;
-// }
+interface BidBottomSheetProps {
+  auctionDetail: AuctionDetailType;
+  onClose: () => void;
+}
 
-const BidBottomSheet = () => {
-  const [isOpened, setIsOpened] = useState(false);
+const BidBottomSheet = ({ auctionDetail, onClose }: BidBottomSheetProps) => {
+  // const navigate = useNavigate();
+  const { userInfo, setUserInfo } = useAuthStore();
+  const { categories } = useCategories();
+  const [address, setAddress] = useState<Address | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const balance = userInfo?.balance || 0;
+  const currentPrice = auctionDetail.startPrice;
+  const isBalanceLow = balance < currentPrice;
+
+  const categoryName =
+    categories?.find((c) => c.id === auctionDetail.categoryId)?.name ||
+    "카테고리";
+
+  useEffect(() => {
+    const fetchAddress = async () => {
+      try {
+        const res = await getDefaultAddress();
+        setAddress(res);
+      } catch (err) {
+        console.error("배송지 정보를 가져오는데 실패했습니다.", err);
+      }
+    };
+    fetchAddress();
+  }, []);
+
+  const handleCharge = () => {
+    // navigate("/money/charge");
+    // TODO: [임시 테스트용] 백엔드 충전 로직 확인 전까지 임시로 잔액을 올리는 로직입니다.
+    // 추후 삭제 필요!!
+    if (userInfo) {
+      setUserInfo({
+        ...userInfo,
+        balance: (userInfo.balance || 0) + 100000,
+      });
+      alert("테스트용: 잔액이 100,000원 충전되었습니다.");
+    }
+  };
+
+  const handleBid = async () => {
+    if (isBalanceLow) return;
+    setLoading(true);
+    try {
+      if (!address) {
+        alert("기본 배송지 정보가 없습니다.");
+        return;
+      }
+      await postBids(auctionDetail.id, currentPrice, address.id);
+      alert("입찰이 완료되었습니다.");
+      onClose();
+    } catch (err) {
+      console.error("입찰 실패", err);
+      alert("입찰에 실패했습니다.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <section
-      className="fixed flex flex-col inset-x-0 bottom-0 bg-white max-h-[80vh] rounded-t-2xl touch-none transition-transform z-10"
+      className="fixed flex flex-col inset-x-0 bottom-0 bg-white max-h-[80vh] rounded-t-2xl transition-all z-50 lg:inset-auto lg:top-1/2 lg:left-1/2 lg:-translate-x-1/2 lg:-translate-y-1/2 lg:w-[480px] lg:max-h-[90vh] lg:rounded-2xl lg:shadow-xl"
       role="dialog"
       onClick={(e) => e.stopPropagation()}
     >
       {/** bottom sheet header */}
-      <div
-        onClick={() => {
-          if (isOpened) {
-            setIsOpened(false);
-          } else {
-            setIsOpened(true);
-          }
-        }}
-        className="px-4 border border-transparent border-b-grayscale-border cursor-pointer"
-      >
-        <div className="flex justify-center py-4">
+      <div className="px-4 border border-transparent border-b-grayscale-border">
+        <div className="flex justify-center py-4 lg:hidden">
           <div className="w-15 h-1 bg-grayscale-light rounded-xl"></div>
         </div>
-        <h1 className="text-left text-xl font-bold p-3">입찰하기</h1>
+        <div className="flex justify-between items-center p-3">
+          <h1 className="text-left text-xl font-bold">입찰하기</h1>
+          <button
+            onClick={onClose}
+            className="hidden lg:block text-grayscale-default hover:text-black"
+          >
+            <img
+              src="/icons/common/closeIcon.svg"
+              alt="close"
+              className="w-6 h-6"
+            />
+          </button>
+        </div>
         <div className="flex justify-between px-2 py-4">
           <div className="flex gap-4">
             <img
@@ -43,14 +107,21 @@ const BidBottomSheet = () => {
                 MANGO MONEY
               </h1>
               <p className="font-light text-sm">잔여 금액</p>
-              <p className="font-bold text-md">0원</p>
+              <p className="font-bold text-md">{balance.toLocaleString()}원</p>
             </div>
           </div>
           <div className="flex flex-col justify-between items-end">
-            <button className="w-fit px-4 py-1 border border-grayscale-border rounded-sm">
+            <button
+              onClick={handleCharge}
+              className="w-fit px-4 py-1 border border-grayscale-border rounded-sm hover:bg-gray-50 transition-colors"
+            >
               충전
             </button>
-            <div className="text-alert-error">*잔액이 부족합니다</div>
+            {isBalanceLow && (
+              <div className="text-alert-error text-xs font-medium">
+                *잔액이 부족합니다
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -62,11 +133,9 @@ const BidBottomSheet = () => {
       >
         <img src="/icons/auction/bid/paperIcon.svg" alt="paper icon" />
         <div className="flex flex-col text-left">
-          <p className="text-sm font-semibold">
-            귀여운 푸들 텀블러 판매합니다.
-          </p>
+          <p className="text-sm font-semibold">{auctionDetail.title}</p>
           <span className="font-light text-grayscale-warm text-sm">
-            카테고리
+            {categoryName}
           </span>
         </div>
       </div>
@@ -77,13 +146,15 @@ const BidBottomSheet = () => {
         <img src="/icons/auction/bid/pinIcon.svg" alt="pin icon" />
         <div className="flex flex-col text-left">
           <div className="flex gap-3">
-            <p className="text-sm font-semibold">김싸피</p>
+            <p className="text-sm font-semibold">{address?.name || "사용자"}</p>
             <span className="text-sm px-2.5 bg-primary-main/30 text-primary-accent">
               기본 배송지
             </span>
           </div>
           <span className="font-light text-grayscale-warm text-sm">
-            대전 유성구 동서대로 98-39, ...
+            {address
+              ? `${address.address} ${address.addressDetail}`
+              : "배송지 정보를 불러오는 중..."}
           </span>
         </div>
       </div>
@@ -95,8 +166,14 @@ const BidBottomSheet = () => {
         </span>
       </div>
       <div className="p-4">
-        <Button onClick={() => {}} className="text-xl font-bold">
-          14,324원 결제하기
+        <Button
+          onClick={handleBid}
+          className={`text-xl font-bold ${loading ? "opacity-50 cursor-not-allowed" : ""}`}
+          disabled={isBalanceLow || loading}
+        >
+          {loading
+            ? "처리 중..."
+            : `${currentPrice.toLocaleString()}원 결제하기`}
         </Button>
       </div>
     </section>
