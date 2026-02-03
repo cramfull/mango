@@ -1,5 +1,7 @@
 package com.mango.core.common.util;
 
+import com.mango.core.common.exception.CustomException;
+import com.mango.core.common.exception.ErrorCode;
 import com.solapi.sdk.SolapiClient;
 import com.solapi.sdk.message.model.Message;
 import com.solapi.sdk.message.service.DefaultMessageService;
