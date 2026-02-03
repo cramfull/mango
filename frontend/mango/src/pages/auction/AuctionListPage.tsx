@@ -17,6 +17,7 @@ import {
   deleteAuctionReminder,
   postAuctionReminder,
 } from "../../service/auction/auctions/fetchAuctionReminder";
+import { useNavigate } from "react-router-dom";
 
 type AuctionStatus = "ready" | "opened" | "progress" | "expired";
 
@@ -53,6 +54,7 @@ interface AuctionItemWithTime extends ContentType {
 }
 
 export default function AuctionListPage() {
+  const navigate = useNavigate();
   const { userType } = useAuthStore();
   const { categories } = useCategories();
 
@@ -177,7 +179,7 @@ export default function AuctionListPage() {
             );
           })}
         </div>
-        <div className="px-4 md:px-12 lg:px-24 lg:max-w-6xl">
+        <div className="flex justify-between px-4 md:px-12 lg:px-24 lg:max-w-6xl">
           <div className="flex items-center gap-3 overflow-x-auto overflow-y-hidden scrollbar-hide">
             {TABS.map((t) => {
               const active = t.key === tab;
@@ -197,6 +199,15 @@ export default function AuctionListPage() {
               );
             })}
           </div>
+          {userType === "User" && (
+            <button
+              type="button"
+              onClick={() => navigate("/auction/upload")}
+              className="rounded-full text-primary-accent px-4 py-2 text-sm font-extrabold"
+            >
+              글쓰기
+            </button>
+          )}
         </div>
       </div>
 

@@ -5,6 +5,7 @@ import useCategories from "../../hooks/useCategories";
 import { postMedia } from "../../service/media/fetchMedia";
 import postAuction from "../../service/auction/auctions/fetchAuctionRegister";
 import { useNavigate } from "react-router-dom";
+import useAuthStore from "../../store/auth/useAuthStore";
 
 interface PreviewProps {
   url: string;
@@ -18,6 +19,15 @@ type UploadItem = {
 
 const AuctionUploadPage = () => {
   const navigate = useNavigate();
+  const { accessToken } = useAuthStore();
+
+  useEffect(() => {
+    if (!accessToken) {
+      alert("로그인이 필요한 서비스입니다.");
+      navigate("/auth/signin", { replace: true });
+    }
+  }, [accessToken, navigate]);
+
   //#region 상태 관리
   const [isDisabled, setIsDisabled] = useState(true);
 

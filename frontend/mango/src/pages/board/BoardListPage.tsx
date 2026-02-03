@@ -9,12 +9,13 @@ import {
   type BoardSort,
   type BoardType,
 } from "../../service/core/boards/fetchBoardList";
+import useAuthStore from "../../store/auth/useAuthStore";
 
 type Props = { type: BoardType };
 
 export default function BoardListPage({ type }: Props) {
   const navigate = useNavigate();
-
+  const { userType } = useAuthStore();
   const [sort, setSort] = useState<BoardSort>("latest");
   // API로 받아온 리스트
   const [apiPosts, setApiPosts] = useState<CommunityPost[]>([]);
@@ -137,14 +138,15 @@ export default function BoardListPage({ type }: Props) {
             인기순
           </button>
         </div>
-
-        <button
-          type="button"
-          onClick={goUpload}
-          className="rounded-full text-primary-accent px-4 py-2 text-sm font-extrabold"
-        >
-          글쓰기
-        </button>
+        {userType === "User" && (
+          <button
+            type="button"
+            onClick={goUpload}
+            className="rounded-full text-primary-accent px-4 py-2 text-sm font-extrabold"
+          >
+            글쓰기
+          </button>
+        )}
       </div>
 
       <section>
