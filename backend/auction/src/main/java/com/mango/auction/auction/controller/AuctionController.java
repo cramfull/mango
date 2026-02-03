@@ -197,7 +197,7 @@ public class AuctionController {
     public ResponseEntity<BaseResponse<AuctionBidResponseDto>> bidsOnAuctions(
         @RequestHeader("X-USER-ID") Long userId,
         @PathVariable Long auctionId,
-        @RequestBody AuctionBidRequestDto auctionBidRequestDto,
+        @RequestBody @Valid AuctionBidRequestDto auctionBidRequestDto,
         @RequestAttribute("arrivalTime") LocalDateTime arrivalTime
     ) {
         AuctionBidResponseDto auctionBidResponseDto = auctionService.bidsOnAuctions(userId,
