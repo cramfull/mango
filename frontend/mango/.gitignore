@@ -30,3 +30,4 @@ dist-ssr
 !.vscode/*.code-snippets
 
 .env
+.env.product
