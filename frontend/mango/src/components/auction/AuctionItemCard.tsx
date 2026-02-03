@@ -149,11 +149,6 @@ export default function AuctionItemCard({
   }, [isProgress, progressCountdownText, item.endAt]);
 
   const callToggleLike = (next: boolean) => {
-    if (item.isOwner) {
-      showToast("내가 올린 경매는 찜할 수 없어요");
-      return;
-    }
-
     setLikedInner(next);
 
     if (!onToggleLike) return;
@@ -232,7 +227,7 @@ export default function AuctionItemCard({
           {/* 액션 버튼 (리스트에서는 작게 혹은 아이콘으로) */}
           <div className="flex justify-between items-end mt-2">
             <div className="text-xs text-primary-accent font-medium">
-              {isReady ? `${item.viewCount || 0}명 대기 중` : ""}
+              {isReady ? `${item.reminderCount || 0}명 대기 중` : ""}
             </div>
 
             <div className="flex items-center gap-2">
@@ -244,6 +239,7 @@ export default function AuctionItemCard({
 
               {isReady && showAlarm && (
                 <Button
+                  size="sm"
                   onClick={(e) => {
                     e.stopPropagation();
                     handleSetAlarm(e);
@@ -314,14 +310,14 @@ export default function AuctionItemCard({
         </div>
 
         {/* 텍스트 내용 */}
-        <div className="flex flex-col gap-1 p-1">
+        <div className="flex flex-col p-1">
           {/* 카테고리 */}
           <div className="text-xs text-grayscale-default">
             {`${item.category?.name}` || "카테고리"}
           </div>
 
           {/* 제목 */}
-          <h3 className="text-lg font-bold text-grayscale-dark line-clamp-2 leading-snug">
+          <h3 className="text-lg font-bold truncate text-grayscale-dark line-clamp-2 leading-snug">
             {item.title}
           </h3>
 
@@ -341,10 +337,11 @@ export default function AuctionItemCard({
 
             {/* 2. 진행중 (Progress) / 오픈됨 (Opened) */}
             {(isProgress || isOpened) && (
-              <div className="flex items-center gap-2">
-                <span className="text-lg font-bold text-primary-accent">
-                  {formatKrw(item.startPrice)}
-                </span>
+              <div className="flex flex-col text-left">
+                <p className="text-lg font-bold text-primary-accent">
+                  <span className="text-base">시작가격</span>
+                  {` ${formatKrw(item.startPrice)}`}
+                </p>
                 {/* 필요시 남은 시간 표시 */}
                 {isProgress && progressEndsIn && (
                   <span className="text-xs text-alert-success font-medium">
@@ -366,6 +363,7 @@ export default function AuctionItemCard({
           <div className="mt-3">
             {isReady && showAlarm && (
               <Button
+                size="sm"
                 variant={alarmSet ? "default" : "primary"}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -389,10 +387,11 @@ export default function AuctionItemCard({
 
             {(isOpened || isProgress) && (
               <Button
+                size="sm"
                 variant="primary"
                 onClick={(e) => {
                   e.stopPropagation();
-                  onJoin?.(item);
+                  navigate(`/auction/detail/${item.id}`);
                 }}
                 className="w-full h-8"
               >

@@ -35,7 +35,7 @@ const minutesDiff = (iso: string) => {
 
 const formatSoonText = (iso: string) => {
   const m = minutesDiff(iso);
-  if (m <= 0) return "곧 시작";
+  // if (m <= 0) return "곧 시작";
   const h = Math.floor(m / 60);
   const mm = m % 60;
   if (h <= 0) return `임박 · ${mm}분`;
@@ -79,7 +79,7 @@ export default function AuctionListPage() {
       let timeText = "";
       // API openAt field
       if (tab === "opened") {
-        timeText = formatSoonText(c.openAt);
+        timeText = c.openAt;
       } else if (tab === "ready") {
         timeText = formatScheduledText(c.openAt);
       } else if (tab === "progress") {
@@ -203,7 +203,7 @@ export default function AuctionListPage() {
             <button
               type="button"
               onClick={() => navigate("/auction/upload")}
-              className="rounded-full text-primary-accent px-4 py-2 text-sm font-extrabold"
+              className="rounded-full whitespace-nowrap text-primary-accent px-4 py-2 text-sm font-extrabold"
             >
               글쓰기
             </button>
@@ -212,7 +212,7 @@ export default function AuctionListPage() {
       </div>
 
       {/* 리스트 영역만 max-width */}
-      <main className="w-full md:px-12 lg:px-24 lg:max-w-6xl">
+      <main className="w-full md:px-12 lg:px-12 lg:max-w-6xl">
         <section className="mt-8">
           {list.length === 0 ? (
             <div className="py-24 text-center text-gray-400">

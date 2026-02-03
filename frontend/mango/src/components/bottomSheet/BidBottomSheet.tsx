@@ -26,7 +26,7 @@ const BidBottomSheet = ({ auctionDetail, onClose }: BidBottomSheetProps) => {
   const isBalanceLow = balance < currentPrice;
 
   const categoryName =
-    categories?.find((c) => c.id === auctionDetail.categoryId)?.name ||
+    categories?.find((c) => c.id === auctionDetail.category.id)?.name ||
     "카테고리";
 
   useEffect(() => {
@@ -87,7 +87,7 @@ const BidBottomSheet = ({ auctionDetail, onClose }: BidBottomSheetProps) => {
         <div className="flex justify-center py-4 lg:hidden">
           <div className="w-15 h-1 bg-grayscale-light rounded-xl"></div>
         </div>
-        <div className="flex justify-between items-center p-3">
+        <div className="flex justify-between items-center p-3 pt-4">
           <h1 className="text-left text-xl font-bold">입찰하기</h1>
           <button
             onClick={onClose}
