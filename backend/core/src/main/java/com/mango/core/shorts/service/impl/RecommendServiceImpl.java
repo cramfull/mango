@@ -71,6 +71,34 @@ public class RecommendServiceImpl implements RecommendService {
     @Override
     public ListResponseDto<ShortsResponseDto<?>> getShorts(Long userId) {
 
+        if (userId == null) {
+            // 비회원: 랜덤 추천 (각 서버에서 10개씩)
+            List<RecommendItemResponseDto> randomItems = new ArrayList<>();
+            
+            // 1. Board 랜덤 10개
+            List<Long> randomBoardIds = boardRepository.findRandomIds(10);
+            randomItems.addAll(randomBoardIds.stream()
+                .map(id -> new RecommendItemResponseDto("BOARD", id))
+                .toList());
+
+            // 2. Auction 랜덤 10개 (실패 시 빈 리스트)
+            try {
+                List<Long> randomAuctionIds = auctionClient.getRandomIds(10);
+                randomItems.addAll(randomAuctionIds.stream()
+                    .map(id -> new RecommendItemResponseDto("AUCTION", id))
+                    .toList());
+            } catch (Exception e) {
+                log.error("Auction 서버 랜덤 조회 실패: {}", e.getMessage());
+            }
+            
+            // 섞기
+            Collections.shuffle(randomItems);
+
+            // 상세 조회
+            List<ShortsResponseDto<?>> contents = fetchShortsDetails(randomItems, null);
+            return ListResponseDto.from(contents);
+        }
+
         // 1. AI 서버로부터 추천 데이터 수집 (매 요청마다 Fresh Data)
         List<RecommendItemResponseDto> allRankings = syncRankingsFromAi(userId);
 

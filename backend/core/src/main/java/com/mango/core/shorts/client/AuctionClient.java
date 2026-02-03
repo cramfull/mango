@@ -18,4 +18,7 @@ public interface AuctionClient {
 
     @PostMapping("/api/v1/auctions/shorts")
     List<AuctionShortsResponseDto> getAuctionShortsBulk(@RequestBody List<Long> auctionIdList, @RequestParam(value = "userId") Long userId);
+
+    @GetMapping("/api/v1/auctions/random")
+    List<Long> getRandomIds(@RequestParam(value = "limit") int limit);
 }

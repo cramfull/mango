@@ -36,7 +36,7 @@ public class ShortsController {
 
     @GetMapping
     public ResponseEntity<BaseResponse<ListResponseDto<ShortsResponseDto<?>>>> getShortsList(
-        @RequestHeader("X-USER-ID") Long userId
+        @RequestHeader(value = "X-USER-ID", required = false) Long userId
     ) {
         ListResponseDto<ShortsResponseDto<?>> shorts = recommendService.getShorts(userId);
 

@@ -14,6 +14,9 @@ public interface BoardRepository extends JpaRepository<Board, Long>, BoardQueryR
     @Query("SELECT b.id FROM Board b WHERE b.user.id = :userId")
     List<Long> findIdByUserId(Long userId);
 
+    @Query(value = "SELECT b.id FROM boards b ORDER BY RAND() LIMIT :limit", nativeQuery = true)
+    List<Long> findRandomIds(int limit);
+
     @Modifying
     @Transactional
     @Query(value = "UPDATE boards b SET b.popularity_score = " +
