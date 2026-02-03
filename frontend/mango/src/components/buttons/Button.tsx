@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 type ButtonVariant = "primary" | "default";
-type ButtonSize = "sm" | "md" | "lg";
+type ButtonSize = "xs" | "sm" | "md" | "lg";
 
 const getVariantStyle = (variant: ButtonVariant) => {
   const variantStyles = {

@@ -130,7 +130,7 @@ export default function HeroBanner() {
                   width: `${SLIDE_W}%`,
                 }}
               >
-                <div className="aspect-21/9 w-full">
+                <div className="aspect-21/8 w-full">
                   <img
                     src={slide.img}
                     alt="hero"
@@ -162,9 +162,7 @@ export default function HeroBanner() {
       <div className="absolute right-[14.5%] bottom-4 md:right-[15.5%] md:bottom-8 flex items-center gap-2 z-10 select-none">
         {/* Page Indicator */}
         <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/40 backdrop-blur-md text-xs text-white border border-white/10">
-          <span className="font-bold">
-            {((currentIndex - 1 + n) % n) + 1}
-          </span>
+          <span className="font-bold">{((currentIndex - 1 + n) % n) + 1}</span>
           <span className="opacity-60">/</span>
           <span className="opacity-60">{n}</span>
         </div>
