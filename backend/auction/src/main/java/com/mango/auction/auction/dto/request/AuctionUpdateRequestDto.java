@@ -33,7 +33,7 @@ public record AuctionUpdateRequestDto(
 
     @NotNull(message = "종료가는 필수입니다.")
     @PriceUnit(unit = 10, message = "금액은 10원 단위여야 합니다.")
-    @Range(min = 1000, max = 9000000, message = "종료가는 1,000원 ~ 900만원 사이여야 합니다.")
+    @Range(min = 0, max = 9000000, message = "종료가는 0원 ~ 900만원 사이여야 합니다.")
     Long minPrice,
 
     @NotNull(message = "경매 시작 시간은 필수입니다.")

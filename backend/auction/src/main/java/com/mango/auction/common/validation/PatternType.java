@@ -17,7 +17,6 @@ public @interface PatternType {
     ValidationType type();
 
     String message() default "지원하지 않는 양식입니다.";
-
     Class<?>[] groups() default {};
     Class<? extends Payload>[] payload() default {};
 }
