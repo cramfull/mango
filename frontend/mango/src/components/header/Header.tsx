@@ -1,7 +1,7 @@
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import useAuthStore from "../../store/auth/useAuthStore";
 import useNotificationStore from "../../store/notification/useNotificationStore";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { jwtDecode } from "jwt-decode";
 import NotificationDropdown from "../notification/NotificationDropdown";
 
@@ -24,6 +24,8 @@ const Header = ({ title }: { title?: string }) => {
   const [notiOpen, setNotiOpen] = useState(false);
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [keyword, setKeyword] = useState("");
+  const [showWarning, setShowWarning] = useState(false);
+  const [fading, setFading] = useState(false);
 
   const userId = useMemo<number | null>(() => {
     if (!accessToken) return null;
@@ -34,11 +36,12 @@ const Header = ({ title }: { title?: string }) => {
   const isAuthPage = location.pathname.startsWith("/auth");
 
   // Sync keyword with URL if needed (optional, but good UX)
-  // useEffect(() => {
-  //   const params = new URLSearchParams(location.search);
-  //   const q = params.get('keyword');
-  //   if (q) setKeyword(q);
-  // }, [location.search]);
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const q = params.get('keyword');
+    if (q) setKeyword(q);
+    else setKeyword("");
+  }, [location.search]);
 
   if (isAuthPage) return null;
 
@@ -88,7 +91,17 @@ const Header = ({ title }: { title?: string }) => {
                   type="text"
                   name="keyword"
                   value={keyword}
-                  onChange={(e) => setKeyword(e.target.value)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val.length > 30) {
+                        setShowWarning(true);
+                        setFading(false);
+                        setTimeout(() => setFading(true), 1000); // Start fading after 1s
+                        setTimeout(() => setShowWarning(false), 2000); // Remove after 2s
+                        return;
+                    }
+                    setKeyword(val);
+                  }}
                   placeholder="텀블러 경매 나와라 뚝딱!"
                   className="w-full h-full bg-transparent outline-none text-black placeholder:text-grayscale-warm"
                   autoComplete="off"
@@ -107,6 +120,12 @@ const Header = ({ title }: { title?: string }) => {
                   />
                 </button>
               </form>
+
+              {showWarning && (
+                  <div className={`absolute left-full ml-4 top-2.5 w-max text-red-500 text-xs font-medium transition-opacity duration-1000 ${fading ? 'opacity-0' : 'opacity-100'}`}>
+                      검색어는 30자까지만 입력 가능합니다.
+                  </div>
+              )}
               
               {/* 최근 검색어 드롭다운 */}
               {isSearchFocused && (
