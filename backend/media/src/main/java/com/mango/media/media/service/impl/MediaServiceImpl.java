@@ -208,6 +208,7 @@ public class MediaServiceImpl implements MediaService {
                 filesToDelete.add(optimizedImage);
 
                 s3Url = uploadToStorage(optimizedImage, "images/" + mediaId);
+                thumbnailUrl = s3Url; // 이미지의 경우 썸네일 경로를 원본 경로와 동일하게 설정
             }
 
             // DB 업데이트 (트랜잭션 분리)
