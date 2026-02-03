@@ -17,6 +17,7 @@ import com.mango.core.comment.entity.Comment;
 import com.mango.core.comment.entity.CommentLike;
 import com.mango.core.comment.repository.CommentLikeRepository;
 import com.mango.core.comment.repository.CommentRepository;
+import com.mango.core.comment.service.CommentRateLimitService;
 import com.mango.core.comment.service.CommentService;
 import com.mango.core.common.dto.CursorInfo;
 import com.mango.core.common.dto.CursorPageResponseDto;
@@ -42,12 +43,17 @@ public class CommentServiceImpl implements CommentService {
     private final BoardRepository boardRepository;
     private final UserRepository userRepository;
     private final CommentLikeRepository commentLikeRepository;
+    private final CommentRateLimitService commentRateLimitService;
 
     @Notify(type = NotificationCode.COMMENT_NEW)
     @Transactional
     @Override
     public CreateCommentResponseDto saveComment(CreateCommentRequestDto createCommentRequestDto,
         Long userId) {
+
+        // 도배 방지 (Rate Limit: 1분 10회)
+        commentRateLimitService.checkRateLimit(userId);
+
 
         Board board = boardRepository.findById(createCommentRequestDto.boardId())
             .orElseThrow(() -> new CustomException(
