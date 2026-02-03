@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router-dom";
-import { useEffect, useMemo, useState } from "react";
-import CategoryBar from "../../components/list/CategoryBar";
+import { useMemo, useState } from "react";
+import { useInView } from "react-intersection-observer";
 import BoardPostCard, {
   type CommunityPost,
 } from "../../components/board/BoardPostCard";
@@ -10,6 +10,7 @@ import {
   type BoardType,
 } from "../../service/core/boards/fetchBoardList";
 import useAuthStore from "../../store/auth/useAuthStore";
+import { useInfiniteQuery } from "@tanstack/react-query";
 
 type Props = { type: BoardType };
 
@@ -17,87 +18,61 @@ export default function BoardListPage({ type }: Props) {
   const navigate = useNavigate();
   const { userType } = useAuthStore();
   const [sort, setSort] = useState<BoardSort>("latest");
-  // API로 받아온 리스트
-  const [apiPosts, setApiPosts] = useState<CommunityPost[]>([]);
+  const {
+    data,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    isLoading: loading,
+    isError,
+    error,
+  } = useInfiniteQuery<any, Error, any[]>({
+    queryKey: ["boardList", type, sort],
+    queryFn: ({ pageParam }) =>
+      getBoardList(
+        type,
+        sort,
+        pageParam as number | undefined,
+        undefined, // cursorValue는 일단 생략하거나 API 명세에 따라 추가
+      ),
+    initialPageParam: undefined,
+    getNextPageParam: (lastPage) =>
+      lastPage.data?.cursor?.hasNext
+        ? lastPage.data.cursor.nextCursorId
+        : undefined,
+    select: (data) => data.pages.flatMap((page) => page.data?.contents ?? []),
+  });
 
-  const [loading, setLoading] = useState<boolean>(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const { ref: inViewRef } = useInView({
+    threshold: 0,
+    onChange: (inView) => {
+      if (inView && hasNextPage && !isFetchingNextPage) {
+        fetchNextPage();
+      }
+    },
+  });
 
-  const [categoryId, setCategoryId] = useState<number | null>(null);
+  const errorMsg = isError ? (error as any)?.message || "목록을 불러오지 못했습니다." : null;
 
-  // 업로드에서 넘어온 새 글을 로컬 리스트에 반영
-  useEffect(() => {
-    let alive = true;
-
-    setLoading(true);
-    setErrorMsg(null);
-
-    getBoardList(type, sort)
-      .then((res) => {
-        if (!alive) return;
-        const contents = res?.data?.contents ?? [];
-        const mapped: CommunityPost[] = contents.map((it: any) => ({
-          id: it.boardId,
-          title: it.title,
-          img:
-            it.thumbnailUrl && !it.thumbnailUrl.startsWith("http")
-              ? `https://${it.thumbnailUrl}`
-              : it.thumbnailUrl || "/mango.svg",
-          created_at: it.createdAt,
-          view_count: it.viewCount,
-          popularityScore: it.popularityScore,
-
-          categoryId: it.category?.id ?? null,
-          categoryName: it.category?.name ?? null,
-        }));
-
-        setApiPosts(mapped);
-      })
-      .catch((err) => {
-        if (!alive) return;
-        setErrorMsg(err?.message ?? "목록을 불러오지 못했습니다.");
-        setApiPosts([]);
-      })
-      .finally(() => {
-        if (!alive) return;
-        setLoading(false);
-      });
-
-    return () => {
-      alive = false;
-    };
-  }, [type, sort]);
-
-  // 화면에 보여줄 posts = 로컬 새글 + API 글 (중복 제거)
+  // 화면에 보여줄 posts
   const posts = useMemo(() => {
-    return apiPosts;
-  }, [apiPosts]);
+    const contents = data || [];
+    const mapped: CommunityPost[] = contents.map((it: any) => ({
+      id: it.boardId,
+      title: it.title,
+      img:
+        it.thumbnailUrl && !it.thumbnailUrl.startsWith("http")
+          ? `https://${it.thumbnailUrl}`
+          : it.thumbnailUrl || "/mango.svg",
+      created_at: it.createdAt,
+      view_count: it.viewCount,
+      popularityScore: it.popularityScore,
 
-  // 정렬은 서버가 해준다고 가정하면 굳이 프론트에서 안 해도 됨
-  // (서버 정렬이 확실하면 아래 sortedPosts 대신 posts 그대로 렌더해도 됨)
-  const sortedPosts = useMemo(() => {
-    const copy = [...posts];
-    if (sort === "latest") {
-      copy.sort(
-        (a, b) =>
-          new Date(b.created_at ?? 0).getTime() -
-          new Date(a.created_at ?? 0).getTime(),
-      );
-    } else {
-      // 인기순 (popularityScore가 있으면 그걸로, 없으면 조회수)
-      copy.sort((a, b) => {
-        const scoreA = a.popularityScore ?? a.view_count ?? 0;
-        const scoreB = b.popularityScore ?? b.view_count ?? 0;
-        return scoreB - scoreA;
-      });
-    }
-    return copy;
-  }, [posts, sort]);
-
-  const filteredPosts = useMemo(() => {
-    if (categoryId === null) return sortedPosts;
-    return sortedPosts.filter((p) => p.categoryId === categoryId);
-  }, [sortedPosts, categoryId]);
+      categoryId: it.category?.id ?? null,
+      categoryName: it.category?.name ?? null,
+    }));
+    return mapped;
+  }, [data]);
 
   const handleClick = (post: CommunityPost) => {
     navigate(`/board/${type}/${post.id}`);
@@ -109,8 +84,7 @@ export default function BoardListPage({ type }: Props) {
 
   return (
     <main className="mx-auto w-full max-w-5xl px-6 md:px-18 lg:px-24">
-      <CategoryBar value={categoryId} onChange={setCategoryId} />
-      <div className="mt-8 mb-4 flex items-center justify-between">
+      <div className="mt-6 mb-4 flex items-center justify-between">
         <div className="flex items-center gap-3 text-sm">
           <button
             type="button"
@@ -162,19 +136,26 @@ export default function BoardListPage({ type }: Props) {
           </div>
         )}
 
-        {!loading && !errorMsg && filteredPosts.length === 0 && (
+        {!loading && !errorMsg && posts.length === 0 && (
           <div className="py-20 text-center text-sm text-grayscale-dark/60">
             아직 올라온 게시글이 없어요. 게시글을 작성해보세요!
           </div>
         )}
 
-        {!loading && !errorMsg && filteredPosts.length > 0 && (
+        {!loading && !errorMsg && posts.length > 0 && (
           <div className="grid gap-6 grid-cols-2 lg:grid-cols-3 xl:grid-cols-3">
-            {filteredPosts.map((post) => (
+            {posts.map((post: CommunityPost) => (
               <BoardPostCard key={post.id} post={post} onClick={handleClick} />
             ))}
           </div>
         )}
+
+        {/* Infinite Scroll Trigger */}
+        <div ref={inViewRef} className="h-10 w-full flex items-center justify-center">
+          {isFetchingNextPage && (
+            <div className="text-sm text-grayscale-dark/50">더 불러오는 중...</div>
+          )}
+        </div>
       </section>
     </main>
   );
