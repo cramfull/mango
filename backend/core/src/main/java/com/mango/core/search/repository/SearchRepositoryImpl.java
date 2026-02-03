@@ -151,7 +151,8 @@ public class SearchRepositoryImpl implements SearchRepository {
         if (keyword == null || keyword.isBlank()) {
             return null;
         }
-        return searchAuction.title.contains(keyword);
+        return searchAuction.title.contains(keyword)
+            .or(searchAuction.description.contains(keyword));
     }
 
     private BooleanExpression matchesAuctionTab(String tab) {
