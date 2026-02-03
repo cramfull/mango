@@ -182,6 +182,7 @@ const BidDetailPage = () => {
           onUpdate={handleUpdateTracking}
           currentCourier={bidData.delivery.courier}
           currentTrackingNumber={bidData.delivery.trackingNumber}
+          escrowStatus={escrowStatus}
         />
       ) : (
         <BuyerShippingSection
@@ -330,6 +331,7 @@ const SellerShippingSection = ({
   onUpdate,
   currentCourier,
   currentTrackingNumber,
+  escrowStatus,
 }: {
   shipped: boolean;
   courier: string;
@@ -339,6 +341,7 @@ const SellerShippingSection = ({
   onUpdate: () => void;
   currentCourier?: string | null;
   currentTrackingNumber?: string | null;
+  escrowStatus: string;
 }) => {
   
   // 수정 모드 상태 (이미 등록된 경우 수정을 위해)
@@ -363,13 +366,15 @@ const SellerShippingSection = ({
                     </div>
                 ) : null}
              </div>
-             <Button
-                variant="default"
-                size="sm"
-                onClick={() => setIsEditing(true)}
-             >
-                수정
-             </Button>
+             {escrowStatus !== "SETTLED" && (
+                 <Button
+                    variant="default"
+                    size="sm"
+                    onClick={() => setIsEditing(true)}
+                 >
+                    수정
+                 </Button>
+             )}
           </div>
         </div>
       ) : (
