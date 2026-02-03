@@ -1,9 +1,13 @@
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState, useEffect, useRef } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { useInfiniteQuery } from "@tanstack/react-query";
 
 import MyMoneyCard from "../../../components/user/MyMoneyCard";
 import WithdrawModal from "./MoneyWithdrawModal";
 import useIsApp from "../../user/UserPageApp";
+import useAuthStore from "../../../store/auth/useAuthStore";
+import { getUserBalance } from "../../../service/core/balance/fetchUserBalance";
+import type { UserBalanceItemType } from "../../../type/core/balance/userBalanceResType";
 
 type Tab = "all" | "income" | "expense";
 
@@ -13,65 +17,108 @@ type MoneyLog = {
   time: string; // HH:MM
   title: string;
   type: "income" | "expense";
-  amount: number; // 항상 양수로 보관
+  amount: number;
   balanceAfter: number;
 };
 
 const formatKrw = (n: number) => n.toLocaleString("ko-KR") + "원";
 
-import useAuthStore from "../../../store/auth/useAuthStore";
+const formatDate = (iso: string) => {
+  const d = new Date(iso);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}.${m}.${day}`;
+};
+
+const formatTime = (iso: string) => {
+  const d = new Date(iso);
+  const h = String(d.getHours()).padStart(2, "0");
+  const min = String(d.getMinutes()).padStart(2, "0");
+  return `${h}:${min}`;
+};
+
+const INCOME_TYPES = ["CHARGE", "SETTLEMENT"];
 
 export default function MoneyDetailPage() {
   const isApp = useIsApp(768);
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
+  const observerRef = useRef<HTMLDivElement>(null);
 
   const { userInfo } = useAuthStore();
-  // Sync balance with store or default to 0
   const balance = userInfo?.balance ?? 0;
   const [withdrawOpen, setWithdrawOpen] = useState(false);
-
   const [tab, setTab] = useState<Tab>("all");
 
-  // 더미 내역
-  const logs: MoneyLog[] = useMemo(
-    () => [
-      {
-        id: "1",
-        date: "2026.01.16",
-        time: "13:25",
-        title: "귀여운 텀블러 팝니다...구매",
-        type: "expense",
-        amount: 14342,
-        balanceAfter: 34524,
+  const {
+    data,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    isLoading,
+  } = useInfiniteQuery({
+    queryKey: ["balanceHistory"],
+    queryFn: ({ pageParam }) => getUserBalance(pageParam, 20),
+    initialPageParam: undefined as number | undefined,
+    getNextPageParam: (lastPage) =>
+      lastPage.cursor.hasNext ? lastPage.cursor.nextCursorId : undefined,
+  });
+
+  // Infinite Scroll
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && hasNextPage && !isFetchingNextPage) {
+          fetchNextPage();
+        }
       },
-      {
-        id: "2",
-        date: "2026.01.16",
-        time: "11:54",
-        title: "이건진짜 짱이에요...판매",
-        type: "income",
-        amount: 15350,
-        balanceAfter: 48866,
-      },
-      {
-        id: "3",
-        date: "2026.01.15",
-        time: "22:10",
-        title: "물건 빠르게 처분합니다...구매",
-        type: "expense",
-        amount: 14342,
-        balanceAfter: 34524,
-      },
-    ],
-    [],
-  );
+      { threshold: 0.5 }
+    );
+
+    if (observerRef.current) {
+      observer.observe(observerRef.current);
+    }
+    return () => observer.disconnect();
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
+
+  // Convert and Calculate balanceAfter
+  const allLogs = useMemo(() => {
+    if (!data) return [];
+    
+    // Flatten contents (descending order)
+    const rawItems: UserBalanceItemType[] = data.pages.flatMap((page) => page.contents);
+    
+    // Calculate balanceAfter starting from the current balance (most recent item)
+    let currentTotal = balance;
+    const mapped: MoneyLog[] = rawItems.map((item) => {
+      const isIncome = INCOME_TYPES.includes(item.balanceType);
+      const logItem: MoneyLog = {
+        id: String(item.id),
+        date: formatDate(item.createdAt),
+        time: formatTime(item.createdAt),
+        title: item.description,
+        type: isIncome ? "income" : "expense",
+        amount: item.amount,
+        balanceAfter: currentTotal,
+      };
+      
+      // For the NEXT item in history (which is older), the balance was:
+      // if current was income: prev = current - amount
+      // if current was expense: prev = current + amount
+      currentTotal = isIncome ? currentTotal - item.amount : currentTotal + item.amount;
+      
+      return logItem;
+    });
+
+    return mapped;
+  }, [data, balance]);
 
   const filtered = useMemo(() => {
-    if (tab === "all") return logs;
-    return logs.filter((l) => l.type === tab);
-  }, [logs, tab]);
+    if (tab === "all") return allLogs;
+    return allLogs.filter((l) => l.type === tab);
+  }, [allLogs, tab]);
 
   // ✅ 웹: URL에 withdraw=1이면 모달 오픈
   useEffect(() => {
@@ -80,7 +127,6 @@ export default function MoneyDetailPage() {
     setWithdrawOpen(shouldOpen);
   }, [isApp, searchParams]);
 
-  // ✅ 웹: 모달 닫을 때 withdraw 파라미터 제거
   const closeWithdraw = () => {
     setWithdrawOpen(false);
     const next = new URLSearchParams(searchParams);
@@ -88,34 +134,26 @@ export default function MoneyDetailPage() {
     setSearchParams(next, { replace: true });
   };
 
-  // ✅ 인출 버튼 클릭 동작 (요구사항 그대로)
   const handleWithdrawClick = () => {
     if (isApp) {
-      // 앱은 인출 페이지로
       navigate("/money/withdraw");
       return;
     }
-
-    // 웹: 현재가 /money면 이동 없이 모달만
     if (location.pathname === "/money") {
       const next = new URLSearchParams(searchParams);
       next.set("withdraw", "1");
       setSearchParams(next, { replace: true });
       return;
     }
-
-    // 웹: 다른 페이지면 /money로 이동하면서 모달 오픈
     navigate("/money?withdraw=1");
   };
 
   const handleChargeClick = () => {
-    // TODO: 충전 연결
     navigate("/money/charge");
   };
 
   return (
     <div className={isApp ? "" : "space-y-6"}>
-      {/* 상단 머니 카드 */}
       <section
         className={
           isApp
@@ -132,7 +170,6 @@ export default function MoneyDetailPage() {
         />
       </section>
 
-      {/* 사용 내역 */}
       <section
         className={
           isApp
@@ -143,7 +180,6 @@ export default function MoneyDetailPage() {
         <div className={isApp ? "px-4 pt-4" : ""}>
           <h2 className="text-lg text-left font-semibold">머니 사용 내역</h2>
 
-          {/* 탭 */}
           <div className="mt-4 flex border-b border-gray-200 text-sm">
             <TabButton active={tab === "all"} onClick={() => setTab("all")}>
               전체
@@ -164,25 +200,29 @@ export default function MoneyDetailPage() {
         </div>
 
         <div className={isApp ? "px-4 pb-6" : "mt-2"}>
-          <MoneyLogList items={filtered} />
+          {isLoading ? (
+            <div className="py-24 text-center text-gray-400">불러오는 중...</div>
+          ) : (
+            <>
+              <MoneyLogList items={filtered} />
+              {/* Sentinel */}
+              <div ref={observerRef} className="h-10 flex items-center justify-center">
+                {isFetchingNextPage && (
+                  <span className="text-gray-400 text-sm">더 불러오는 중...</span>
+                )}
+              </div>
+            </>
+          )}
         </div>
       </section>
 
-      {/* 웹 전용 인출 모달 */}
       {!isApp && (
         <WithdrawModal
           isOpen={withdrawOpen}
           onClose={closeWithdraw}
           balance={balance}
           onWithdrawSuccess={() => {
-            // In real app, we should refetch or update store
-            // For now, let's just trigger a re-mount or assume MoneyLayout re-fetches
-            // Or better, let's expose setUserInfo and update it locally if needed,
-            // but correct way is to fetch fresh data.
-            // Given MoneyLayout fetches on mount, we might consistently fetch.
-            // But for immediate feedback, let's assume we can update store if we imported it.
-            // Ideally MoneyWithdrawModal calls an API that updates server, then we re-fetch.
-            window.location.reload(); // Simple refresh to sync data for now as MoneyLayout fetches on mount
+            window.location.reload();
           }}
         />
       )}

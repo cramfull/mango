@@ -1,6 +1,8 @@
 // src/pages/money/withdraw/MoneyWithdrawFlow.tsx
 import { useEffect, useMemo, useState } from "react";
 import Button from "../../../components/buttons/Button";
+import useAuthStore from "../../../store/auth/useAuthStore";
+import { postBalanceTransfer } from "../../../service/core/balance/fetchUserBalance";
 
 type Bank = { code: string; name: string };
 type Step = "form" | "amount" | "done";
@@ -35,6 +37,9 @@ type WithdrawFlowProps = {
   onDone?: () => void;
 };
 
+const MIN_AMOUNT = 1000;
+const MAX_AMOUNT = 2000000;
+
 export function WithdrawFlow({
   presentation,
   balance,
@@ -43,6 +48,7 @@ export function WithdrawFlow({
   onDone,
 }: WithdrawFlowProps) {
   const isWeb = useIsWeb();
+  const { userInfo, setUserInfo } = useAuthStore();
 
   const [step, setStep] = useState<Step>("form");
   const [account, setAccount] = useState("");
@@ -58,6 +64,7 @@ export function WithdrawFlow({
 
   const [errorMsg, setErrorMsg] = useState("");
   const [doneBalance, setDoneBalance] = useState<number>(balance);
+  const [isLoading, setIsLoading] = useState(false);
 
   // 모달로 재사용 시: 부모에서 컴포넌트를 unmount/remount 하게 만들면(권장) 이 effect 없어도 됨.
   // 그래도 안전하게: balance가 바뀌면 doneBalance 동기화
@@ -73,14 +80,18 @@ export function WithdrawFlow({
   const canGoNext = Boolean(bankCode) && isAccountValid;
 
   const appendDigit = (d: string) => {
-    setAmountStr((prev) => {
+    setAmountStr((prev: string) => {
       const raw = (prev + d).replace(/^0+/, "");
-      if (raw.length > 9) return prev;
+      if (raw.length > 9) return prev; // 안전장치
 
       const nextNum = Number(raw || "0");
       if (nextNum > balance) {
         setErrorMsg("보유 망고머니를 초과했어요.");
-        return String(balance); // ✅ 최대금액 고정
+        return String(balance);
+      }
+      if (nextNum > MAX_AMOUNT) {
+        setErrorMsg(`최대 ${formatKrw(MAX_AMOUNT)}까지 인출 가능해요.`);
+        return String(MAX_AMOUNT);
       }
 
       setErrorMsg("");
@@ -90,32 +101,50 @@ export function WithdrawFlow({
 
   const backspace = () => {
     setErrorMsg("");
-    setAmountStr((prev) => prev.slice(0, -1));
+    setAmountStr((prev: string) => prev.slice(0, -1));
   };
 
   const canSubmit = useMemo(() => {
     if (!bank) return false;
     if (!isAccountValid) return false;
-    if (amount <= 0) return false;
+    if (amount < MIN_AMOUNT) return false;
+    if (amount > MAX_AMOUNT) return false;
     if (amount > balance) return false;
     return true;
   }, [bank, isAccountValid, amount, balance]);
 
   const submit = async () => {
+    if (isLoading || !bank) return;
     setErrorMsg("");
 
     if (!canSubmit) {
-      if (amount > balance) setErrorMsg("보유 망고머니를 초과했어요.");
+      if (amount < MIN_AMOUNT) setErrorMsg(`최소 ${formatKrw(MIN_AMOUNT)}부터 가능해요.`);
+      else if (amount > balance) setErrorMsg("보유 망고머니를 초과했어요.");
+      else if (amount > MAX_AMOUNT) setErrorMsg(`최대 ${formatKrw(MAX_AMOUNT)}까지 가능해요.`);
       else setErrorMsg("인출 정보를 확인해 주세요.");
       return;
     }
 
-    await new Promise((r) => setTimeout(r, 350));
+    try {
+      setIsLoading(true);
+      const data = await postBalanceTransfer(amount, bank.name, account);
+      
+      // Update global balance
+      if (userInfo) {
+        setUserInfo({
+          ...userInfo,
+          balance: data.balance
+        });
+      }
 
-    const nextBalance = Math.max(0, balance - amount);
-    setDoneBalance(nextBalance);
-    onBalanceChange?.(nextBalance);
-    setStep("done");
+      setDoneBalance(data.balance);
+      onBalanceChange?.(data.balance);
+      setStep("done");
+    } catch (err: any) {
+      setErrorMsg(err.response?.data?.message || "인출 처리 중 오류가 발생했습니다.");
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const requestClose = () => {
