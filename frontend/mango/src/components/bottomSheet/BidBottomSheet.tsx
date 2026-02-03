@@ -11,10 +11,15 @@ import { getUsers } from "../../service/core/users/fetchUsers";
 
 interface BidBottomSheetProps {
   auctionDetail: AuctionDetailType;
+  currentPrice: number;
   onClose: () => void;
 }
 
-const BidBottomSheet = ({ auctionDetail, onClose }: BidBottomSheetProps) => {
+const BidBottomSheet = ({
+  auctionDetail,
+  currentPrice,
+  onClose,
+}: BidBottomSheetProps) => {
   const navigate = useNavigate();
 
   const { userInfo, setUserInfo } = useAuthStore();
@@ -23,7 +28,6 @@ const BidBottomSheet = ({ auctionDetail, onClose }: BidBottomSheetProps) => {
   const [loading, setLoading] = useState(false);
 
   const balance = userInfo?.balance || 0;
-  const currentPrice = auctionDetail.startPrice;
   const isBalanceLow = balance < currentPrice;
 
   const categoryName =
