@@ -121,7 +121,6 @@ const UserPage: React.FC = () => {
         items={items}
         onBack={() => navigate(-1)}
         onEditProfile={() => {}}
-        onSendMessage={() => console.log("쪽지 보내기")}
       />
     );
   }
@@ -138,7 +137,6 @@ const UserPage: React.FC = () => {
       items={items}
       onBack={() => setAppScreen("main")}
       onEditProfile={() => navigate(`/user/${userId}/edit`)}
-      onSendMessage={() => console.log("쪽지 보내기")}
     />
   );
 };
@@ -178,14 +176,12 @@ const AppProfile = ({
   items,
   onBack,
   onEditProfile,
-  onSendMessage,
 }: {
   isMyPage: boolean;
   userName: string;
   items: AuctionItem[];
   onBack: () => void;
   onEditProfile: () => void;
-  onSendMessage: () => void;
 }) => {
   return (
     <div className="min-h-screen px-4 py-6">
@@ -200,8 +196,8 @@ const AppProfile = ({
       <UserCard
         variant="app"
         userName={userName}
-        actionLabel={isMyPage ? "프로필 수정" : "쪽지 보내기"}
-        onActionClick={isMyPage ? onEditProfile : onSendMessage}
+        actionLabel={isMyPage ? "프로필 수정" : ""}
+        onActionClick={isMyPage ? onEditProfile : () => {}}
       />
 
       <div className="mt-6">

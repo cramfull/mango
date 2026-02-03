@@ -40,6 +40,7 @@ export default function LikedAuctionPage() {
         const mapped: ContentType[] = data.contents.map((c) => {
           return {
             ...c.auctionSimpleResponseDto,
+            isLiked: true, // They are in the like list, so they must be liked
           };
         });
         setList(mapped.map(applyOpenedRule));
@@ -62,13 +63,13 @@ export default function LikedAuctionPage() {
         await deleteAuctionLike(item.id);
         // Toggle UI state but keep in list
         setList((prev) =>
-          prev.map((p) => (p.id === item.id ? { ...p, liked: false } : p)),
+          prev.map((p) => (p.id === item.id ? { ...p, isLiked: false } : p)),
         );
       } else {
         // Relike (if user regrets before refresh)
         await postAuctionLike(item.id);
         setList((prev) =>
-          prev.map((p) => (p.id === item.id ? { ...p, liked: true } : p)),
+          prev.map((p) => (p.id === item.id ? { ...p, isLiked: true } : p)),
         );
       }
     } catch (error) {

@@ -203,7 +203,7 @@ export default function AuctionItemCard({
           </div>
 
           {/* 정보 섹션 */}
-          <div className="flex-1 text-lg min-w-0 flex flex-col justify-between self-stretch">
+          <div className="flex-1 p-2 text-lg min-w-0 flex flex-col justify-between self-stretch">
             <div>
               {/* 카테고리 */}
               <div className="text-left text-sm text-grayscale-default mb-1 truncate">
@@ -224,24 +224,24 @@ export default function AuctionItemCard({
                 )}
               </div>
 
+            </div>
               {/* 가격 및 시간 정보 (카드 타입과 동기화) */}
               <div className="mt-1">
                 {/* 3. 종료됨 */}
                 {isExpired && (
                   <div className="flex items-center justify-between">
-                    <span className="text-lg font-bold text-grayscale-default">
+                    <span className="text-base font-bold text-grayscale-default">
                       판매 종료
                     </span>
 
                     <LikeButton
                       active={liked}
-                      size={48}
+                      size={40}
                       onToggle={callToggleLike}
                     />
                   </div>
                 )}
               </div>
-            </div>
 
             {/* 하단 액션 영역 (정보와 버튼을 한 줄에) */}
             {!isExpired && (
@@ -277,7 +277,7 @@ export default function AuctionItemCard({
                     >
                       <LikeButton
                         active={liked}
-                        size={48}
+                        size={40}
                         onToggle={callToggleLike}
                       />
                     </div>

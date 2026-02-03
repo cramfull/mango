@@ -32,13 +32,13 @@ const UserCard: React.FC<Props> = ({
             <div className="font-bold truncate text-xl">{userName} 님</div>
           </div>
 
-          <button
+          {/* <button
             type="button"
             onClick={onActionClick}
             className="shrink-0 rounded-lg border border-grayscale-light px-4 py-2 text-sm font-semibold text-black/60 hover:bg-black/5"
           >
-            {actionLabel}
-          </button>
+            쪽지 보내기
+          </button> */}
         </div>
       </div>
     );

@@ -32,7 +32,7 @@ const UserHeader: React.FC<Props> = ({ isMyPage, userName, money }) => {
   };
 
   const handleCharge = () => {
-    // TODO: 충전 연결
+    navigate("/money/charge");
   };
 
   return (
