@@ -182,9 +182,9 @@ const Header = ({ title }: { title?: string }) => {
             </NavLink>
             
             {/* Snap: 연결 X */}
-            <div className={navClass({ isActive: false })}>
+            <NavLink to="/snap" className={navClass}>
                Snap
-            </div>
+            </NavLink>
           </div>
         </div>
       </div>

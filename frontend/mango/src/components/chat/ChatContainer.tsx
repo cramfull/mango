@@ -26,7 +26,7 @@ const ChatContainer = ({
   auctionStatus,
 }: ChatContentProps) => {
   return (
-    <section className="sticky top-30 flex flex-col m-10 h-100 justify-between items-center border border-grayscale-light rounded-xl">
+    <section className="flex flex-col h-full border border-grayscale-light rounded-xl overflow-hidden">
       <ChatContent
         connected={connected}
         messages={messages}

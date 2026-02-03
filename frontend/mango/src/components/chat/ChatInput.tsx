@@ -25,6 +25,7 @@ const ChatInput = ({ sendMessage }: ChatInputProps) => {
         value={message.content}
         onChange={(e) => setMessage({ content: e.target.value })}
         placeholder="메세지를 입력해주세요"
+        maxLength={100}
         className="flex-1 border border-grayscale-light p-2 ml-2 rounded-md outline-none"
       />
       <button type="submit" className="shrink-0">

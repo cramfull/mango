@@ -11,10 +11,11 @@ const ProfileSyncPage = () => {
 
   const handleSyncSocial = async (phone: string) => {
     try {
-      const response = await fetchSyncSocialCompletion(phone);
-      console.log(response);
+      await fetchSyncSocialCompletion(phone);
+      navigate("/", { state: { syncSuccess: true } });
     } catch (err) {
       console.log(err);
+      alert("계정 통합에 실패했습니다.");
     }
   };
 

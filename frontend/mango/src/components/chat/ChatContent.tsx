@@ -29,16 +29,13 @@ const ChatContent = ({
     return jwtDecode<{ userId: number }>(accessToken).userId;
   }, [accessToken]);
 
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
-  useEffect(() => {
-    if (!connected) return;
-    bottomRef.current?.scrollIntoView({ behavior: "auto" });
-  }, [messages, connected]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({
-      behavior: "smooth", // 부드럽게
-    });
+    if (containerRef.current) {
+      containerRef.current.scrollTop = containerRef.current.scrollHeight;
+    }
   }, [messages]);
 
   useEffect(() => {
@@ -59,42 +56,43 @@ const ChatContent = ({
     );
 
   return (
-    <div className="flex flex-col-reverse w-full px-6 overflow-y-auto scrollbar-hide">
-      <div ref={bottomRef} />
-      <div>
-        {messages.map((item, index) => (
-          <h1
-            style={{
-              fontSize: 13,
-              textAlign: "left",
-            }}
-            key={`messages-${index}`}
-          >
-            {item.isSeller ? (
-              item.senderId === userId ? (
-                <p className="text-base">
-                  <span className="font-bold">*{item.nickname}</span>
-                  {` ${item.content}`}
-                </p>
-              ) : (
-                <p className="text-base">
-                  <span className="font-bold">{item.nickname}</span>
-                  {` ${item.content}`}
-                </p>
-              )
-            ) : (
-              <p className="text-base">
-                <span className="font-bold">{item.nickname}</span>
-                {` ${item.content}`}
-              </p>
-            )}
-          </h1>
-        ))}
-      </div>
-      {/* 👇 observer 대상 */}
+    <div
+      ref={containerRef}
+      className="flex-1 flex flex-col w-full px-6 mt-4 overflow-y-auto scrollbar-hide"
+    >
+      {/* 👇 observer 대상 (맨 위에 있어야 함) */}
       <div ref={ref} className="py-2 text-center text-xs text-gray-400">
         {hasNextPage ? "로딩..." : ""}
       </div>
+      <div className="flex flex-col gap-2">
+        {messages.map((item, index) => (
+          <div
+            className="flex flex-col text-left"
+            key={`messages-${index}`}
+          >
+            {item.isSeller ? (
+              <p className="text-base break-all text-grayscale-dark">
+                <span className="font-bold">
+                  {`${item.nickname}(판매자)`}
+                </span>
+                <span className="font-normal">
+                  {` ${item.content}`}
+                </span>
+              </p>
+            ) : (
+              <p
+                className={`text-base break-all ${item.senderId === userId ? "text-grayscale-dark" : "text-grayscale-default"}`}
+              >
+                <span className="font-bold">{item.nickname}</span>
+                <span className="font-normal">
+                  {` ${item.content}`}
+                </span>
+              </p>
+            )}
+          </div>
+        ))}
+      </div>
+      <div ref={bottomRef} className="h-2 shrink-0" />
     </div>
   );
 };
