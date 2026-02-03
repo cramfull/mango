@@ -25,7 +25,7 @@ public class GlobalExceptionHandler {
             .status(errorCode.getHttpStatus())
             .body(BaseResponse.fail(
                 errorCode.name(),
-                errorCode.getMessage()
+                e.getMessage() != null ? e.getMessage() : errorCode.getMessage()
             ));
     }
 
