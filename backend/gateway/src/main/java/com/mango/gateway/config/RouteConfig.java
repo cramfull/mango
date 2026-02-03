@@ -25,11 +25,10 @@ public class RouteConfig {
             // Path: /core/api/v1/auth/** -> /api/v1/auth/** (StripPrefix)
             .route("core-service-public", r -> r
                 .path("/core/api/v1/auth/**",
-                    "/core/api/v1/users/check-nickname",
+                .path("/core/api/v1/users/check-nickname",
                     "/core/login/**",
                     "/core/oauth2/**",
-                    "/core/error",
-                    "/core/api/v1/search/**")
+                    "/core/error")
                 .filters(f -> f.stripPrefix(1))
                 .uri("lb://CORE"))
 
@@ -41,6 +40,19 @@ public class RouteConfig {
                         exchange.getRequest().getMethod().name().equals("GET")
                 )
                 .filters(f -> f.stripPrefix(1))
+                .uri("lb://CORE"))
+
+            // Core Service Search (Optional Auth) - GET /api/v1/search/**
+            .route("core-service-search-optional", r -> r
+                .path("/core/api/v1/search/**")
+                .and()
+                .method("GET")
+                .filters(f -> {
+                    AuthorizationHeaderFilter.Config config = new AuthorizationHeaderFilter.Config();
+                    config.setRequired(false);
+                    return f.stripPrefix(1)
+                        .filter(authorizationHeaderFilter.apply(config));
+                })
                 .uri("lb://CORE"))
 
             // Core Service Users (Optional Auth) - GET /api/v1/users/**
