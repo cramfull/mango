@@ -11,11 +11,13 @@ import static com.mango.auction.user.entity.QUser.user;
 
 import com.mango.auction.auction.dto.query.AuctionStatusUpdateDto;
 import com.mango.auction.auction.dto.request.AuctionRequestDto;
+import com.mango.auction.auction.dto.response.AuctionDetailResponseDto;
 import com.mango.auction.auction.dto.response.AuctionLikeResponseDto;
 import com.mango.auction.auction.dto.response.AuctionReminderResponseDto;
 import com.mango.auction.auction.dto.response.AuctionShortsResponseDto;
 import com.mango.auction.auction.dto.response.AuctionSimpleResponseDto;
 import com.mango.auction.auction.dto.response.RecentAuctionResponseDto;
+import com.mango.auction.auction.dto.response.SellerResponseDto;
 import com.mango.auction.auction.entity.Auction;
 import com.mango.auction.auction.entity.AuctionStatus;
 import com.mango.auction.auction.entity.ReminderStatus;
@@ -26,6 +28,7 @@ import com.mango.auction.media.dto.response.BoardMediaResponseDto;
 import com.mango.auction.media.entity.QMedia;
 import com.mango.auction.media.entity.QProductMedia;
 import com.mango.auction.user.dto.response.WriterResponseDto;
+import com.querydsl.core.Tuple;
 import com.querydsl.core.types.Expression;
 import com.querydsl.core.types.ExpressionUtils;
 import com.querydsl.core.types.Projections;
@@ -47,6 +50,65 @@ import org.springframework.util.StringUtils;
 public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
 
     private final JPAQueryFactory jpaQueryFactory;
+
+    @Override
+    public Optional<AuctionDetailResponseDto> findAuctionDetail(Long userId, Long auctionId) {
+        QProductMedia subProductMedia = new QProductMedia("subProductMedia");
+        QMedia subMedia = new QMedia("subMedia");
+
+        return Optional.ofNullable(
+            jpaQueryFactory
+                .select(Projections.constructor(
+                    AuctionDetailResponseDto.class,
+                    Projections.constructor(
+                        AuctionSimpleResponseDto.class,
+                        auction.id,
+                        auction.title,
+                        ExpressionUtils.as(
+                            JPAExpressions.select(subMedia.thumbnailPath.coalesce(subMedia.path))
+                                .from(subProductMedia)
+                                .join(subProductMedia.media, subMedia)
+                                .where(subProductMedia.auction.eq(auction)
+                                    .and(subProductMedia.sequence.eq(1))
+                                ), "thumbnailUrl"),
+                        auction.startPrice,
+                        auction.minPrice,
+                        auction.viewCount,
+                        auction.openAt,
+                        auction.startAt,
+                        auction.endAt,
+                        auction.auctionStatus,
+                        Projections.constructor(
+                            CategoryResponseDto.class,
+                            category.id,
+                            category.name
+                        ),
+                        isAuctionMine(userId),
+                        isAuctionLike(userId),
+                        isAuctionReminder(userId),
+                        countAuctionReminders(),
+                        countAuctionLikes(),
+                        auction.mediaStatus,
+                        auction.totalMediaCount,
+                        auction.completedMediaCount
+                    ),
+                    auction.description,
+                    auction.freshness.intValue(),
+                    Projections.constructor(
+                        SellerResponseDto.class,
+                        user.id,
+                        user.nickname,
+                        user.profileImage
+                    ),
+                    Expressions.nullExpression(List.class)
+                ))
+                .from(auction)
+                .join(auction.category, category)
+                .join(auction.user, user)
+                .where(auction.id.eq(auctionId))
+                .fetchOne()
+        );
+    }
 
     @Override
     public Optional<Auction> findDetailById(Long auctionId) {
@@ -95,6 +157,8 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
                 isAuctionMine(userId),
                 isAuctionLike(userId),
                 isAuctionReminder(userId),
+                countAuctionReminders(),
+                countAuctionLikes(),
                 auction.mediaStatus,
                 auction.totalMediaCount,
                 auction.completedMediaCount
@@ -111,15 +175,15 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
             .fetch();
     }
 
-    private BooleanExpression isAuctionMine(Long userId) {
-        if (userId == null) {
+    private BooleanExpression isAuctionMine(Long loginUserId) {
+        if (loginUserId == null) {
             return Expressions.asBoolean(false);
         }
-        return auction.user.id.eq(userId);
+        return auction.user.id.eq(loginUserId);
     }
 
-    private BooleanExpression isAuctionLike(Long userId) {
-        if (userId == null) {
+    private BooleanExpression isAuctionLike(Long loginUserId) {
+        if (loginUserId == null) {
             return Expressions.asBoolean(false);
         }
         return JPAExpressions
@@ -127,13 +191,13 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
             .from(auctionLike)
             .where(
                 auctionLike.auction.eq(auction),
-                auctionLike.user.id.eq(userId)
+                auctionLike.user.id.eq(loginUserId)
             )
             .exists();
     }
 
-    private BooleanExpression isAuctionReminder(Long userId) {
-        if (userId == null) {
+    private BooleanExpression isAuctionReminder(Long loginUserId) {
+        if (loginUserId == null) {
             return Expressions.asBoolean(false);
         }
         return JPAExpressions
@@ -141,7 +205,7 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
             .from(auctionReminder)
             .where(
                 auctionReminder.auction.eq(auction),
-                auctionReminder.user.id.eq(userId)
+                auctionReminder.user.id.eq(loginUserId)
             )
             .exists();
     }
@@ -189,6 +253,8 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
                         isAuctionMine(userId),
                         isAuctionLike(userId),
                         isAuctionReminder(userId),
+                        countAuctionReminders(),
+                        countAuctionLikes(),
                         auction.mediaStatus,
                         auction.totalMediaCount,
                         auction.completedMediaCount
@@ -197,7 +263,9 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
             .from(auctionLike)
             .join(auctionLike.auction, auction)
             .join(auction.category, category)
-            .where(ltAuctionLikeId(cursorRequestDto.cursorId()))
+            .where(
+                auctionLike.user.id.eq(userId),
+                ltAuctionLikeId(cursorRequestDto.cursorId()))
             .orderBy(auctionLike.id.desc())
             .limit(cursorRequestDto.size() + 1)
             .fetch();
@@ -260,6 +328,8 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
                         isAuctionMine(userId),
                         isAuctionLike(userId),
                         isAuctionReminder(userId),
+                        countAuctionReminders(),
+                        countAuctionLikes(),
                         auction.mediaStatus,
                         auction.totalMediaCount,
                         auction.completedMediaCount
@@ -268,7 +338,9 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
             .from(recentAuction)
             .join(recentAuction.auction, auction)
             .join(auction.category, category)
-            .where(ltAuctionId(cursorRequestDto.cursorId()))
+            .where(
+                recentAuction.user.id.eq(userId),
+                ltAuctionId(cursorRequestDto.cursorId()))
             .orderBy(recentAuction.auction.id.desc())
             .limit(cursorRequestDto.size() + 1)
             .fetch();
@@ -314,6 +386,8 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
                         isAuctionMine(userId),
                         isAuctionLike(userId),
                         isAuctionReminder(userId),
+                        countAuctionReminders(),
+                        countAuctionLikes(),
                         auction.mediaStatus,
                         auction.totalMediaCount,
                         auction.completedMediaCount
@@ -350,9 +424,7 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
             ))
             .from(auction)
             .where(
-                auction.auctionStatus.in(AuctionStatus.READY, AuctionStatus.OPENED,
-                    AuctionStatus.PROGRESS),
-                auction.endAt.loe(now).or(auction.startAt.loe(now)).or(auction.openAt.loe(now))
+                needToChangeStatus(now)
             )
             .fetch();
 
@@ -380,8 +452,22 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
             .otherwise(auction.auctionStatus);
     }
 
+    private BooleanExpression needToChangeStatus(LocalDateTime now) {
+        return
+            // 1. 종료 되어야 함 (상태가 아직 EXPIRED가 아닌데, 종료 시간이 지난 경우)
+            (auction.auctionStatus.in(AuctionStatus.READY, AuctionStatus.OPENED, AuctionStatus.PROGRESS).and(auction.endAt.loe(now)))
+                .or(
+                    // 2. 시작(진행) 되어야 함 (상태가 OPENED인데, 시작 시간이 지난 경우)
+                    auction.auctionStatus.eq(AuctionStatus.OPENED).and(auction.startAt.loe(now))
+                )
+                .or(
+                    // 3. 오픈 되어야 함 (상태가 READY인데, 오픈 시간이 지난 경우)
+                    auction.auctionStatus.eq(AuctionStatus.READY).and(auction.openAt.loe(now))
+                );
+    }
+
     @Override
-    public List<AuctionSimpleResponseDto> findAllUsersAuctions(Long userId,
+    public List<AuctionSimpleResponseDto> findAllUsersAuctions(Long userId, Long loginUserId,
         CursorRequestDto cursorRequestDto) {
         QProductMedia subProductMedia = new QProductMedia("subProductMedia");
         QMedia subMedia = new QMedia("subMedia");
@@ -410,9 +496,11 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
                     category.id,
                     category.name
                 ),
-                isAuctionMine(userId),
-                isAuctionLike(userId),
-                isAuctionReminder(userId),
+                isAuctionMine(loginUserId),
+                isAuctionLike(loginUserId),
+                isAuctionReminder(loginUserId),
+                countAuctionReminders(),
+                countAuctionLikes(),
                 auction.mediaStatus,
                 auction.totalMediaCount,
                 auction.completedMediaCount
@@ -466,6 +554,8 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
                     isAuctionMine(userId),
                     isAuctionLike(userId),
                     isAuctionReminder(userId),
+                    countAuctionReminders(),
+                    countAuctionLikes(),
                     auction.mediaStatus,
                     auction.totalMediaCount,
                     auction.completedMediaCount
@@ -542,5 +632,21 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
 
         return auction.auctionStatus.eq(AuctionStatus.valueOf(status));
     }
+    private Expression<Long> countAuctionReminders() {
+        return ExpressionUtils.as(
+            JPAExpressions.select(auctionReminder.count())
+                .from(auctionReminder)
+                .where(auctionReminder.auction.eq(auction)),
+            "reminderCount"
+        );
+    }
 
+    private Expression<Long> countAuctionLikes() {
+        return ExpressionUtils.as(
+            JPAExpressions.select(auctionLike.count())
+                .from(auctionLike)
+                .where(auctionLike.auction.eq(auction)),
+            "likeCount"
+        );
+    }
 }

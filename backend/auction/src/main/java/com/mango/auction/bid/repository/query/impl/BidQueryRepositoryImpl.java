@@ -2,16 +2,27 @@ package com.mango.auction.bid.repository.query.impl;
 
 import static com.mango.auction.auction.entity.QAuction.auction;
 import static com.mango.auction.auction.entity.QAuctionLike.auctionLike;
+import static com.mango.auction.auction.entity.QAuctionReminder.auctionReminder;
 import static com.mango.auction.bid.entity.QBid.bid;
 import static com.mango.auction.category.entity.QCategory.category;
 
 import com.mango.auction.auction.dto.response.AuctionSimpleResponseDto;
+import com.mango.auction.bid.dto.response.BidSimpleResponseDto;
 import com.mango.auction.bid.entity.Bid;
 import com.mango.auction.bid.repository.query.BidQueryRepository;
 import com.mango.auction.category.dto.response.CategoryResponseDto;
+import com.mango.auction.common.dto.CursorRequestDto;
+import com.mango.auction.media.entity.QMedia;
+import com.mango.auction.media.entity.QProductMedia;
+import com.querydsl.core.types.Expression;
+import com.querydsl.core.types.ExpressionUtils;
 import com.querydsl.core.types.Projections;
+import com.querydsl.core.types.dsl.BooleanExpression;
+import com.querydsl.core.types.dsl.Expressions;
+import com.querydsl.jpa.JPAExpressions;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import java.util.List;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
@@ -21,36 +32,94 @@ public class BidQueryRepositoryImpl implements BidQueryRepository {
 
     private final JPAQueryFactory jpaQueryFactory;
     @Override
-    public List<AuctionSimpleResponseDto> findAllUsersBids(Long userId) {
+    public List<BidSimpleResponseDto> findAllUsersBids(Long userId, CursorRequestDto cursorRequestDto) {
+        QProductMedia subProductMedia = new QProductMedia("subProductMedia");
+        QMedia subMedia = new QMedia("subMedia");
+
         return jpaQueryFactory
             .select(Projections.constructor(
-                AuctionSimpleResponseDto.class,
-                auction.id,
-                auction.title,
-                auction.startPrice,
-                auction.minPrice,
-                auction.viewCount,
-                auction.openAt,
-                auction.startAt,
-                auction.endAt,
-                auction.auctionStatus,
+                BidSimpleResponseDto.class,
+                // Bid 정보
+                bid.id,
+                bid.price,
+                bid.escrowStatus,
+                bid.createdAt,
+
+                // Auction 정보
                 Projections.constructor(
-                    CategoryResponseDto.class,
-                    category.id,
-                    category.name
-                ),
-                auction.user.id.eq(userId),
-                auctionLike.id.isNotNull()
+                    AuctionSimpleResponseDto.class,
+                    auction.id,
+                    auction.title,
+                    ExpressionUtils.as(
+                        JPAExpressions.select(subMedia.thumbnailPath.coalesce(subMedia.path))
+                            .from(subProductMedia)
+                            .join(subProductMedia.media, subMedia)
+                            .where(subProductMedia.auction.eq(auction)
+                                .and(subProductMedia.sequence.eq(1))
+                            ), "thumbnailUrl"),
+                    auction.startPrice,
+                    auction.minPrice,
+                    auction.viewCount,
+                    auction.openAt,
+                    auction.startAt,
+                    auction.endAt,
+                    auction.auctionStatus,
+                    Projections.constructor(
+                        CategoryResponseDto.class,
+                        category.id,
+                        category.name
+                    ),
+                    Expressions.nullExpression(Boolean.class),
+                    isAuctionLike(userId),        // 좋아요 여부
+                    Expressions.nullExpression(Boolean.class),
+                    Expressions.nullExpression(Long.class),
+                    Expressions.nullExpression(Long.class),
+                    auction.mediaStatus,
+                    auction.totalMediaCount,
+                    auction.completedMediaCount
+                )
             ))
             .from(bid)
             .join(bid.auction, auction)
             .join(auction.category, category)
-            .leftJoin(auctionLike).on(
-                auctionLike.auction.eq(auction)
-                    .and(auctionLike.user.id.eq(userId))
+            .where(
+                bid.user.id.eq(userId),
+                ltBidId(cursorRequestDto.cursorId())
             )
-            .where(bid.user.id.eq(userId))
             .orderBy(bid.id.desc())
+            .limit(cursorRequestDto.size() + 1)
             .fetch();
+    }
+
+    @Override
+    public Optional<Bid> findBidFetch(Long bidId) {
+        return Optional.ofNullable(
+            jpaQueryFactory
+            .selectFrom(bid)
+            .join(bid.auction).fetchJoin()
+            .where(bid.id.eq(bidId))
+            .fetchOne()
+        );
+    }
+
+    private BooleanExpression ltBidId(Long bidId) {
+        if (bidId == null) {
+            return null;
+        }
+        return bid.id.lt(bidId);
+    }
+
+    private BooleanExpression isAuctionLike(Long loginUserId) {
+        if (loginUserId == null) {
+            return Expressions.asBoolean(false);
+        }
+        return JPAExpressions
+            .selectOne()
+            .from(auctionLike)
+            .where(
+                auctionLike.auction.eq(auction),
+                auctionLike.user.id.eq(loginUserId)
+            )
+            .exists();
     }
 }

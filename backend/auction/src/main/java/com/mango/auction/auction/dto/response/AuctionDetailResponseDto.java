@@ -1,57 +1,33 @@
 package com.mango.auction.auction.dto.response;
 
-import com.mango.auction.auction.entity.Auction;
-import com.mango.auction.auction.entity.AuctionStatus;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import com.mango.auction.media.dto.response.BoardMediaResponseDto;
-import java.time.LocalDateTime;
 import java.util.List;
 
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public record AuctionDetailResponseDto(
-    Long id,
-    Long userId,
-    Long categoryId,
-    String title,
+    @JsonUnwrapped
+    AuctionSimpleResponseDto auctionSimpleResponseDto,
     String description,
-    Long startPrice,
-    Long minPrice,
     Integer freshness,
-    Long viewCount,
-    LocalDateTime openAt,
-    LocalDateTime startAt,
-    LocalDateTime endAt,
-    AuctionStatus auctionStatus,
-    List<BoardMediaResponseDto> media,
-    String mediaStatus,
-    int totalMediaCount,
-    int completedMediaCount,
-
-    Boolean isOwner,
-    Boolean isLiked
+    SellerResponseDto seller,
+    List<BoardMediaResponseDto> media
 ) {
 
-    // 조회 시
-    public static AuctionDetailResponseDto from(Auction auction, Long displayViewCount,
-        Boolean isOwner, Boolean isLiked, List<BoardMediaResponseDto> media) {
+    public static AuctionDetailResponseDto from(
+        AuctionSimpleResponseDto auctionSimpleResponseDto,
+        String description,
+        Integer freshness,
+        SellerResponseDto seller,
+        List<BoardMediaResponseDto> media
+    ) {
         return new AuctionDetailResponseDto(
-            auction.getId(),
-            auction.getUser().getId(),
-            auction.getCategory().getId(),
-            auction.getTitle(),
-            auction.getDescription(),
-            auction.getStartPrice(),
-            auction.getMinPrice(),
-            auction.getFreshness(),
-            displayViewCount,
-            auction.getOpenAt(),
-            auction.getStartAt(),
-            auction.getEndAt(),
-            auction.getAuctionStatus(),
-            media,
-            auction.getMediaStatus().name(),
-            auction.getTotalMediaCount(),
-            auction.getCompletedMediaCount(),
-            isOwner,
-            isLiked
+            auctionSimpleResponseDto,
+            description,
+            freshness,
+            seller,
+            media
         );
     }
 }

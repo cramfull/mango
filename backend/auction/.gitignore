@@ -18,6 +18,7 @@
 # Generated files
 .idea/**/contentModel.xml
 
+.env
 
 application-local.yml
 

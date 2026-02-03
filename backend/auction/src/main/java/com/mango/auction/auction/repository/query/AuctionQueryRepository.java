@@ -2,6 +2,7 @@ package com.mango.auction.auction.repository.query;
 
 import com.mango.auction.auction.dto.query.AuctionStatusUpdateDto;
 import com.mango.auction.auction.dto.request.AuctionRequestDto;
+import com.mango.auction.auction.dto.response.AuctionDetailResponseDto;
 import com.mango.auction.auction.dto.response.AuctionLikeResponseDto;
 import com.mango.auction.auction.dto.response.AuctionReminderResponseDto;
 import com.mango.auction.auction.dto.response.AuctionShortsResponseDto;
@@ -13,6 +14,7 @@ import java.util.List;
 import java.util.Optional;
 
 public interface AuctionQueryRepository {
+    Optional<AuctionDetailResponseDto> findAuctionDetail(Long userId, Long auctionId);
 
     Optional<Auction> findDetailById(Long auctionId);
 
@@ -31,7 +33,7 @@ public interface AuctionQueryRepository {
 
     List<AuctionStatusUpdateDto> updateAndGetAuctionStatus();
 
-    List<AuctionSimpleResponseDto> findAllUsersAuctions(Long userId,
+    List<AuctionSimpleResponseDto> findAllUsersAuctions(Long userId, Long loginUserId,
         CursorRequestDto cursorRequestDto
     );
 

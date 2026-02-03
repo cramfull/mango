@@ -17,7 +17,7 @@ public class AsyncConfig {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
         executor.setCorePoolSize(10);
         executor.setMaxPoolSize(20);  // 최대 스레드 수
-        executor.setQueueCapacity(100); // 대기 큐
+        executor.setQueueCapacity(1000); // 대기 큐 확장 (100 -> 1000)
         executor.setThreadNamePrefix("AI-Async-");
         executor.initialize();
         return executor;

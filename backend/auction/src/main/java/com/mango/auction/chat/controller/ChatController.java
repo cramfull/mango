@@ -7,9 +7,11 @@ import com.mango.auction.chat.service.ChatMessageService;
 import com.mango.auction.chat.service.RedisPublisherService;
 import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
+import jakarta.validation.Valid;
 import org.springframework.messaging.handler.annotation.DestinationVariable;
 import org.springframework.messaging.handler.annotation.MessageExceptionHandler;
 import org.springframework.messaging.handler.annotation.MessageMapping;
+import org.springframework.messaging.handler.annotation.support.MethodArgumentNotValidException;
 import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Controller;
@@ -25,7 +27,7 @@ public class ChatController {
     @MessageMapping("/chat/room/{roomId}")
     public void sendMessage(
         @DestinationVariable Long roomId,
-        ChatRequestDto chatRequestDto,
+        @Valid ChatRequestDto chatRequestDto,
         SimpMessageHeaderAccessor accessor) {
 
         Long userId = (Long) accessor.getSessionAttributes().get("userId");
@@ -48,6 +50,13 @@ public class ChatController {
             LocalDateTime.now()
         );
         messagingTemplate.convertAndSendToUser(userId.toString(), "/queue/errors", errorDto);
+    }
+
+    @MessageExceptionHandler(MethodArgumentNotValidException.class)
+    public void handleValidationException(MethodArgumentNotValidException e, SimpMessageHeaderAccessor accessor) {
+        Long userId = (Long) accessor.getSessionAttributes().get("userId");
+        String errorMessage = e.getBindingResult().getFieldError().getDefaultMessage();
+        sendErrorMessage(userId, "INVALID_CHAT_MESSAGE", errorMessage);
     }
 
     @MessageExceptionHandler
