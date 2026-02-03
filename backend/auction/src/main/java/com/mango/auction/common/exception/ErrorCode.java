@@ -29,6 +29,7 @@ public enum ErrorCode {
     // 서버 이상, 서버 에러 발생 시
     INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "서버 오류입니다."),
 
+    INVALID_FORMAT(HttpStatus.BAD_REQUEST, "입력 형식이 올바르지 않습니다. 숫자 필드에 문자가 들어왔거나, 날짜 형식이 틀렸습니다."),
     // ============================================================
     // 2. 인증/인가 에러 (Auth)
     // ============================================================
