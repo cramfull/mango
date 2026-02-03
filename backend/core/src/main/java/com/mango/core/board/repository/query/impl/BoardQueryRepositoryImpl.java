@@ -155,7 +155,9 @@ public class BoardQueryRepositoryImpl implements BoardQueryRepository {
             .leftJoin(board.itemMedia, itemMedia).on(itemMedia.sequence.eq(1))
             .leftJoin(itemMedia.media, media)
             .leftJoin(vote).on(vote.board.id.eq(board.id))
-            .leftJoin(userVote).on(userVote.vote.id.eq(vote.id).and(userVote.user.id.eq(userId)))
+            .leftJoin(userVote).on(userVote.vote.id.eq(vote.id).and(
+                userId != null ? userVote.user.id.eq(userId) : userVote.user.id.isNull()
+            ))
             .where(board.id.in(boardIds))
             .fetch();
 
