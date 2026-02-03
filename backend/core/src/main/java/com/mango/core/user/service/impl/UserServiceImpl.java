@@ -98,7 +98,7 @@ public class UserServiceImpl implements UserService {
             }
 
             if (mediaInfo.type() != MediaType.IMAGE) {
-                throw new CustomException(ErrorCode.MEDIA_NOT_PROCESSABLE, "프로필 이미지는 사진만 가능합니다.");
+                throw new CustomException(ErrorCode.INVALID_PROFILE_IMAGE_TYPE);
             }
             if (!mediaInfo.userId().equals(userId)) {
                 throw new CustomException(ErrorCode.MEDIA_ACCESS_DENIED);

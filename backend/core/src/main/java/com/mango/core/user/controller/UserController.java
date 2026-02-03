@@ -1,6 +1,7 @@
 package com.mango.core.user.controller;
 
 import com.mango.core.common.dto.BaseResponse;
+import com.mango.core.common.dto.CursorPageResponseDto;
 import com.mango.core.common.exception.CustomException;
 import com.mango.core.common.exception.ErrorCode;
 import com.mango.core.user.dto.request.AddAddressRequestDto;
@@ -11,7 +12,7 @@ import com.mango.core.user.dto.response.BalanceHistoryResponseDto;
 import com.mango.core.user.dto.response.CheckNicknameResponseDto;
 import com.mango.core.user.dto.response.UserProfileResponseDto;
 import com.mango.core.user.service.UserService;
-import com.mango.core.common.dto.CursorPageResponseDto;
+import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
 import java.util.Map;
@@ -66,14 +67,15 @@ public class UserController {
         @RequestParam(required = false) Long cursorId,
         @RequestParam(defaultValue = "20") int size
     ) {
-        CursorPageResponseDto<BalanceHistoryResponseDto> response = userService.getBalanceHistory(userId, cursorId, size);
+        CursorPageResponseDto<BalanceHistoryResponseDto> response = userService.getBalanceHistory(
+            userId, cursorId, size);
         return ResponseEntity.ok(BaseResponse.success("거래 내역 조회 성공", response));
     }
 
     @PostMapping("/addresses")
     public ResponseEntity<BaseResponse<Object>> addAddress(
         @AuthenticationPrincipal Long userId,
-        @RequestBody AddAddressRequestDto requestDto
+        @RequestBody @Valid AddAddressRequestDto requestDto
     ) {
         Long addressId = userService.addAddress(userId, requestDto);
         URI location = URI.create("/core/api/v1/users/addresses/" + addressId);
@@ -86,7 +88,7 @@ public class UserController {
     public ResponseEntity<BaseResponse<Object>> updateAddress(
         @AuthenticationPrincipal Long userId,
         @PathVariable Long addressId,
-        @RequestBody UpdateAddressRequestDto requestDto
+        @RequestBody @Valid UpdateAddressRequestDto requestDto
     ) {
         userService.updateAddress(userId, addressId, requestDto);
         return ResponseEntity.ok(BaseResponse.success("배송지 수정 성공", Map.of()));
@@ -104,7 +106,7 @@ public class UserController {
     @PatchMapping
     public ResponseEntity<BaseResponse<UserProfileResponseDto>> updateUser(
         @AuthenticationPrincipal Long userId,
-        @RequestBody UpdateUserRequestDto requestDto
+        @RequestBody @Valid UpdateUserRequestDto requestDto
     ) {
         UserProfileResponseDto userProfile = userService.updateUser(userId, requestDto);
         return ResponseEntity.ok(BaseResponse.success("유저 프로필 수정 성공", userProfile));
