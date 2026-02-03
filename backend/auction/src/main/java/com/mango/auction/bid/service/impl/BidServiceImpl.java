@@ -1,9 +1,7 @@
 package com.mango.auction.bid.service.impl;
 
-import com.mango.auction.auction.dto.response.AuctionLikeResponseDto;
-import com.mango.auction.auction.dto.response.AuctionSimpleResponseDto;
+
 import com.mango.auction.auction.entity.Auction;
-import com.mango.auction.auction.repository.AuctionRepository;
 import com.mango.auction.balance.entity.AdminBalanceHistory;
 import com.mango.auction.balance.entity.AdminBalanceType;
 import com.mango.auction.balance.repository.AdminBalanceHistoryRepository;
@@ -62,19 +60,29 @@ public class BidServiceImpl implements BidService {
         User user = userRepository.findById(userId)
             .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
 
-        Bid bid = bidRepository.findById(bidId).orElseThrow(
+        Bid bid = bidRepository.findBidFetch(bidId).orElseThrow(
             () -> new CustomException(ErrorCode.BID_NOT_FOUND));
 
-        if (!bid.getUser().getId().equals(userId)) {
+        Long buyerId = bid.getUser().getId();
+        Long sellerId = bid.getAuction().getUser().getId();
+
+        if (!buyerId.equals(userId) || !sellerId.equals(userId)) {
             throw new CustomException(ErrorCode.FORBIDDEN, "유효하지 않은 접근입니다.");
         }
         Delivery delivery = deliveryRepository.findByBidId(bidId)
             .orElseThrow(()-> new CustomException(ErrorCode.DELIVERY_NOT_FOUND));
-        Address userAddress = addressRepository.findByUserIdAndAddressAndAddressDetail(
-            userId, delivery.getAddress(),
-            delivery.getAddressDetail());
 
-        return BidResponseDto.from(bid, delivery, userAddress);
+        Address userAddress = null;
+
+        if (userId.equals(buyerId)) {
+            userAddress = addressRepository.findByUserIdAndAddressAndAddressDetail(
+                userId, delivery.getAddress(),
+                delivery.getAddressDetail());
+        }
+
+        return (userAddress == null) ?
+            BidResponseDto.from(bid, delivery) :
+            BidResponseDto.from(bid, delivery, userAddress);
     }
 
     @Override
