@@ -30,6 +30,7 @@ public enum ErrorCode {
     MEDIA_SAVE_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "미디어 정보 저장에 실패했습니다."),
     MEDIA_NOT_FOUND(HttpStatus.NOT_FOUND, "존재하지 않는 미디어입니다."),
     S3_UPLOAD_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "S3 저장소 업로드 중 오류가 발생했습니다."),
+    UNSUPPORTED_FILE_TYPE(HttpStatus.BAD_REQUEST, "지원하지 않는 파일 형식입니다. (이미지: jpg, jpeg, png, webp / 동영상: mp4, mov)"),
 
     // ============================================================
     // 3. 인증/인가 에러 (Auth)

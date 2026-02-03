@@ -6,30 +6,22 @@ import com.mango.media.board.entity.BoardStatus;
 import com.mango.media.board.repository.BoardStateRepository;
 import com.mango.media.common.exception.CustomException;
 import com.mango.media.common.exception.ErrorCode;
+import com.mango.media.media.component.MediaProcessor;
 import com.mango.media.media.dto.response.MediaResponseDto;
 import com.mango.media.media.entity.Media;
 import com.mango.media.media.entity.MediaStatus;
 import com.mango.media.media.entity.MediaType;
 import com.mango.media.media.repository.MediaRepository;
 import com.mango.media.media.service.MediaService;
-import com.mango.media.media.component.MediaProcessor;
-
 import io.awspring.cloud.s3.S3Template;
-import software.amazon.awssdk.services.s3.S3Client;
-import software.amazon.awssdk.services.s3.model.Delete;
-import software.amazon.awssdk.services.s3.model.DeleteObjectsRequest;
-import software.amazon.awssdk.services.s3.model.ListObjectsV2Request;
-import software.amazon.awssdk.services.s3.model.ListObjectsV2Response;
-import software.amazon.awssdk.services.s3.model.ObjectIdentifier;
-import software.amazon.awssdk.services.s3.model.S3Object;
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Executor;
 import lombok.RequiredArgsConstructor;
@@ -39,6 +31,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
+import software.amazon.awssdk.core.sync.RequestBody;
+import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.Delete;
+import software.amazon.awssdk.services.s3.model.DeleteObjectsRequest;
+import software.amazon.awssdk.services.s3.model.ListObjectsV2Request;
+import software.amazon.awssdk.services.s3.model.ListObjectsV2Response;
+import software.amazon.awssdk.services.s3.model.ObjectIdentifier;
+import software.amazon.awssdk.services.s3.model.PutObjectRequest;
+import software.amazon.awssdk.services.s3.model.S3Object;
 
 @Slf4j
 @Service
@@ -67,8 +68,12 @@ public class MediaServiceImpl implements MediaService {
     @Value("${spring.cloud.aws.cloudfront.domain}")
     private String cloudfrontDomain;
 
+    private static final Set<String> ALLOWED_EXTENSIONS_IMG = Set.of("jpg", "jpeg", "png", "webp", "gif");
+    private static final Set<String> ALLOWED_EXTENSIONS_VIDEO = Set.of("mp4", "mov", "avi", "webm");
+
     @Override
-    public List<Long> saveFiles(List<MultipartFile> files, Long boardId, Long auctionId, Long userId) {
+    public List<Long> saveFiles(List<MultipartFile> files, Long boardId, Long auctionId,
+        Long userId) {
         // 1. 서비스 레벨 검증: 파일이 없거나 비어있는 경우
         if (files == null || files.isEmpty() || (files.size() == 1 && files.get(0).isEmpty())) {
             throw new CustomException(ErrorCode.INVALID_PARAMETER);
@@ -84,6 +89,8 @@ public class MediaServiceImpl implements MediaService {
                 throw new CustomException(ErrorCode.INVALID_PARAMETER);
             }
 
+            validateFileExtension(originalName);
+
             MediaType type = determineMediaType(originalName);
 
             // 3. DB에 PROCESSING 상태로 우선 저장 (TransactionTemplate 사용)
@@ -95,7 +102,9 @@ public class MediaServiceImpl implements MediaService {
                     .status(MediaStatus.PROCESSING)
                     .build())
             );
-            if (media == null) throw new CustomException(ErrorCode.MEDIA_SAVE_FAILED); // NPE 방지
+            if (media == null) {
+                throw new CustomException(ErrorCode.MEDIA_SAVE_FAILED); // NPE 방지
+            }
             mediaIds.add(media.getId());
 
             // 2. 디스크에 임시 저장
@@ -121,6 +130,21 @@ public class MediaServiceImpl implements MediaService {
         return mediaIds;
     }
 
+    private void validateFileExtension(String fileName) {
+        String ext = getExtension(fileName);
+        if (!ALLOWED_EXTENSIONS_IMG.contains(ext) && !ALLOWED_EXTENSIONS_VIDEO.contains(ext)) {
+            throw new CustomException(ErrorCode.UNSUPPORTED_FILE_TYPE);
+        }
+    }
+
+    private String getExtension(String fileName) {
+        int dotIndex = fileName.lastIndexOf('.');
+        if (dotIndex == -1) {
+            return "";
+        }
+        return fileName.substring(dotIndex + 1).toLowerCase();
+    }
+    
     private File saveToDisk(MultipartFile file) throws IOException {
         String originalName = file.getOriginalFilename();
         String uuid = UUID.randomUUID().toString();
@@ -173,7 +197,8 @@ public class MediaServiceImpl implements MediaService {
             }
 
             // DB 업데이트 (트랜잭션 분리)
-            updateMediaStatus(mediaId, s3Url, thumbnailUrl, MediaStatus.COMPLETED, boardId, auctionId);
+            updateMediaStatus(mediaId, s3Url, thumbnailUrl, MediaStatus.COMPLETED, boardId,
+                auctionId);
 
         } catch (Exception e) {
             log.error("미디어 처리 실패: mediaId={}", mediaId, e);
@@ -187,12 +212,51 @@ public class MediaServiceImpl implements MediaService {
 
     private String uploadToStorage(File file, String keyPrefix) {
         String key = keyPrefix + "/" + file.getName();
-        try (FileInputStream inputStream = new FileInputStream(file)) {
-            s3Template.upload(bucket, key, inputStream);
+        String contentType = determineContentType(file.getName());
+
+        try {
+            PutObjectRequest putObjectRequest = PutObjectRequest.builder()
+                .bucket(bucket)
+                .key(key)
+                .contentType(contentType)
+                .build();
+
+            s3Client.putObject(putObjectRequest, RequestBody.fromFile(file));
+
             // CloudFront URL 반환
             return cloudfrontDomain + "/" + key;
-        } catch (IOException e) {
+        } catch (Exception e) {
+            log.error("S3 업로드 실패: {}", key, e);
             throw new CustomException(ErrorCode.MEDIA_UPLOAD_FAILED);
+        }
+    }
+
+    private String determineContentType(String fileName) {
+        String ext = getExtension(fileName);
+        switch (ext) {
+            case "m3u8":
+                return "application/vnd.apple.mpegurl";
+            case "ts":
+                return "video/mp2t";
+            case "mp4":
+                return "video/mp4";
+            case "mov":
+                return "video/quicktime";
+            case "avi":
+                return "video/x-msvideo";
+            case "webm":
+                return "video/webm";
+            case "jpg":
+            case "jpeg":
+                return "image/jpeg";
+            case "png":
+                return "image/png";
+            case "webp":
+                return "image/webp";
+            case "gif":
+                return "image/gif";
+            default:
+                return "application/octet-stream";
         }
     }
 
@@ -218,7 +282,8 @@ public class MediaServiceImpl implements MediaService {
         }
     }
 
-    private void updateMediaStatus(Long mediaId, String path, String thumbnailPath, MediaStatus status, Long boardId,
+    private void updateMediaStatus(Long mediaId, String path, String thumbnailPath,
+        MediaStatus status, Long boardId,
         Long auctionId) {
         transactionTemplate.execute(txStatus -> {
             Media media = mediaRepository.findById(mediaId)
@@ -262,7 +327,8 @@ public class MediaServiceImpl implements MediaService {
                     auctionStateRepository.incrementCompletedMediaCount(auctionId);
                     auctionStateRepository.findById(auctionId).ifPresent(auction -> {
                         if (auction.isComplete()) {
-                            auctionStateRepository.updateMediaStatus(auctionId, AuctionMediaStatus.COMPLETED);
+                            auctionStateRepository.updateMediaStatus(auctionId,
+                                AuctionMediaStatus.COMPLETED);
                         }
                     });
                 } else if (status == MediaStatus.FAILED) {
@@ -274,7 +340,8 @@ public class MediaServiceImpl implements MediaService {
     }
 
     private MediaType determineMediaType(String fileName) {
-        if (fileName != null && (fileName.endsWith(".mp4") || fileName.endsWith(".mov"))) {
+        String ext = getExtension(fileName);
+        if (ALLOWED_EXTENSIONS_VIDEO.contains(ext)) {
             return MediaType.VIDEO;
         }
         return MediaType.IMAGE;
@@ -308,7 +375,9 @@ public class MediaServiceImpl implements MediaService {
     @Override
     @Transactional
     public void deleteMediaList(List<Long> mediaIds) {
-        if (mediaIds == null || mediaIds.isEmpty()) return;
+        if (mediaIds == null || mediaIds.isEmpty()) {
+            return;
+        }
         mediaIds.forEach(this::deleteMedia);
     }
 
@@ -323,7 +392,9 @@ public class MediaServiceImpl implements MediaService {
     @Override
     @Transactional(readOnly = true)
     public List<MediaResponseDto> getMediaList(List<Long> mediaIds) {
-        if (mediaIds == null || mediaIds.isEmpty()) return List.of();
+        if (mediaIds == null || mediaIds.isEmpty()) {
+            return List.of();
+        }
         return mediaRepository.findAllById(mediaIds).stream()
             .map(this::convertToResponse)
             .toList();
