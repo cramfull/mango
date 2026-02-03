@@ -5,6 +5,7 @@ import type { MediaResType } from "../../type/media/mediaType";
 // import ReactPlayer from "react-player";
 // import Hls from "hls.js";
 import VideoPlayer from "./VideoPlayer";
+import { normalizeUrl } from "../../utils/urlUtils";
 
 type ImageCarouselProps = {
   media: MediaResType[];
@@ -50,27 +51,18 @@ const ImageCarousel = ({ media, auctionStatus }: ImageCarouselProps) => {
               {isProcessing ? (
                 // 처리 중일 때 placeholder 이미지 표시 (꽉 차게)
                 <img
-                  src="/src/assets/thumbnail/emptyImage.svg"
+                  src={normalizeUrl(null)}
                   alt="Processing..."
                   className="w-full h-full object-cover opacity-50 bg-grayscale-border"
                 />
               ) : item.type === "IMAGE" ? (
                 <img
-                  src={`https://${item.mediaUrl}`}
+                  src={normalizeUrl(item.mediaUrl)}
                   alt={`media-${item.mediaId}`}
                   className="w-full h-full object-cover"
                 />
               ) : (
-              // <ReactPlayer
-              //   src={`https://${item.mediaUrl}`}
-              //   poster={`https://${item.thumbnailUrl}`}
-              //   controls
-              //   muted
-              //   playsInline
-              //   width={"100%"}
-              //   height={"100%"}
-              // />
-                <VideoPlayer src={`https://${item.mediaUrl}`} type="m3u8" />
+                <VideoPlayer src={normalizeUrl(item.mediaUrl)} type="m3u8" />
               )}
             </div>
           );
