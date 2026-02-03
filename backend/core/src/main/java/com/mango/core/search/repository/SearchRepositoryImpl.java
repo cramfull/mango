@@ -67,12 +67,12 @@ public class SearchRepositoryImpl implements SearchRepository {
                 searchAuction.endAt,
                 searchAuction.status, // auctionStatus
                 searchAuction.status.stringValue(), // status
-                searchAuction.userId.eq(userId), // isOwner
-                JPAExpressions.selectOne()
+                userId != null ? searchAuction.userId.eq(userId) : Expressions.constant(false), // isOwner
+                userId != null ? JPAExpressions.selectOne()
                     .from(searchAuctionLike)
                     .where(searchAuctionLike.auctionId.eq(searchAuction.id)
                         .and(searchAuctionLike.userId.eq(userId)))
-                    .exists() // isLiked
+                    .exists() : Expressions.constant(false) // isLiked
             ))
             .from(searchAuction)
             .join(category).on(searchAuction.categoryId.eq(category.id))
