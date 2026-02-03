@@ -75,7 +75,7 @@ public class UserController {
     @PostMapping("/addresses")
     public ResponseEntity<BaseResponse<Object>> addAddress(
         @AuthenticationPrincipal Long userId,
-        @RequestBody AddAddressRequestDto requestDto
+        @RequestBody @Valid AddAddressRequestDto requestDto
     ) {
         Long addressId = userService.addAddress(userId, requestDto);
         URI location = URI.create("/core/api/v1/users/addresses/" + addressId);
@@ -88,7 +88,7 @@ public class UserController {
     public ResponseEntity<BaseResponse<Object>> updateAddress(
         @AuthenticationPrincipal Long userId,
         @PathVariable Long addressId,
-        @RequestBody UpdateAddressRequestDto requestDto
+        @RequestBody @Valid UpdateAddressRequestDto requestDto
     ) {
         userService.updateAddress(userId, addressId, requestDto);
         return ResponseEntity.ok(BaseResponse.success("배송지 수정 성공", Map.of()));
