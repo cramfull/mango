@@ -29,6 +29,9 @@ public class SearchAuction {
     @Column(nullable = false)
     private String title;
 
+    @Column(nullable = false)
+    private String description;
+
     @Column(name = "start_price")
     private Long startPrice;
 
