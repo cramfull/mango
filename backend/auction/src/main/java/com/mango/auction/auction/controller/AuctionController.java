@@ -213,9 +213,14 @@ public class AuctionController {
 
     @PostMapping("/shorts")
     List<AuctionShortsResponseDto> getAuctionShortsBulk(@RequestBody List<Long> auctionIdList,
-        @RequestParam(value = "userId") Long userId) {
+        @RequestParam(value = "userId", required = false) Long userId) {
 
         return auctionShortsService.getAuctionShortsBulk(
             auctionIdList, userId);
+    }
+
+    @GetMapping("/random")
+    public List<Long> getRandomIds(@RequestParam(value = "limit") int limit) {
+        return auctionShortsService.getRandomIds(limit);
     }
 }
