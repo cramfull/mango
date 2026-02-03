@@ -42,6 +42,13 @@ const AuctionEditPage = () => {
   const [startPrice, setStartPrice] = useState<number>(0);
   const [minPrice, setMinPrice] = useState<number>(0);
 
+  // 에러 메시지 상태
+  const [titleError, setTitleError] = useState("");
+  const [descError, setDescError] = useState("");
+  const [dateError, setDateError] = useState("");
+  const [startPriceError, setStartPriceError] = useState("");
+  const [minPriceError, setMinPriceError] = useState("");
+
   const [loading, setLoading] = useState(true);
   const location = useLocation();
   const stateDetail = location.state?.detail;
@@ -89,7 +96,7 @@ const AuctionEditPage = () => {
       } catch (err) {
         console.error("경매 정보 로드 실패", err);
         alert("정보를 불러오는데 실패했습니다.");
-        navigate("/auction");
+        navigate("/auction", { replace: true });
       } finally {
         setLoading(false);
       }
@@ -107,24 +114,25 @@ const AuctionEditPage = () => {
 
     const selectedFiles = Array.from(e.target.files).slice(0, availableCount);
 
-    const newItems: UploadItem[] = selectedFiles
-      .filter(
-        (file) =>
-          file.type.startsWith("image/") || file.type.startsWith("video/"),
-      )
-      .map((file) => ({
-        file,
-        preview: {
-          url: URL.createObjectURL(file),
-          FileType: file.type.startsWith("video/") ? "VIDEO" : "IMAGE",
-        },
-      }));
+    const validFiles = selectedFiles.filter(
+      (file) =>
+        (file.type.startsWith("image/") && file.type !== "image/svg+xml") ||
+        file.type.startsWith("video/"),
+    );
+
+    const newItems: UploadItem[] = validFiles.map((file) => ({
+      file,
+      preview: {
+        url: URL.createObjectURL(file),
+        FileType: file.type.startsWith("video/") ? "VIDEO" : "IMAGE",
+      },
+    }));
 
     setItems((prev) => [...prev, ...newItems]);
 
     try {
       setUploading(true);
-      const response = await postMedia(selectedFiles);
+      const response = await postMedia(validFiles);
       setMediaIds((prev) => [...prev, ...response]);
     } catch (err) {
       console.error("미디어 업로드 실패", err);
@@ -183,20 +191,105 @@ const AuctionEditPage = () => {
   };
 
   useEffect(() => {
-    if (
-      !!items.length &&
+    let isValid = true;
+
+    // Title validation
+    if (title.length > 30) {
+      setTitleError("제목은 30자 이내로 입력해주세요.");
+      isValid = false;
+    } else {
+      setTitleError("");
+    }
+
+    // Description validation
+    if (description.length > 800) {
+      setDescError("내용은 800자 이내로 입력해주세요.");
+      isValid = false;
+    } else {
+      setDescError("");
+    }
+
+    // Date validation
+    if (startDate) {
+      const selectedDate = new Date(startDate);
+      const minValidDate = new Date();
+      minValidDate.setMinutes(minValidDate.getMinutes() + 15);
+      if (selectedDate < minValidDate) {
+        setDateError("경매 시작은 현재로부터 최소 15분 이후여야 합니다.");
+        isValid = false;
+      } else {
+        setDateError("");
+      }
+    }
+
+    // Price validation
+    const minDiff = startPrice * 0.1;
+
+    if (startPrice > 0) {
+      if (startPrice < 1000) {
+        setStartPriceError("시작가는 최소 1,000원 이상이어야 합니다.");
+        isValid = false;
+      } else if (startPrice > 10000000) {
+        setStartPriceError("시작가는 최대 1,000만원 이하이어야 합니다.");
+        isValid = false;
+      } else {
+        setStartPriceError("");
+      }
+    }
+
+    if (startPrice > 0 && minPrice >= 0) {
+      if (startPrice <= minPrice) {
+        setMinPriceError("시작가는 종료가보다 커야 합니다.");
+        isValid = false;
+      } else if (startPrice - minPrice < minDiff) {
+        setMinPriceError("종료가는 시작가의 90% 이하여야 합니다.");
+        isValid = false;
+      } else if (minPrice > 9000000) {
+        setMinPriceError("종료가는 최대 900만원 이하이어야 합니다.");
+        isValid = false;
+      } else {
+        setMinPriceError("");
+      }
+    }
+
+    const isFormFilled = 
+      items.length > 0 &&
+      items[0].preview.FileType === "IMAGE" &&
       !!title &&
       !!description &&
       !!selected &&
       !!startDate &&
-      !!startPrice &&
-      !!minPrice
-    )
-      return setIsDisabled(false);
-    else return setIsDisabled(true);
-  }, [items, title, description, selected, startDate, startPrice, minPrice]);
+      startPrice > 0;
+    
+    setIsDisabled(!isFormFilled || !isValid || uploading);
+  }, [items, title, description, selected, startDate, startPrice, minPrice, uploading]);
 
   const { categories, isLoading: isCategoryLoading } = useCategories();
+
+  // Helper for datetime-local min attribute
+  const getMinDateTime = () => {
+    const now = new Date();
+    now.setMinutes(now.getMinutes() + 15);
+    return now.toISOString().slice(0, 16);
+  };
+
+  const handlePriceKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (["e", "E", "+", "-", "."].includes(e.key)) {
+      e.preventDefault();
+    }
+  };
+
+  const handlePriceChange = (value: string, setter: (n: number) => void, max: number) => {
+    const cleanValue = value.replace(/\D/g, "");
+    const num = Number(cleanValue) || 0;
+    setter(num > max ? max : num);
+  };
+
+  const handlePriceBlur = (value: number, setter: (n: number) => void) => {
+    // Truncate ones place on blur
+    const rounded = Math.floor(value / 10) * 10;
+    setter(rounded);
+  };
   // const { isAllCompleted } = useMediaStatus(mediaIds);
 
   if (loading || isCategoryLoading) return <div>로딩 중. . .</div>;
@@ -288,6 +381,7 @@ const AuctionEditPage = () => {
                 id="previews"
                 className="hidden"
                 multiple
+                accept="image/jpeg,image/png,image/webp,video/*"
                 onChange={handleAddFiles}
               />
             </div>
@@ -302,8 +396,9 @@ const AuctionEditPage = () => {
                 value={title}
                 placeholder="제목을 입력해주세요."
                 className="p-3 border border-grayscale-light rounded-lg outline-none font-normal"
-                onChange={(e) => setTitle(e.currentTarget.value)}
+                onChange={(e) => setTitle(e.currentTarget.value.slice(0, 30))}
               />
+              {titleError && <p className="text-red-500 text-xs text-left px-1">{titleError}</p>}
             </div>
             <div className="flex flex-col gap-2">
               <label htmlFor="description" className="text-left">
@@ -314,8 +409,9 @@ const AuctionEditPage = () => {
                 value={description}
                 placeholder="설명을 입력해주세요."
                 className="p-3 h-35 resize-none border border-grayscale-light rounded-lg outline-none font-normal"
-                onChange={(e) => setDescription(e.currentTarget.value)}
+                onChange={(e) => setDescription(e.currentTarget.value.slice(0, 800))}
               ></textarea>
+              {descError && <p className="text-red-500 text-xs text-left px-1">{descError}</p>}
             </div>
             <div className="flex flex-col gap-2">
               <label htmlFor="category" className="text-left">
@@ -382,9 +478,11 @@ const AuctionEditPage = () => {
                 id="startDate"
                 type="datetime-local"
                 value={startDate}
+                min={getMinDateTime()}
                 onChange={(e) => setStartDate(e.currentTarget.value)}
                 className="p-3 border border-grayscale-light rounded-lg outline-none font-normal accent-primary-accent"
               />
+              {dateError && <p className="text-red-500 text-xs text-left px-1">{dateError}</p>}
             </div>
             <div className="flex flex-col gap-2">
               <label htmlFor="startPrice" className="text-left">
@@ -394,14 +492,16 @@ const AuctionEditPage = () => {
                 <input
                   id="startPrice"
                   type="number"
+                  inputMode="numeric"
                   className="flex-1 outline-none mr-5"
                   value={startPrice !== 0 ? startPrice : ""}
-                  onChange={(e) => {
-                    setStartPrice(Number(e.currentTarget.value));
-                  }}
+                  onKeyDown={handlePriceKeyDown}
+                  onChange={(e) => handlePriceChange(e.currentTarget.value, setStartPrice, 10000000)}
+                  onBlur={() => handlePriceBlur(startPrice, setStartPrice)}
                 />
                 <span className="absolute right-4">원</span>
               </div>
+              {startPriceError && <p className="text-red-500 text-xs text-left px-1">{startPriceError}</p>}
             </div>
             <div className="flex flex-col gap-2">
               <label htmlFor="minPrice" className="text-left">
@@ -411,14 +511,16 @@ const AuctionEditPage = () => {
                 <input
                   id="minPrice"
                   type="number"
+                  inputMode="numeric"
                   className="flex-1 outline-none mr-5"
                   value={minPrice !== 0 ? minPrice : ""}
-                  onChange={(e) => {
-                    setMinPrice(Number(e.currentTarget.value));
-                  }}
+                  onKeyDown={handlePriceKeyDown}
+                  onChange={(e) => handlePriceChange(e.currentTarget.value, setMinPrice, 9000000)}
+                  onBlur={() => handlePriceBlur(minPrice, setMinPrice)}
                 />
                 <span className="absolute right-4">원</span>
               </div>
+              {minPriceError && <p className="text-red-500 text-xs text-left px-1">{minPriceError}</p>}
             </div>
           </section>
           <Button
