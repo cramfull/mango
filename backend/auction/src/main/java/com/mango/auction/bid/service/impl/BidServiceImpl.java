@@ -66,7 +66,7 @@ public class BidServiceImpl implements BidService {
         Long buyerId = bid.getUser().getId();
         Long sellerId = bid.getAuction().getUser().getId();
 
-        if (!buyerId.equals(userId) || !sellerId.equals(userId)) {
+        if (!buyerId.equals(userId) && !sellerId.equals(userId)) {
             throw new CustomException(ErrorCode.FORBIDDEN, "유효하지 않은 접근입니다.");
         }
         Delivery delivery = deliveryRepository.findByBidId(bidId)
