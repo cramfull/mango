@@ -1,3 +1,5 @@
+import useAuthStore from "../../store/auth/useAuthStore";
+
 interface Amount {
   currency: string;
   value: number;
@@ -32,6 +34,9 @@ const chargeAmount = [
 ];
 
 const MoneyInput = ({ amount, handleAmount }: MoneyInputProps) => {
+  const { userInfo } = useAuthStore();
+  const currentBalance = userInfo?.balance || 0;
+
   const onChangeAmount = (e: React.ChangeEvent<HTMLInputElement>) => {
     handleAmount(Number(e.target.value));
   };
@@ -44,7 +49,9 @@ const MoneyInput = ({ amount, handleAmount }: MoneyInputProps) => {
     <section className="flex flex-col gap-3 bg-white text-left p-6">
       <div>
         <h1 className="font-bold text-lg">얼마를 충전하실건가요?</h1>
-        <p className="font-light text-sm">현재 잔액: 34,524원</p>
+        <p className="font-light text-sm">
+          현재 잔액: {currentBalance.toLocaleString()}원
+        </p>
       </div>
 
       <div className="relative">

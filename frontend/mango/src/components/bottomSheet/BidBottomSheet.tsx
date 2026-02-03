@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import Button from "../buttons/Button";
-// import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import useAuthStore from "../../store/auth/useAuthStore";
 import useCategories from "../../hooks/useCategories";
 import { getDefaultAddress } from "../../service/core/address/fetchDefaultAddress";
 import type { Address } from "../../service/core/address/fetchAddresses";
 import type { AuctionDetailType } from "../../type/auction/auctions/auctionDetailType";
 import { postBids } from "../../service/auction/bids/fetchBids";
+import { getUsers } from "../../service/core/users/fetchUsers";
 
 interface BidBottomSheetProps {
   auctionDetail: AuctionDetailType;
@@ -14,7 +15,8 @@ interface BidBottomSheetProps {
 }
 
 const BidBottomSheet = ({ auctionDetail, onClose }: BidBottomSheetProps) => {
-  // const navigate = useNavigate();
+  const navigate = useNavigate();
+
   const { userInfo, setUserInfo } = useAuthStore();
   const { categories } = useCategories();
   const [address, setAddress] = useState<Address | null>(null);
@@ -25,7 +27,7 @@ const BidBottomSheet = ({ auctionDetail, onClose }: BidBottomSheetProps) => {
   const isBalanceLow = balance < currentPrice;
 
   const categoryName =
-    categories?.find((c) => c.id === auctionDetail.categoryId)?.name ||
+    categories?.find((c) => c.id === auctionDetail.category.id)?.name ||
     "카테고리";
 
   useEffect(() => {
@@ -37,20 +39,23 @@ const BidBottomSheet = ({ auctionDetail, onClose }: BidBottomSheetProps) => {
         console.error("배송지 정보를 가져오는데 실패했습니다.", err);
       }
     };
+
+    const fetchUser = async () => {
+      if (!userInfo?.id) return;
+      try {
+        const res = await getUsers(String(userInfo.id), true);
+        setUserInfo(res);
+      } catch (err) {
+        console.error("사용자 정보를 가져오는데 실패했습니다.", err);
+      }
+    };
+
     fetchAddress();
+    fetchUser();
   }, []);
 
   const handleCharge = () => {
-    // navigate("/money/charge");
-    // TODO: [임시 테스트용] 백엔드 충전 로직 확인 전까지 임시로 잔액을 올리는 로직입니다.
-    // 추후 삭제 필요!!
-    if (userInfo) {
-      setUserInfo({
-        ...userInfo,
-        balance: (userInfo.balance || 0) + 100000,
-      });
-      alert("테스트용: 잔액이 100,000원 충전되었습니다.");
-    }
+    navigate("/money/charge");
   };
 
   const handleBid = async () => {
@@ -74,7 +79,7 @@ const BidBottomSheet = ({ auctionDetail, onClose }: BidBottomSheetProps) => {
 
   return (
     <section
-      className="fixed flex flex-col inset-x-0 bottom-0 bg-white max-h-[80vh] rounded-t-2xl transition-all z-50 lg:inset-auto lg:top-1/2 lg:left-1/2 lg:-translate-x-1/2 lg:-translate-y-1/2 lg:w-[480px] lg:max-h-[90vh] lg:rounded-2xl lg:shadow-xl"
+      className="fixed flex flex-col inset-x-0 bottom-0 bg-white max-h-[80vh] rounded-t-2xl transition-all z-50 lg:inset-auto lg:top-1/2 lg:left-1/2 lg:-translate-x-1/2 lg:-translate-y-1/2 lg:w-120 lg:max-h-[90vh] lg:rounded-2xl lg:shadow-xl"
       role="dialog"
       onClick={(e) => e.stopPropagation()}
     >
@@ -83,7 +88,7 @@ const BidBottomSheet = ({ auctionDetail, onClose }: BidBottomSheetProps) => {
         <div className="flex justify-center py-4 lg:hidden">
           <div className="w-15 h-1 bg-grayscale-light rounded-xl"></div>
         </div>
-        <div className="flex justify-between items-center p-3">
+        <div className="flex justify-between items-center p-3 pt-4">
           <h1 className="text-left text-xl font-bold">입찰하기</h1>
           <button
             onClick={onClose}

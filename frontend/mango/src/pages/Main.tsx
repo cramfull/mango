@@ -1,17 +1,36 @@
+import { useLocation, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
 import Button from "../components/buttons/Button";
 import PostButton from "../components/buttons/PostButton";
 import Header from "../components/header/Header";
 import BottomNav from "../components/nav/BottomNav";
 import buyPromo from "../assets/buy.svg";
 import byePromo from "../assets/bye.svg";
-
 import HeroBanner from "../components/HeroBanner";
 import SnapCard from "../components/snap/SnapCard";
+import SystemModal from "../components/modal/SystemModal";
 
 const MainPage = () => {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [isSyncModalOpen, setIsSyncModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (location.state?.syncSuccess) {
+      setIsSyncModalOpen(true);
+      // 상태를 소모했으므로 클리어 (뒤로가기 시 다시 뜨지 않게)
+      navigate(location.pathname, { replace: true, state: {} });
+    }
+  }, [location.state, navigate, location.pathname]);
 
   return (
     <div className="min-h-screen bg-white text-black">
+      <SystemModal
+        isOpen={isSyncModalOpen}
+        onClose={() => setIsSyncModalOpen(false)}
+        title="계정 통합 완료"
+        content="성공적으로 계정이 통합되었습니다. 이제 기존 정보를 그대로 사용하실 수 있습니다."
+      />
       <Header />
       {/* Hero */}
       <section className="mt-6 w-full overflow-hidden">
@@ -19,29 +38,12 @@ const MainPage = () => {
       </section>
 
       <main className="mx-auto max-w-5xl px-4 md:px-12 lg:px-24">
-
-        <section className="mt-4">
-          {/* <AuctionSection
-            liveItems={todayAuctionsRight}
-            upcomingItems={todayAuctionsLeft}
-            onPrevLive={() => {}}
-            onNextLive={() => {}}
-            onPrevUpcoming={() => {}}
-            onNextUpcoming={() => {}}
-            onJoin={(item) => {
-              // TODO: 입찰/참여 액션
-              navigate(`/auction/detail/${item.id}`);
-            }}
-          /> */}
-        </section>
-
         {/* 오늘의 Snap */}
         <SectionTitle title="오늘의 Snap" className="mt-8 md:mt-12" />
 
         <section className="mt-4 px-4 md:px-0">
           <SnapCard />
         </section>
-
         {/* 오늘의 살까말까 */}
         <SectionTitle title="오늘의 살까말까" className="mt-12" />
 

@@ -30,20 +30,6 @@ const TABS: { key: AuctionStatus; label: string }[] = [
   { key: "expired", label: "지난 경매" },
 ];
 
-const minutesDiff = (iso: string) => {
-  const ms = new Date(iso).getTime() - Date.now();
-  return Math.floor(ms / 60000);
-};
-
-const formatSoonText = (iso: string) => {
-  const m = minutesDiff(iso);
-  if (m <= 0) return "곧 시작";
-  const h = Math.floor(m / 60);
-  const mm = m % 60;
-  if (h <= 0) return `임박 · ${mm}분`;
-  return `임박 · ${h}시간 ${mm}분`;
-};
-
 const formatScheduledText = (iso: string) => {
   const d = new Date(iso);
   const hh = d.getHours();
@@ -116,7 +102,7 @@ export default function AuctionListPage() {
       let timeText = "";
       // API openAt field
       if (tab === "opened") {
-        timeText = formatSoonText(c.openAt);
+        timeText = c.openAt;
       } else if (tab === "ready") {
         timeText = formatScheduledText(c.openAt);
       }
@@ -211,7 +197,7 @@ export default function AuctionListPage() {
             <button
               type="button"
               onClick={() => navigate("/auction/upload")}
-              className="rounded-full text-primary-accent px-4 py-2 text-sm font-extrabold"
+              className="rounded-full whitespace-nowrap text-primary-accent px-4 py-2 text-sm font-extrabold"
             >
               글쓰기
             </button>
@@ -220,7 +206,7 @@ export default function AuctionListPage() {
       </div>
 
       {/* 리스트 영역만 max-width */}
-      <main className="w-full md:px-12 lg:px-24 lg:max-w-6xl">
+      <main className="w-full md:px-12 lg:px-12 lg:max-w-6xl">
         <section className="mt-8">
           {loading && (
             <div className="py-24 text-center text-sm text-grayscale-dark/60">
@@ -238,18 +224,21 @@ export default function AuctionListPage() {
             <div className="py-24 text-center text-gray-400">
               해당 상태의 경매가 없습니다.
             </div>
-          ) : !loading && !isError && (
-            <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:gap-6 lg:grid-cols-4">
-              {list.map((item) => (
-                <AuctionItemCard
-                  key={item.id}
-                  item={item}
-                  onToggleLike={() => handleToggleLike(item)}
-                  onSetAlarm={() => handleSetAlarm(item)}
-                  openedCountdownText={item.timeText}
-                />
-              ))}
-            </div>
+          ) : (
+            !loading &&
+            !isError && (
+              <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:gap-6 lg:grid-cols-4">
+                {list.map((item) => (
+                  <AuctionItemCard
+                    key={item.id}
+                    item={item}
+                    onToggleLike={() => handleToggleLike(item)}
+                    onSetAlarm={() => handleSetAlarm(item)}
+                    openedCountdownText={item.timeText}
+                  />
+                ))}
+              </div>
+            )
           )}
         </section>
 

@@ -4,11 +4,14 @@ import {
   type TossPaymentsWidgets,
 } from "@tosspayments/tosspayments-sdk";
 import MoneyInput from "../../../components/charge/MoneyInput";
+import useAuthStore from "../../../store/auth/useAuthStore";
+import { postChargeReady } from "../../../service/auction/balances/fetchBalance";
 
 const clientKey = import.meta.env.VITE_TOSS_CLIENT_KEY;
 const customerKey = import.meta.env.VITE_TOSS_CUSTOMER_KEY;
 
 const MoneyChargePage = () => {
+  const { userInfo } = useAuthStore();
   const [amount, setAmount] = useState({
     currency: "KRW",
     value: 0,
@@ -78,7 +81,7 @@ const MoneyChargePage = () => {
     <div className="flex flex-col gap-2">
       <MoneyInput
         amount={amount}
-        handleAmount={(value) => {
+        handleAmount={(value: number) => {
           setAmount((prev) => ({
             ...prev,
             value,
@@ -95,25 +98,27 @@ const MoneyChargePage = () => {
           {/* 결제하기 버튼 */}
           <div className="w-full px-6 py-4">
             <button
-              className="w-full p-2 bg-primary-accent text-white rounded-lg"
-              disabled={!ready}
+              className="w-full p-2 bg-primary-accent text-white rounded-lg disabled:bg-grayscale-light"
+              disabled={!ready || amount.value <= 0}
               onClick={async () => {
                 try {
+                  // 결제 전 서버에 결제 준비 요청 (orderId 생성)
+                  const readyData = await postChargeReady(amount.value);
+                  
                   // ------ '결제하기' 버튼 누르면 결제창 띄우기 ------
-                  // 결제를 요청하기 전에 orderId, amount를 서버에 저장하세요.
-                  // 결제 과정에서 악의적으로 결제 금액이 바뀌는 것을 확인하는 용도입니다.
                   await widgets?.requestPayment({
-                    orderId: "o77MXBNHyTdCvttdz63PF",
+                    orderId: readyData.orderId,
                     orderName: "망고머니 충전",
                     successUrl: window.location.origin + "/success",
                     failUrl: window.location.origin + "/fail",
-                    customerEmail: "customer123@gmail.com",
-                    customerName: "김토스",
-                    customerMobilePhone: "01012341234",
+                    customerEmail: "", // 필요 시 userInfo에서 이메일 추가 가능
+                    customerName: userInfo?.nickname || "고객",
+                    customerMobilePhone: userInfo?.phoneNumber || "01000000000",
                   });
                 } catch (error) {
                   // 에러 처리하기
                   console.error(error);
+                  alert("결제 준비 중 오류가 발생했습니다.");
                 }
               }}
             >
