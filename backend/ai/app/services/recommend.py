@@ -68,14 +68,31 @@ class RecommendService:
             logger.info(f"✅ DB 검색 결과 개수: {len(metadatas)}개")
 
             # 6. 결과가 아예 없을 때의 방어 로직 (데이터가 적은 초기 단계 대비)
-            if  len(metadatas) == 0:
-                logger.warning("⚠️ 조건에 맞는 데이터가 없습니다. 필터 없이 5개를 샘플로 반환합니다.")
-                fallback_query = db_manager.collection.query(
+            # 6. 결과 개수 부족 시 채우기 로직 (0개인 경우 포함)
+            if len(metadatas) < request.count:
+                needed = request.count - len(metadatas)
+                logger.warning(f"⚠️ 검색 결과 부족 ({len(metadatas)}/{request.count}). {needed}개를 필터 없이 추가로 반환합니다.")
+                
+                # 이미 조회된 ID는 제외하여 중복 방지
+                current_ids = [int(m['original_id']) for m in metadatas]
+                
+                fill_where = None
+                if current_ids:
+                    fill_where = {
+                        "original_id": {
+                            "$nin": current_ids
+                        }
+                    }
+                
+                filler_query = db_manager.collection.query(
                     query_embeddings=[user_vector],
-                    n_results=5,
+                    n_results=needed,
+                    where=fill_where,
                     include=["metadatas"]
                 )
-                metadatas = fallback_query.get('metadatas', [[]])[0]
+                
+                filler_metadatas = filler_query.get('metadatas', [[]])[0]
+                metadatas.extend(filler_metadatas)
 
             # 최종 DTO 리스트 반환
             return [
