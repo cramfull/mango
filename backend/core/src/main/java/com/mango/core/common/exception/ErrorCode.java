@@ -134,7 +134,8 @@ public enum ErrorCode {
     MEDIA_ACCESS_DENIED(HttpStatus.FORBIDDEN, "자신의 미디어가 아닙니다."),
     MEDIA_NOT_PROCESSABLE(HttpStatus.BAD_REQUEST, "미디어가 처리 가능한 상태가 아닙니다."),
     MEDIA_ALREADY_LINKED(HttpStatus.CONFLICT, "이미 다른 게시글에 연결된 미디어입니다."),
-    ALREADY_EXIST_RESOURCE(HttpStatus.CONFLICT, "이미 존재하는 리소스입니다.");
+    ALREADY_EXIST_RESOURCE(HttpStatus.CONFLICT, "이미 존재하는 리소스입니다."),
+    TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS, "과도한 요청으로 인해 잠시 차단되었습니다.");
 
     private final HttpStatus httpStatus;
     private final String message;
