@@ -161,4 +161,4 @@ logging:
 app:
   auth:
     cookie:
-      secure: true
+      secure: ${APP_AUTH_COOKIE_SECURE:true}
