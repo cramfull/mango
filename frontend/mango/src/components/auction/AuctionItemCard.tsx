@@ -189,7 +189,11 @@ export default function AuctionItemCard({
         {/* 이미지 섹션 */}
         <div className="relative w-28 h-28 shrink-0 rounded-lg overflow-hidden bg-grayscale-light/20">
           <img
-            src={`https://${item.thumbnailUrl}`}
+            src={
+              item.thumbnailUrl
+                ? `https://${item.thumbnailUrl}`
+                : "/mango.svg"
+            }
             alt={item.title}
             className="w-full h-full object-cover"
           />
@@ -290,7 +294,11 @@ export default function AuctionItemCard({
         {/* 이미지 영역 */}
         <div className="relative w-full aspect-square rounded-xl overflow-hidden bg-grayscale-light/20 mb-3">
           <img
-            src={`https://${item.thumbnailUrl}`}
+            src={
+              item.thumbnailUrl
+                ? `https://${item.thumbnailUrl}`
+                : "/mango.svg"
+            }
             alt={item.title}
             className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
           />
