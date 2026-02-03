@@ -143,7 +143,7 @@ const AuctionDetailPage = () => {
     <>
       <main className="flex flex-col pb-24 items-center">
         {/* 이미지 배너 */}
-        <div className="w-full lg:flex lg:max-w-300">
+        <div className="w-full lg:gap-8 lg:flex lg:max-w-250">
           <div className="lg:flex-3/5">
             <section className="w-full">
               <ImageCarousel
@@ -156,18 +156,31 @@ const AuctionDetailPage = () => {
             <section>
               <div className="px-6 py-3 border border-transparent border-b-grayscale-border lg:flex-1/2">
                 <header className="flex justify-between text-left">
-                  <div>
+                  <div className="flex-1">
                     <p className="font-light text-sm text-grayscale-default">
-                      카테고리 &gt;
+                      {auctionDetail.category?.name || "카테고리"} &gt;
                     </p>
-                    <h1 className="text-xl font-bold">{auctionDetail.title}</h1>
+                    <h1 className="text-xl font-bold truncate">
+                      {auctionDetail.title}
+                    </h1>
+
+                    {/* 카운트 정보 */}
+                    <div className="flex gap-3 mt-2 text-xs text-grayscale-default">
+                      <span>조회 {auctionDetail.viewCount}</span>
+                      <span>찜 {auctionDetail.likeCount}</span>
+                      <span>알림 {auctionDetail.reminderCount}</span>
+                    </div>
                   </div>
 
                   <div className="flex gap-2 items-center">
                     {auctionDetail.isOwner && (
                       <div className="hidden whitespace-nowrap lg:flex gap-2">
                         <Button
-                          onClick={() => navigate(`/auction/edit/${id}`)}
+                          onClick={() =>
+                            navigate(`/auction/edit/${id}`, {
+                              state: { detail: auctionDetail },
+                            })
+                          }
                           variant="default"
                           size="sm"
                         >
@@ -185,17 +198,46 @@ const AuctionDetailPage = () => {
                     <LikeButton
                       active={auctionDetail.isLiked}
                       onToggle={handleToggleLike}
-                      disabled={auctionDetail.isOwner}
                     />
                   </div>
                 </header>
               </div>
-              <div className="px-6 py-3">
-                <div className="min-h-40">{auctionDetail.description}</div>
+
+              {/* 판매자 정보 */}
+              <div className="px-6 py-4 flex items-center justify-between border-b border-grayscale-border">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full overflow-hidden bg-grayscale-light">
+                    <img
+                      src={
+                        auctionDetail.seller.profileImageUrl
+                          ? auctionDetail.seller.profileImageUrl.startsWith(
+                              "http",
+                            )
+                            ? auctionDetail.seller.profileImageUrl
+                            : `https://${auctionDetail.seller.profileImageUrl}`
+                          : "/icons/user/defaultProfile.svg"
+                      }
+                      alt="seller"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div className="text-left">
+                    <p className="text-sm font-bold text-grayscale-dark">
+                      {auctionDetail.seller.nickname}
+                    </p>
+                    <p className="text-xs text-grayscale-default">판매자</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="px-6 py-5">
+                <div className="min-h-40 whitespace-pre-wrap text-left text-grayscale-dark">
+                  {auctionDetail.description}
+                </div>
               </div>
             </section>
           </div>
-          <section className="hidden flex-2/5 lg:flex lg:flex-col lg:gap-4 lg:pr-10">
+          <section className="hidden flex-2/5 lg:flex lg:flex-col lg:gap-4 lg:pr-10 lg:sticky lg:top-30 lg:self-start h-fit">
             <div className="lg:h-120">
               <ChatContainer
                 connected={connected}
@@ -210,7 +252,7 @@ const AuctionDetailPage = () => {
             {/* 데스크탑 액션 바 */}
             {(auctionDetail.auctionStatus === "OPENED" ||
               auctionDetail.auctionStatus === "PROGRESS") && (
-              <div className="flex items-center gap-4 px-10">
+              <div className="flex items-center gap-1">
                 <Button
                   onClick={handleBidClick}
                   className="flex-1 h-14 text-xl font-bold"
@@ -218,11 +260,10 @@ const AuctionDetailPage = () => {
                 >
                   입찰하기
                 </Button>
-                <LinkButton />
+                <LinkButton imgSize="size-9" />
                 <LikeButton
                   active={auctionDetail.isLiked}
                   onToggle={handleToggleLike}
-                  disabled={auctionDetail.isOwner}
                   size={48}
                 />
               </div>
@@ -235,7 +276,11 @@ const AuctionDetailPage = () => {
               {auctionDetail.isOwner ? (
                 <>
                   <Button
-                    onClick={() => navigate(`/auction/edit/${id}`)}
+                    onClick={() =>
+                      navigate(`/auction/edit/${id}`, {
+                        state: { detail: auctionDetail },
+                      })
+                    }
                     variant="default"
                     className="flex-1"
                   >
