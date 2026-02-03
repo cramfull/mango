@@ -44,8 +44,8 @@ public class SearchServiceImpl implements SearchService {
         }
 
         // 커서 페이지 사이즈 검증
-        if (requestDto.size() != null && requestDto.size() > 50) {
-            throw new CustomException(ErrorCode.INVALID_PARAMETER, "한 번에 최대 50개까지만 조회할 수 있습니다.");
+        if (requestDto.size() != null && requestDto.size() > 100) {
+            throw new CustomException(ErrorCode.INVALID_PARAMETER, "한 번에 최대 100개까지만 조회할 수 있습니다.");
         }
 
         // 커서 날짜 형식 검증
