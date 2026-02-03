@@ -1,43 +1,43 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
+import useAuthStore from "../../../store/auth/useAuthStore";
+import { postChargeConfirm } from "../../../service/auction/balances/fetchBalance";
+
 const ChargeSuccessPage = () => {
   const [isConfirmed, setIsConfirmed] = useState(false);
+  const { userInfo, setUserInfo } = useAuthStore();
 
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  // const paymentKey = searchParams.get("paymentKey");
-  // const orderId = searchParams.get("orderId");
-  // const amount = searchParams.get("amount");
 
   async function confirm() {
-    // 쿼리 파라미터 값이 결제 요청할 때 보낸 데이터와 동일한지 반드시 확인하세요.
-    // 클라이언트에서 결제 금액을 조작하는 행위를 방지할 수 있습니다.
-    const requestData = {
-      orderId: searchParams.get("orderId"),
-      amount: searchParams.get("amount"),
-      paymentKey: searchParams.get("paymentKey"),
-    };
+    const orderId = searchParams.get("orderId");
+    const amount = searchParams.get("amount");
+    const paymentKey = searchParams.get("paymentKey");
 
-    const response = await fetch("/v1/payments/confirm", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(requestData),
-    });
-
-    const json = await response.json();
-
-    if (!response.ok) {
-      // 결제 실패 비즈니스 로직을 구현하세요.
-      navigate(`/fail?message=${json.message}&code=${json.code}`);
+    if (!orderId || !amount || !paymentKey) {
+      alert("결제 정보가 부족합니다.");
       return;
     }
 
-    // 결제 성공 비즈니스 로직을 구현하세요.
-    if (response.ok) {
+    try {
+      const result = await postChargeConfirm(orderId, paymentKey, Number(amount));
+      
+      // 결제 성공 시 유저 정보 업데이트 (잔액 반영)
+      if (userInfo) {
+        setUserInfo({
+          ...userInfo,
+          balance: result.userBalance, // typo fixed to userBalance in type def
+        });
+      }
+      
       setIsConfirmed(true);
+    } catch (err: any) {
+      console.error(err);
+      const message = err.response?.data?.message || "결제 승인 중 오류가 발생했습니다.";
+      const code = err.response?.data?.code || "CONFIRM_ERROR";
+      navigate(`/fail?message=${message}&code=${code}`);
     }
   }
 
