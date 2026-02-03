@@ -1,4 +1,3 @@
-import { useMemo } from "react";
 import Button from "../components/buttons/Button";
 import PostButton from "../components/buttons/PostButton";
 import Header from "../components/header/Header";
@@ -7,180 +6,19 @@ import buyPromo from "../assets/buy.svg";
 import byePromo from "../assets/bye.svg";
 
 import HeroBanner from "../components/HeroBanner";
-import CategoryButton from "../components/buttons/CategoryButton";
-import ArrowButton from "../components/buttons/ArrowButton";
-
-// import AuctionSection from "../components/auction/AuctionSection";
-
-import SnapPostCard from "../components/auction/snap/SnapPostCard";
-// import BoardPostCard from "../components/board/BoardPostCard";
-// import { useNavigate } from "react-router-dom";
-
-// type AuctionItem = {
-//   id: string;
-//   title: string;
-//   img: string;
-//   startPrice?: number;
-//   currentPrice?: number;
-//   timeText: string; // "02:00:02" 같은 표시용
-//   status: "scheduled" | "live";
-// };
-
-type CardItem = {
-  id: string;
-  title: string;
-  img: string;
-  tags?: string[];
-};
+import SnapCard from "../components/snap/SnapCard";
 
 const MainPage = () => {
-  // const navigate = useNavigate();
-
-  // const todayAuctionsLeft: [] = useMemo(
-  //   () => [
-  //     {
-  //       id: 1, // numeric ID
-  //       title: "망고 신선도 99%...",
-  //       img: "https://images.unsplash.com/photo-1519096845289-95806ee03a1a?auto=format&fit=crop&w=800&q=60",
-  //       startPrice: 30000,
-  //       minPrice: 30000,
-  //       viewCount: 10,
-  //       openAt: new Date().toISOString(),
-  //       endAt: new Date(Date.now() + 3600000).toISOString(),
-  //       auctionStatus: "PROGRESS",
-  //       category: { id: 1, name: "과일" }, // Dummy category
-  //       isOwner: false,
-  //       isLiked: false,
-  //       mediaStatus: "COMPLETED",
-  //       totalMediaCount: 1,
-  //       completedMediaCount: 1,
-  //     },
-  //     {
-  //       id: 2,
-  //       title: "애플망고 베트남산...",
-  //       img: "https://images.unsplash.com/photo-1502741338009-cac2772e18bc?auto=format&fit=crop&w=800&q=60",
-  //       startPrice: 30000,
-  //       minPrice: 30000,
-  //       viewCount: 5,
-  //       openAt: new Date().toISOString(),
-  //       endAt: new Date(Date.now() + 3600000).toISOString(),
-  //       auctionStatus: "PROGRESS",
-  //       category: { id: 1, name: "과일" },
-  //       isOwner: false,
-  //       isLiked: false,
-  //       mediaStatus: "COMPLETED",
-  //       totalMediaCount: 1,
-  //       completedMediaCount: 1,
-  //     },
-  //   ],
-  //   [],
-  // );
-
-  // const todayAuctionsRight: AuctionItem[] = useMemo(
-  //   () => [
-  //     {
-  //       id: 3,
-  //       title: "망고 신선도 99%...",
-  //       img: "https://images.unsplash.com/photo-1519096845289-95806ee03a1a?auto=format&fit=crop&w=800&q=60",
-  //       currentPrice: 25000,
-  //       startPrice: 30000,
-  //       minPrice: 30000,
-  //       viewCount: 10,
-  //       openAt: new Date().toISOString(),
-  //       endAt: new Date(Date.now() + 3600000).toISOString(),
-  //       auctionStatus: "PROGRESS",
-  //       category: { id: 1, name: "과일" },
-  //       isOwner: false,
-  //       isLiked: false,
-  //       mediaStatus: "COMPLETED",
-  //       totalMediaCount: 1,
-  //       completedMediaCount: 1,
-  //     },
-  //     {
-  //       id: 4,
-  //       title: "애플망고 베트남산...",
-  //       img: "https://images.unsplash.com/photo-1502741338009-cac2772e18bc?auto=format&fit=crop&w=800&q=60",
-  //       currentPrice: 25000,
-  //       startPrice: 30000,
-  //       minPrice: 30000,
-  //       viewCount: 5,
-  //       openAt: new Date().toISOString(),
-  //       endAt: new Date(Date.now() + 3600000).toISOString(),
-  //       auctionStatus: "PROGRESS",
-  //       category: { id: 1, name: "과일" },
-  //       isOwner: false,
-  //       isLiked: false,
-  //       mediaStatus: "COMPLETED",
-  //       totalMediaCount: 1,
-  //       completedMediaCount: 1,
-  //     },
-  //   ],
-  //   [],
-  // );
-
-  const snaps: CardItem[] = useMemo(
-    () =>
-      Array.from({ length: 6 }).map((_, i) => ({
-        id: `s${i + 1}`,
-        title: "제목이 들어갑니다.",
-        img: "",
-      })),
-    [],
-  );
-
-  const boardCards: CardItem[] = useMemo(
-    () => [
-      {
-        id: "c1",
-        title: "다마고치 인형이 갖고시픙ㄴ데",
-        img: "https://images.unsplash.com/photo-1615486364607-67cdbb7f8a64?auto=format&fit=crop&w=800&q=60",
-      },
-      {
-        id: "c2",
-        title: "다마고치 인...",
-        img: "https://images.unsplash.com/photo-1615486364607-67cdbb7f8a64?auto=format&fit=crop&w=800&q=60",
-      },
-      {
-        id: "c3",
-        title: "다마고치 인...",
-        img: "https://images.unsplash.com/photo-1615486364607-67cdbb7f8a64?auto=format&fit=crop&w=800&q=60",
-      },
-      {
-        id: "c4",
-        title: "다마고치 인...",
-        img: "https://images.unsplash.com/photo-1615486364607-67cdbb7f8a64?auto=format&fit=crop&w=800&q=60",
-      },
-      {
-        id: "c5",
-        title: "다마고치 인...",
-        img: "https://images.unsplash.com/photo-1615486364607-67cdbb7f8a64?auto=format&fit=crop&w=800&q=60",
-      },
-      {
-        id: "c6",
-        title: "다마고치 인...",
-        img: "https://images.unsplash.com/photo-1615486364607-67cdbb7f8a64?auto=format&fit=crop&w=800&q=60",
-      },
-    ],
-    [],
-  );
 
   return (
     <div className="min-h-screen bg-white text-black">
       <Header />
+      {/* Hero */}
+      <section className="mt-6 w-full overflow-hidden">
+        <HeroBanner />
+      </section>
 
       <main className="mx-auto max-w-5xl px-4 md:px-12 lg:px-24">
-        {/* Hero */}
-        <section className="mt-6">
-          <HeroBanner />
-        </section>
-
-        {/* Category Bar (Hero와 분리) */}
-        <section className="mt-5">
-          <CategoryBar />
-        </section>
-
-        {/* 오늘의 경매 */}
-        <SectionTitle title="오늘의 경매" className="mt-6 md:mt-10" />
 
         <section className="mt-4">
           {/* <AuctionSection
@@ -200,20 +38,8 @@ const MainPage = () => {
         {/* 오늘의 Snap */}
         <SectionTitle title="오늘의 Snap" className="mt-8 md:mt-12" />
 
-        <section className="mt-4">
-          <div className="overflow-x-auto scroll-smooth">
-            <div className="flex gap-3 pb-2">
-              {snaps.slice(0, 6).map((s) => (
-                <div
-                  key={s.id}
-                  className="shrink-0"
-                  style={{ width: "clamp(120px, 18vw, 160px)" }}
-                >
-                  <SnapPostCard post={s} />
-                </div>
-              ))}
-            </div>
-          </div>
+        <section className="mt-4 px-4 md:px-0">
+          <SnapCard />
         </section>
 
         {/* 오늘의 살까말까 */}
@@ -227,7 +53,7 @@ const MainPage = () => {
           />
 
           <div className="md:col-span-8 relative px-4 md:px-12">
-            <CarouselGrid cards={boardCards} />
+            {/* <CarouselGrid cards={boardCards} /> */}
           </div>
         </section>
 
@@ -242,7 +68,7 @@ const MainPage = () => {
           />
 
           <div className="md:col-span-8 relative px-4 md:px-12">
-            <CarouselGrid cards={boardCards} />
+            {/* <CarouselGrid cards={boardCards} /> */}
           </div>
         </section>
 
@@ -305,61 +131,6 @@ const PromoCard = ({
             </Button>
           </div>
         </div>
-      </div>
-    </div>
-  );
-};
-
-const CarouselGrid = ({}: { cards: CardItem[] }) => {
-  return (
-    <div className="relative">
-      <ArrowButton
-        dir="left"
-        onClick={() => {}}
-        className="-left-12.5"
-        ariaLabel="prev"
-      />
-      <ArrowButton
-        dir="right"
-        onClick={() => {}}
-        className="-right-12.5"
-        ariaLabel="next"
-      />
-
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-        {/* {cards.slice(0, 6).map((c) => (
-          // <BoardPostCard key={c.id} post={c} />
-          
-        ))} */}
-      </div>
-    </div>
-  );
-};
-
-/** ---- CATEGORY BAR (분리 섹션) ---- */
-const CategoryBar = () => {
-  const categories = [
-    { id: "all", label: "모든 카테고리" },
-    { id: "fashion", label: "👚 의류" },
-    { id: "life", label: "🧺 생활용품" },
-    { id: "digital", label: "💻 디지털 기기" },
-    { id: "misc", label: "📚 잡화" },
-    { id: "etc", label: "기타" },
-  ];
-
-  return (
-    <div className="rounded-2xl border border-grayscale-light bg-white p-3">
-      {/* ✅ 가운데 정렬 */}
-      <div className="flex flex-wrap justify-center gap-2">
-        {categories.map((c) => (
-          <CategoryButton
-            key={c.id}
-            label={c.label}
-            onClick={() => {
-              console.log("go:", c.id);
-            }}
-          />
-        ))}
       </div>
     </div>
   );
