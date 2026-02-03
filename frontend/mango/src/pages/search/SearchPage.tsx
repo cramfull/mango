@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { getSearchResult } from "../../service/core/search/fetchSearch";
 import type { SearchAuctionItem, SearchBoardItem, SearchTab } from "../../type/search/searchType";
 import Header from "../../components/header/Header";
@@ -19,7 +19,7 @@ const SearchPage = () => {
     // 경매 탭일 때 "지난 경매 보기" 토글
     const [showPastAuctions, setShowPastAuctions] = useState(false);
 
-    // const navigate = useNavigate();
+    const navigate = useNavigate();
 
     // 초기 로드 시 urlTab에 따라 UI 상태 동기화
     useEffect(() => {
@@ -37,14 +37,10 @@ const SearchPage = () => {
     }, [urlTab]);
 
     // 실제 API에 보낼 tab 값 계산
-    const apiTab: SearchTab = (() => {
-        if (activeUiTab === "buy") return "board-buy";
-        if (activeUiTab === "bye") return "board-bye";
-        // auction
-        return showPastAuctions ? "auction-off" : "auction-on";
-    })();
+    // 실제 API에 보낼 tab 값 계산 (URL 파라미터 우선 사용 - Validation 테스트 용이성 등 위해 Raw 값 허용)
+    const apiTab = (searchParams.get("tab") as SearchTab) || (showPastAuctions ? "auction-off" : "auction-on");
 
-    const { data, isLoading } = useQuery({
+    const { data, isLoading, isError, error } = useQuery({
         queryKey: ["search", keyword, apiTab],
         queryFn: () => getSearchResult<SearchAuctionItem | SearchBoardItem>({
             keyword,
@@ -52,7 +48,18 @@ const SearchPage = () => {
             size: 100 // 일단 넉넉히
         }),
         enabled: !!keyword, // 키워드가 있을 때만 검색
+        retry: false, // 400 에러는 재시도하지 않음
     });
+
+    useEffect(() => {
+        if (isError && error) {
+            const err = error as any;
+            if (err.response?.data?.code === "INVALID_PARAMETER") {
+                alert(err.response.data.message);
+                navigate("/");
+            }
+        }
+    }, [isError, error, navigate]);
 
     const handleTabChange = (tab: "auction" | "buy" | "bye") => {
         setActiveUiTab(tab);

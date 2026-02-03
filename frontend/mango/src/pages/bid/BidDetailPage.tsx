@@ -1,9 +1,10 @@
 import { useState, useEffect } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useLocation } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import Button from "../../components/buttons/Button";
-import { confirmPurchase, getBidDetail, updateDelivery } from "../../service/bid/fetchBid";
+import { confirmPurchase, getBidDetail, updateDelivery, registerDeliveryAddress } from "../../service/bid/fetchBid";
 import { getAuctionDetail } from "../../service/auction/auctions/fetchAuctionById";
+import { getDefaultAddress } from "../../service/core/address/fetchDefaultAddress";
 import type { DeliveryUpdateRequest } from "../../type/bid/bidType";
 
 // Local UI Types (can be kept or refactored)
@@ -11,6 +12,7 @@ type Role = "BUYER" | "SELLER";
 
 const BidDetailPage = () => {
   const { bidId } = useParams();
+  const { state } = useLocation(); // Retrieve state passed from list
   const queryClient = useQueryClient();
   const bidIdNum = Number(bidId);
 
@@ -19,9 +21,62 @@ const BidDetailPage = () => {
     queryKey: ['bid', bidIdNum],
     queryFn: () => getBidDetail(bidIdNum),
     enabled: !!bidIdNum,
+    retry: 1, // Fail fast to try autorecover
   });
 
+  // Auto-register delivery address if fetch fails (likely due to missing address NPE)
+  const [isRecovering, setIsRecovering] = useState(false);
+  
+  useEffect(() => {
+    if (isBidError && !isRecovering) {
+       const recover = async () => {
+          setIsRecovering(true);
+          try {
+             // 1. Get Default Address
+             const defaultAddr = await getDefaultAddress();
+             if (defaultAddr) {
+                // 2. Register it to the bid
+                // Map Address to DeliveryAddress format
+                await registerDeliveryAddress(bidIdNum, {
+                    name: defaultAddr.name,
+                    phoneNumber: defaultAddr.phoneNumber,
+                    address: defaultAddr.address,
+                    addressDetail: defaultAddr.addressDetail,
+                    zipCode: defaultAddr.zipcode,
+                    // courier/tracking empty
+                });
+                // 3. Retry fetch
+                queryClient.invalidateQueries({ queryKey: ['bid', bidIdNum] });
+             }
+          } catch(e) {
+             console.error("Auto-recover failed", e);
+          } finally {
+             // Stop recovering after one attempt (if it fails again, it persists)
+             // But valid query will clear isBidError
+          }
+       };
+       recover();
+    }
+  }, [isBidError, bidIdNum, queryClient]); // Dependencies: only run when error changes to true
+
   const bidData = bidResponse?.data;
+
+  // Local state for escrowStatus to handle API gap or optimistic update
+  // Initialize from API if available, else from navigation state, else default
+  const [escrowStatus, setEscrowStatus] = useState<string>(
+    bidData?.escrowStatus || state?.escrowStatus || ""
+  );
+
+  // Update local status if API data arrives (and has status)
+  useEffect(() => {
+    if (bidData?.escrowStatus) {
+      setEscrowStatus(bidData.escrowStatus);
+    } else if (state?.escrowStatus && !escrowStatus) {
+      // If API doesn't have it, but state does, rely on state
+      // This handles cases where API hasn't updated yet or doesn't return the field
+    }
+  }, [bidData, state]);
+
 
   // 2. Fetch Auction Detail to determine Role (Buyer vs Seller) via isOwner
   const { data: auctionData, isLoading: isAuctionLoading } = useQuery({
@@ -60,11 +115,11 @@ const BidDetailPage = () => {
   });
 
   const confirmPurchaseMutation = useMutation({
-    mutationFn: () => confirmPurchase(bidIdNum),
+    mutationFn: () => confirmPurchase(bidIdNum, bidData?.delivery),
     onSuccess: () => {
       alert("구매가 확정되었습니다.");
+      setEscrowStatus("SETTLED"); // Manually update status to reflect confirmed state immediately
       queryClient.invalidateQueries({ queryKey: ['bid', bidIdNum] });
-      // navigate('/somewhere'); // Optional: redirect
     },
     onError: (err) => {
       console.error(err);
@@ -72,7 +127,7 @@ const BidDetailPage = () => {
     }
   });
 
-  if (isBidLoading || isAuctionLoading) return <div className="p-6 text-center">로딩 중...</div>;
+  if (isBidLoading || isAuctionLoading || isRecovering) return <div className="p-6 text-center">로딩 중...</div>;
   if (isBidError || !bidData) return <div className="p-6 text-center">낙찰 정보를 불러올 수 없습니다.</div>;
 
   const shipped = Boolean(bidData.delivery.trackingNumber);
@@ -133,9 +188,10 @@ const BidDetailPage = () => {
           shipped={shipped}
           trackingNumber={bidData.delivery.trackingNumber}
           courier={bidData.delivery.courier}
-          escrowStatus={bidData.escrowStatus}
+          escrowStatus={escrowStatus}
           onCopyTracking={onCopyTracking}
           onConfirmDelivered={() => confirmPurchaseMutation.mutate()}
+          isLoading={confirmPurchaseMutation.isPending}
         />
       )}
     </div>
@@ -379,6 +435,7 @@ const BuyerShippingSection = ({
   escrowStatus,
   onCopyTracking,
   onConfirmDelivered,
+  isLoading,
 }: {
   shipped: boolean;
   trackingNumber?: string | null;
@@ -386,8 +443,11 @@ const BuyerShippingSection = ({
   escrowStatus: string;
   onCopyTracking: () => void;
   onConfirmDelivered: () => void;
+  isLoading?: boolean;
 }) => {
-  const isConfirmed = escrowStatus === "SETTLED" || escrowStatus === "CONFIRMED";
+  const isConfirmed = escrowStatus === "SETTLED";
+  const isRefunded = escrowStatus === "REFUNDED";
+
   return (
     <SectionShell title="배송 상태">
       {!shipped ? (
@@ -427,11 +487,11 @@ const BuyerShippingSection = ({
       <Button
         variant="primary"
         size="md"
-        disabled={!shipped || isConfirmed}
+        disabled={!shipped || isConfirmed || isRefunded || isLoading}
         onClick={onConfirmDelivered}
         className="mt-4"
       >
-        {isConfirmed ? "구매확정 완료" : "구매 확정 (배송 완료)"}
+        {isConfirmed ? "구매확정" : isRefunded ? "환불됨" : "구매 확정 (배송 완료)"}
       </Button>
     </SectionShell>
   );

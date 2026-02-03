@@ -45,40 +45,48 @@ const SearchHistory = ({ userId, onSelect }: SearchHistoryProps) => {
     saveHistory([]);
   };
 
-  if (history.length === 0) {
-    return null; // Or show "No recent history"
-  }
-
   return (
     <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-lg shadow-lg border border-grayscale-border p-4 z-50">
       <div className="flex justify-between items-center mb-2">
         <span className="font-bold text-sm text-black">최근 검색어</span>
-        <button 
-          onClick={handleClearAll}
-          className="text-xs text-grayscale-default hover:text-black hover:underline"
-        >
-          전체 삭제
-        </button>
-      </div>
-      <ul className="flex flex-col">
-        {history.map((keyword, index) => (
-          <li key={`${keyword}-${index}`} className="flex items-center justify-between py-2 cursor-pointer hover:bg-gray-50 rounded px-2 -mx-2 group">
-            <div 
-                className="flex items-center gap-2 flex-1 overflow-hidden" 
-                onClick={() => onSelect(keyword)}
-            >
-              <img src="/icons/user/time.svg" alt="time" className="w-4 h-4 opacity-50" />
-              <span className="text-sm text-grayscale-dark truncate">{keyword}</span>
-            </div>
+        {history.length > 0 && (
             <button 
-                onClick={(e) => handleRemove(e, index)}
-                className="text-grayscale-light hover:text-grayscale-dark p-1"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={handleClearAll}
+              className="text-xs text-grayscale-default hover:text-black hover:underline"
             >
-              ✕
+              전체 삭제
             </button>
-          </li>
-        ))}
-      </ul>
+        )}
+      </div>
+      
+      {history.length === 0 ? (
+          <div className="text-center py-4 text-sm text-grayscale-warm">
+              최근 검색어가 없습니다.
+          </div>
+      ) : (
+          <ul className="flex flex-col">
+            {history.map((keyword, index) => (
+              <li 
+                key={`${keyword}-${index}`} 
+                className="flex items-center justify-between py-2 cursor-pointer hover:bg-gray-50 rounded px-2 -mx-2 group"
+                onClick={() => onSelect(keyword)}
+              >
+                <div className="flex items-center gap-2 flex-1 overflow-hidden">
+                  <img src="/icons/user/time.svg" alt="time" className="w-4 h-4 opacity-50" />
+                  <span className="text-sm text-grayscale-dark truncate">{keyword}</span>
+                </div>
+                <button 
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={(e) => handleRemove(e, index)}
+                    className="text-grayscale-light hover:text-grayscale-dark p-1"
+                >
+                  ✕
+                </button>
+              </li>
+            ))}
+          </ul>
+      )}
     </div>
   );
 };
