@@ -6,6 +6,7 @@ import com.mango.auction.common.exception.ErrorCode;
 import java.util.List;
 import org.springframework.util.StringUtils;
 
+// RequestParam Dto
 public record AuctionRequestDto(
     List<Long> categoryIds,
     String status,
