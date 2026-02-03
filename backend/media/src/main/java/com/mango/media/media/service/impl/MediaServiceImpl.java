@@ -72,6 +72,9 @@ public class MediaServiceImpl implements MediaService {
         "gif");
     private static final Set<String> ALLOWED_EXTENSIONS_VIDEO = Set.of("mp4", "mov", "avi", "webm");
 
+    private static final long MAX_IMAGE_SIZE = 10 * 1024 * 1024; // 10MB
+    private static final long MAX_VIDEO_SIZE = 200 * 1024 * 1024; // 200MB
+
     @Override
     public List<Long> saveFiles(List<MultipartFile> files, Long boardId, Long auctionId,
         Long userId) {
@@ -106,6 +109,7 @@ public class MediaServiceImpl implements MediaService {
             validateFileExtension(originalName);
 
             MediaType type = determineMediaType(originalName);
+            validateFileSize(file, type);
 
             // DB에 PROCESSING 상태로 우선 저장 (TransactionTemplate 사용)
             Media media = transactionTemplate.execute(status ->
@@ -142,6 +146,19 @@ public class MediaServiceImpl implements MediaService {
         }
 
         return mediaIds;
+    }
+
+    private void validateFileSize(MultipartFile file, MediaType type) {
+        // 1. 시스템 레벨 제한 (1GB)
+        if (file.getSize() > 1024 * 1024 * 1024L) {
+            throw new CustomException(ErrorCode.FILE_SIZE_EXCEEDED);
+        }
+
+        // 2. 서비스 정책 제한 (이미지 10MB, 동영상 200MB)
+        long maxSize = (type == MediaType.VIDEO) ? MAX_VIDEO_SIZE : MAX_IMAGE_SIZE;
+        if (file.getSize() > maxSize) {
+            throw new CustomException(ErrorCode.MEDIA_SIZE_EXCEEDED);
+        }
     }
 
     private void validateFileExtension(String fileName) {
