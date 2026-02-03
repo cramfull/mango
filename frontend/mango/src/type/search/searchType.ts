@@ -34,6 +34,7 @@ export interface SearchAuctionItem extends BaseSearchItem {
   auctionStatus: "READY" | "OPENED" | "PROGRESS" | "SOLD" | "EXPIRED";
   isOwner: boolean;
   isLiked: boolean;
+  writer: SearchWriter;
 }
 
 // 게시글 아이템 (Board)

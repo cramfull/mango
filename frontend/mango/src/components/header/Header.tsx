@@ -23,6 +23,7 @@ const Header = ({ title }: { title?: string }) => {
   const navigate = useNavigate();
   const [notiOpen, setNotiOpen] = useState(false);
   const [isSearchFocused, setIsSearchFocused] = useState(false);
+  const [keyword, setKeyword] = useState("");
 
   const userId = useMemo<number | null>(() => {
     if (!accessToken) return null;
@@ -31,6 +32,13 @@ const Header = ({ title }: { title?: string }) => {
 
   const location = useLocation();
   const isAuthPage = location.pathname.startsWith("/auth");
+
+  // Sync keyword with URL if needed (optional, but good UX)
+  // useEffect(() => {
+  //   const params = new URLSearchParams(location.search);
+  //   const q = params.get('keyword');
+  //   if (q) setKeyword(q);
+  // }, [location.search]);
 
   if (isAuthPage) return null;
 
@@ -68,13 +76,10 @@ const Header = ({ title }: { title?: string }) => {
               <form 
                 onSubmit={(e) => {
                   e.preventDefault();
-                  const formData = new FormData(e.currentTarget);
-                  const keyword = formData.get('keyword') as string;
                   if (keyword.trim()) {
                     addToSearchHistory(keyword.trim(), userId);
-                    // focus out to hide history
                     (document.activeElement as HTMLElement).blur();
-                    navigate(`/search?keyword=${encodeURIComponent(keyword)}`);
+                    navigate(`/search?keyword=${encodeURIComponent(keyword.trim())}`);
                   }
                 }}
                 className="relative z-50 w-105 h-10 rounded-full border border-grayscale-light px-4 flex items-center justify-between text-sm text-grayscale-warm focus-within:border-primary-main focus-within:ring-1 focus-within:ring-primary-main bg-white"
@@ -82,22 +87,14 @@ const Header = ({ title }: { title?: string }) => {
                 <input 
                   type="text"
                   name="keyword"
+                  value={keyword}
+                  onChange={(e) => setKeyword(e.target.value)}
                   placeholder="텀블러 경매 나와라 뚝딱!"
                   className="w-full h-full bg-transparent outline-none text-black placeholder:text-grayscale-warm"
                   autoComplete="off"
                   onFocus={() => setIsSearchFocused(true)}
                   onBlur={(e) => {
-                       // prevent closing if clicking inside history
                        if (!e.currentTarget.form?.contains(e.relatedTarget as Node)) {
-                           // Delay slightly to allow click event to register? 
-                           // actually react onBlur relatedTarget helps.
-                           // But if we click the history item, it's outside input but inside the 'relative' container? 
-                           // No, history is absolute.
-                           // Actually, simplest is to use a timeout or check relation.
-                           // The History component is separate. Let's handle it by checking if relatedTarget is within the container.
-                           // But the container is the form?
-                           // Let's rely on overlay or carefully structured blur.
-                           // A common trick is delay.
                            setTimeout(() => setIsSearchFocused(false), 200);
                        }
                   }}
@@ -115,9 +112,10 @@ const Header = ({ title }: { title?: string }) => {
               {isSearchFocused && (
                   <SearchHistory 
                     userId={userId}
-                    onSelect={(keyword) => {
-                        addToSearchHistory(keyword, userId);
-                        navigate(`/search?keyword=${encodeURIComponent(keyword)}`);
+                    onSelect={(selectedKeyword) => {
+                        setKeyword(selectedKeyword);
+                        addToSearchHistory(selectedKeyword, userId);
+                        navigate(`/search?keyword=${encodeURIComponent(selectedKeyword)}`);
                         setIsSearchFocused(false);
                     }}
                     onClose={() => setIsSearchFocused(false)}
