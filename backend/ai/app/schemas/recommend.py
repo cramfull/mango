@@ -7,7 +7,7 @@ class PersonalItemRequest(BaseModel):
     auctionLikeIds: List[int]     
     excludeBoardIds: List[int]
     excludeAuctionIds: List[int]
-    count: int = 100
+    count: int = 20
 
 class RecommendItemResponse(BaseModel):
     id: int
