@@ -58,7 +58,10 @@ public class SearchRepositoryImpl implements SearchRepository {
                 searchAuction.completedMediaCount,
 
                 Expressions.nullExpression(Long.class), // commentCount
-                Expressions.nullExpression(BoardWriterResponseDto.class), // writer
+                Projections.constructor(BoardWriterResponseDto.class,
+                    user.id,
+                    user.nickname,
+                    user.profileImage), // writer
 
                 searchAuction.startPrice,
                 searchAuction.minPrice,
@@ -76,6 +79,7 @@ public class SearchRepositoryImpl implements SearchRepository {
             ))
             .from(searchAuction)
             .join(category).on(searchAuction.categoryId.eq(category.id))
+            .join(user).on(searchAuction.userId.eq(user.id))
             .where(
                 containsKeyword(requestDto.keyword()),
                 matchesAuctionTab(requestDto.tab()),
