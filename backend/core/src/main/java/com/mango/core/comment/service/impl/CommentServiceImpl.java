@@ -204,13 +204,12 @@ public class CommentServiceImpl implements CommentService {
     }
 
     @Override
-    @Deprecated
     public CommentCountResponseDto countComment(Long boardId) {
-        if (!boardRepository.existsById(boardId)) {
-            throw new CustomException(ErrorCode.BOARD_NOT_FOUND);
-        }
 
-        Long count = commentRepository.countByBoardId(boardId);
+        Board board = boardRepository.findById(boardId)
+            .orElseThrow(() -> new CustomException(ErrorCode.BOARD_NOT_FOUND));
+
+        Long count = board.getCommentCount();
 
         return new CommentCountResponseDto(count);
     }

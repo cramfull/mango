@@ -14,6 +14,7 @@ public interface BoardRepository extends JpaRepository<Board, Long>, BoardQueryR
     @Query("SELECT b.id FROM Board b WHERE b.user.id = :userId")
     List<Long> findIdByUserId(Long userId);
 
+    @Modifying
     @Query(value = "UPDATE boards b SET b.popularity_score = " +
         "(b.view_count + (b.comment_count * 10)) / POW(TIMESTAMPDIFF(HOUR, b.created_at, NOW()) + 2, 1.8) " +
         "WHERE b.created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)", nativeQuery = true)
