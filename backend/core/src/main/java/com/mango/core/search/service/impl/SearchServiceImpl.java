@@ -27,33 +27,12 @@ public class SearchServiceImpl implements SearchService {
 
     @Override
     public CursorPageResponseDto<SearchDetailResponseDto> search(SearchRequestDto requestDto) {
-        // 탭 검증
-        if (requestDto.tab() == null) {
-            throw new CustomException(ErrorCode.MISSING_PARAMETER, "탭 정보는 필수입니다.");
-        }
-        if (!requestDto.tab().matches("^(auction-on|auction-off|board-buy|board-bye)$")) {
-            throw new CustomException(ErrorCode.INVALID_PARAMETER, "유효하지 않은 탭 정보입니다.");
-        }
-
-        // 검색어 검증
-        if (requestDto.keyword() == null || requestDto.keyword().trim().isEmpty()) {
-            throw new CustomException(ErrorCode.MISSING_PARAMETER, "검색어는 필수입니다.");
-        }
-        if (requestDto.keyword().length() > 30) {
-            throw new CustomException(ErrorCode.INVALID_PARAMETER, "검색어는 1자 이상 30자 이하로 입력해주세요.");
-        }
-
-        // 커서 페이지 사이즈 검증
-        if (requestDto.size() != null && requestDto.size() > 100) {
-            throw new CustomException(ErrorCode.INVALID_PARAMETER, "한 번에 최대 100개까지만 조회할 수 있습니다.");
-        }
-
         // 커서 날짜 형식 검증
         if (requestDto.cursorValue() != null) {
             try {
                 LocalDateTime.parse(requestDto.cursorValue().toString());
             } catch (DateTimeParseException e) {
-                throw new CustomException(ErrorCode.INVALID_PARAMETER, "유효하지 않은 커서 날짜/시간 형식입니다.");
+                throw new CustomException(ErrorCode.INVALID_DATE_FORMAT);
             }
         }
 
