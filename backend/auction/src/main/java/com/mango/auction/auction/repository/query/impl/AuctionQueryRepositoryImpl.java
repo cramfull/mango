@@ -596,11 +596,7 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
                 auction.startAt,
                 auction.endAt,
                 auction.auctionStatus,
-                JPAExpressions.selectOne()
-                    .from(auctionLike)
-                    .where(
-                        auctionLike.auction.id.eq(auction.id).and(auctionLike.user.id.eq(userId)))
-                    .exists(),
+                isAuctionLike(userId),
                 isAuctionReminder(userId))
             )
             .from(auction)
