@@ -703,10 +703,10 @@ public class AuctionServiceImpl implements AuctionService {
         if (validateOwner(auction, userId)) {
             throw new CustomException(ErrorCode.CANNOT_BID_OWN_AUCTION);
         }
-        if (isUserBalanceSufficient(user.getBalance(), auctionBidRequestDto.requestPrice())) {
+        if (!isUserBalanceSufficient(user.getBalance(), auctionBidRequestDto.requestPrice())) {
             throw new CustomException(ErrorCode.USER_HAS_NO_MONEY);
         }
-        if (isAuctionInProgress(auction.getAuctionStatus())) {
+        if (!isAuctionInProgress(auction.getAuctionStatus())) {
             throw new CustomException(ErrorCode.AUCTION_NOT_IN_PROGRESS);
         }
         if (auctionRedisService.isAuctionHasWinner(auctionId)) {

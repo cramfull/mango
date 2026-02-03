@@ -263,7 +263,9 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
             .from(auctionLike)
             .join(auctionLike.auction, auction)
             .join(auction.category, category)
-            .where(ltAuctionLikeId(cursorRequestDto.cursorId()))
+            .where(
+                auctionLike.user.id.eq(userId),
+                ltAuctionLikeId(cursorRequestDto.cursorId()))
             .orderBy(auctionLike.id.desc())
             .limit(cursorRequestDto.size() + 1)
             .fetch();
@@ -336,7 +338,9 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
             .from(recentAuction)
             .join(recentAuction.auction, auction)
             .join(auction.category, category)
-            .where(ltAuctionId(cursorRequestDto.cursorId()))
+            .where(
+                recentAuction.user.id.eq(userId),
+                ltAuctionId(cursorRequestDto.cursorId()))
             .orderBy(recentAuction.auction.id.desc())
             .limit(cursorRequestDto.size() + 1)
             .fetch();
