@@ -28,7 +28,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
-//TODO. 인증 개발 시 권한 처리하기
 @RestController
 @RequestMapping("/api/v1/boards")
 @RequiredArgsConstructor
@@ -62,7 +61,7 @@ public class BoardController {
 
         UpdateBoardResponseDto updateBoardResponseDto = boardService.updateBoard(boardId,
             userId,
-            updateBoardRequestDto); // TODO. 권한
+            updateBoardRequestDto);
 
         return ResponseEntity.ok(BaseResponse.success("게시글 수정에 성공했습니다.", updateBoardResponseDto));
     }
@@ -88,7 +87,8 @@ public class BoardController {
     @GetMapping("/history")
     public ResponseEntity<BaseResponse<ListResponseDto<RecentBoardResponseDto>>> getRecentBoards(
         @RequestHeader("X-USER-ID") Long userId) {
-        ListResponseDto<RecentBoardResponseDto> listResponseDto = boardService.getRecentBoards(userId);
+        ListResponseDto<RecentBoardResponseDto> listResponseDto = boardService.getRecentBoards(
+            userId);
 
         return ResponseEntity.ok(BaseResponse.success("최근 본 게시글 목록 조회에 성공했습니다.", listResponseDto));
     }
