@@ -25,7 +25,7 @@ public class RouteConfig {
             // Path: /core/api/v1/auth/** -> /api/v1/auth/** (StripPrefix)
             .route("core-service-public", r -> r
                 .path("/core/api/v1/auth/**",
-                .path("/core/api/v1/users/check-nickname",
+                    "/core/api/v1/users/check-nickname",
                     "/core/login/**",
                     "/core/oauth2/**",
                     "/core/error")
