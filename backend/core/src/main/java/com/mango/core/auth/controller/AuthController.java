@@ -39,7 +39,7 @@ public class AuthController {
 
     @PostMapping("/send-code")
     public ResponseEntity<BaseResponse<Void>> sendCode(
-        @RequestBody SendCodeRequestDto request,
+        @RequestBody @Valid SendCodeRequestDto request,
         @CookieValue("temp_social_id") String tempSocialId) {
         authService.sendCode(request.phone(), tempSocialId);
         return ResponseEntity.ok(BaseResponse.success("인증번호가 발송되었습니다. 3분 안에 입력해주세요."));
@@ -47,7 +47,7 @@ public class AuthController {
 
     @PostMapping("/check-code")
     public ResponseEntity<BaseResponse<CheckCodeResponseDto>> checkCode(
-        @RequestBody CheckCodeRequestDto request,
+        @RequestBody @Valid CheckCodeRequestDto request,
         @CookieValue("temp_social_id") String tempSocialId) {
         CheckCodeResponseDto response = authService.checkCode(request.phone(), request.code(),
             tempSocialId);
