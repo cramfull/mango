@@ -1,10 +1,11 @@
 package com.mango.core.comment.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 public record CreateCommentRequestDto(
-    @NotBlank(message = "게시글 id는 필수입니다.")
+    @NotNull(message = "게시글 id는 필수입니다.")
     Long boardId,
     Long parentId,
 
