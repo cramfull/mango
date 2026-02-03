@@ -16,6 +16,7 @@ import com.mango.core.common.exception.CustomException;
 import com.mango.core.common.exception.ErrorCode;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
 import java.net.URI;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -63,7 +64,7 @@ public class AuthController {
     @PostMapping("/social-completion")
     public ResponseEntity<BaseResponse<SocialCompletionResponseDto>> socialCompletion(
         @CookieValue("temp_social_id") String tempSocialId,
-        @RequestBody SocialCompletionRequestDto request,
+        @RequestBody @Valid SocialCompletionRequestDto request,
         HttpServletRequest httpRequest,
         HttpServletResponse httpResponse) {
         SocialCompletionServiceResponseDto result = authService.socialCompletion(tempSocialId,
