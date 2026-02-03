@@ -29,18 +29,15 @@ const SignupPage = () => {
               <div className="h-px flex-1 mt-3 bg-grayscale-light" />
             </div>
             <div className="flex gap-6 p-4">
-              <Link to={import.meta.env.VITE_OAUTH_KAKAO} className="flex h-10">
+              <a href={import.meta.env.VITE_OAUTH_KAKAO} className="flex h-10">
                 <img src="\icons\auth\kakaoIcon.svg" alt="" />
-              </Link>
-              <Link to={import.meta.env.VITE_OAUTH_NAVER} className="flex h-10">
+              </a>
+              <a href={import.meta.env.VITE_OAUTH_NAVER} className="flex h-10">
                 <img src="\icons\auth\naverIcon.svg" alt="" />
-              </Link>
-              <Link
-                to={import.meta.env.VITE_OAUTH_GOOGLE}
-                className="flex h-10"
-              >
+              </a>
+              <a href={import.meta.env.VITE_OAUTH_GOOGLE} className="flex h-10">
                 <img src="\icons\auth\googleIcon.svg" alt="" />
-              </Link>
+              </a>
             </div>
             <div className="flex gap-4 text-grayscale-warm text-sm">
               <Link to="/auth/signin">로그인</Link>
