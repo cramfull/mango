@@ -39,11 +39,11 @@ public class SmsUtil {
         log.info("[SMS] 인증번호 발송: {}", verificationCode);
 
         // TODO: 서비스할 때 주석 해제!
-//        try {
-//            messageService.send(message);
-//        } catch (Exception e) {
-//            throw new CustomException(ErrorCode.AUTH_CODE_SEND_FAILED);
-//        }
+        try {
+            messageService.send(message);
+        } catch (Exception e) {
+            throw new CustomException(ErrorCode.AUTH_CODE_SEND_FAILED);
+        }
     }
 
 }
