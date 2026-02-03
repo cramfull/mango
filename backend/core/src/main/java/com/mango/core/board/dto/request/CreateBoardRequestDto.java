@@ -8,10 +8,11 @@ import java.util.List;
 
 public record CreateBoardRequestDto(
     @NotBlank(message = "제목은 필수입니다.")
-    @Size(max = 255, message = "제목은 255자 이내여야 합니다.")
+    @Size(max = 30, message = "제목은 30자 이내여야 합니다.")
     String title,
 
     @NotBlank(message = "내용은 필수입니다.")
+    @Size(max = 800, message = "내용은 800자 이내여야 합니다.")
     String content,
 
     @NotNull(message = "카테고리 ID는 필수입니다.")

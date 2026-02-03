@@ -157,3 +157,8 @@ logging:
       file-name-pattern: /app/logs/archived/${spring.application.name}-%d{yyyy-MM-dd}.%i.log.gz
       max-file-size: 10MB
       max-history: 7
+
+app:
+  auth:
+    cookie:
+      secure: ${APP_AUTH_COOKIE_SECURE:true}

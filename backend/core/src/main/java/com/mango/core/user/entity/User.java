@@ -78,6 +78,7 @@ public class User extends BaseTime {
             .nickname(nickname)
             .phoneNumber(phoneNumber)
             .role(UserRole.USER)
+            .balance(100000L)
             .build();
     }
 

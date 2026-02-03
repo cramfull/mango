@@ -3,10 +3,14 @@ package com.mango.core.search.service.impl;
 import com.mango.core.common.dto.CursorInfo;
 import com.mango.core.common.dto.CursorPageResponseDto;
 import com.mango.core.common.dto.SortInfo;
+import com.mango.core.common.exception.CustomException;
+import com.mango.core.common.exception.ErrorCode;
 import com.mango.core.search.dto.request.SearchRequestDto;
 import com.mango.core.search.dto.response.SearchDetailResponseDto;
 import com.mango.core.search.repository.SearchRepository;
 import com.mango.core.search.service.SearchService;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
@@ -23,6 +27,15 @@ public class SearchServiceImpl implements SearchService {
 
     @Override
     public CursorPageResponseDto<SearchDetailResponseDto> search(SearchRequestDto requestDto) {
+        // 커서 날짜 형식 검증
+        if (requestDto.cursorValue() != null) {
+            try {
+                LocalDateTime.parse(requestDto.cursorValue().toString());
+            } catch (DateTimeParseException e) {
+                throw new CustomException(ErrorCode.INVALID_DATE_FORMAT);
+            }
+        }
+
         List<SearchDetailResponseDto> results;
         Long userId = getUserId();
 

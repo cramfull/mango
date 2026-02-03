@@ -4,39 +4,56 @@ import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.Optional;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.ResponseCookie;
+import org.springframework.stereotype.Component;
 
+@Component
 public class CookieUtil {
 
-    public static void addCookie(HttpServletResponse response, String name, String value,
+    private final boolean isSecure;
+
+    public CookieUtil(@Value("${app.auth.cookie.secure}") boolean isSecure) {
+        this.isSecure = isSecure;
+    }
+
+    public void addCookie(HttpServletResponse response, String name, String value,
         int maxAge) {
         addCookie(response, name, value, maxAge, true, "/");
     }
 
-    public static void addCookie(HttpServletResponse response, String name, String value,
+    public void addCookie(HttpServletResponse response, String name, String value,
         int maxAge, boolean isHttpOnly, String path) {
-        Cookie cookie = new Cookie(name, value);
-        cookie.setPath(path);
-        cookie.setHttpOnly(isHttpOnly);
-        cookie.setSecure(false); // TODO: http에서는 false. https에서는 true.
-        cookie.setMaxAge(maxAge);
-        response.addCookie(cookie);
+
+        ResponseCookie cookie = ResponseCookie.from(name, value)
+            .path(path)
+            .httpOnly(isHttpOnly)
+            .maxAge(maxAge)
+            .secure(isSecure) // Configurable Secure
+            .build();
+
+        response.addHeader("Set-Cookie", cookie.toString());
     }
 
-    public static void deleteCookie(HttpServletRequest request, HttpServletResponse response,
+    public void deleteCookie(HttpServletRequest request, HttpServletResponse response,
         String name) {
         Cookie[] cookies = request.getCookies();
         if (cookies != null) {
             for (Cookie cookie : cookies) {
                 if (cookie.getName().equals(name)) {
-                    cookie.setValue("");
-                    cookie.setPath("/");
-                    cookie.setMaxAge(0);
-                    response.addCookie(cookie);
+                    ResponseCookie deleteCookie = ResponseCookie.from(name, "")
+                        .path("/")
+                        .maxAge(0)
+                        .httpOnly(true)
+                        .secure(isSecure)
+                        .build();
+                    response.addHeader("Set-Cookie", deleteCookie.toString());
                 }
             }
         }
     }
-    public static Optional<Cookie> getCookie(HttpServletRequest request, String name) {
+
+    public Optional<Cookie> getCookie(HttpServletRequest request, String name) {
         Cookie[] cookies = request.getCookies();
         if (cookies != null) {
             for (Cookie cookie : cookies) {
@@ -48,12 +65,12 @@ public class CookieUtil {
         return Optional.empty();
     }
 
-    public static String serialize(Object object) {
+    public String serialize(Object object) {
         return java.util.Base64.getUrlEncoder()
             .encodeToString(org.springframework.util.SerializationUtils.serialize(object));
     }
 
-    public static <T> T deserialize(Cookie cookie, Class<T> cls) {
+    public <T> T deserialize(Cookie cookie, Class<T> cls) {
         return cls.cast(org.springframework.util.SerializationUtils.deserialize(
             java.util.Base64.getUrlDecoder().decode(cookie.getValue())));
     }

@@ -21,10 +21,11 @@ public class RedisOAuth2AuthorizationRequestRepository implements
     private static final int COOKIE_EXPIRE_SECONDS = 180;
 
     private final RedisTemplate<String, String> redisTemplate;
+    private final CookieUtil cookieUtil;
 
     @Override
     public OAuth2AuthorizationRequest loadAuthorizationRequest(HttpServletRequest request) {
-        return CookieUtil.getCookie(request, OAUTH2_AUTHORIZATION_REQUEST_COOKIE_NAME)
+        return cookieUtil.getCookie(request, OAUTH2_AUTHORIZATION_REQUEST_COOKIE_NAME)
             .map(cookie -> {
                 String redisKey = REDIS_KEY_PREFIX + cookie.getValue();
                 String serialized = redisTemplate.opsForValue().get(redisKey);
@@ -50,7 +51,7 @@ public class RedisOAuth2AuthorizationRequestRepository implements
         redisTemplate.opsForValue()
             .set(redisKey, serialize(authorizationRequest), Duration.ofSeconds(COOKIE_EXPIRE_SECONDS));
 
-        CookieUtil.addCookie(response, OAUTH2_AUTHORIZATION_REQUEST_COOKIE_NAME,
+        cookieUtil.addCookie(response, OAUTH2_AUTHORIZATION_REQUEST_COOKIE_NAME,
             id, COOKIE_EXPIRE_SECONDS);
     }
 
@@ -59,18 +60,18 @@ public class RedisOAuth2AuthorizationRequestRepository implements
         HttpServletResponse response) {
         OAuth2AuthorizationRequest authorizationRequest = this.loadAuthorizationRequest(request);
 
-        CookieUtil.getCookie(request, OAUTH2_AUTHORIZATION_REQUEST_COOKIE_NAME)
+        cookieUtil.getCookie(request, OAUTH2_AUTHORIZATION_REQUEST_COOKIE_NAME)
             .ifPresent(cookie -> {
                 String redisKey = REDIS_KEY_PREFIX + cookie.getValue();
                 redisTemplate.delete(redisKey);
-                CookieUtil.deleteCookie(request, response, OAUTH2_AUTHORIZATION_REQUEST_COOKIE_NAME);
+                cookieUtil.deleteCookie(request, response, OAUTH2_AUTHORIZATION_REQUEST_COOKIE_NAME);
             });
 
         return authorizationRequest;
     }
 
     private String serialize(OAuth2AuthorizationRequest authorizationRequest) {
-        return com.mango.core.auth.util.CookieUtil.serialize(authorizationRequest);
+        return cookieUtil.serialize(authorizationRequest);
     }
 
     private OAuth2AuthorizationRequest deserialize(String value) {

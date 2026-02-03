@@ -42,6 +42,7 @@ public class CustomOAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHa
     private final RedisTemplate<String, String> redisTemplate;
     private final ObjectMapper objectMapper;
     private final OAuth2AuthorizedClientRepository oAuth2AuthorizedClientRepository;
+    private final CookieUtil cookieUtil;
 
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
@@ -77,15 +78,15 @@ public class CustomOAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHa
             String refreshToken = jwtProvider.createRefreshToken(socialUser.getUser().getId());
 
             // 기존 세션 쿠키 삭제
-            CookieUtil.deleteCookie(request, response, "temp_social_id");
-            CookieUtil.deleteCookie(request, response,
+            cookieUtil.deleteCookie(request, response, "temp_social_id");
+            cookieUtil.deleteCookie(request, response,
                 RedisOAuth2AuthorizationRequestRepository.OAUTH2_AUTHORIZATION_REQUEST_COOKIE_NAME);
 
             // Refresh Token Redis 저장
             redisTemplate.opsForValue().set("RT:" + socialUser.getUser().getId(), refreshToken,
                 Duration.ofDays(14));
 
-            CookieUtil.addCookie(response, "refreshToken", refreshToken, 1209600,
+            cookieUtil.addCookie(response, "refreshToken", refreshToken, 1209600,
                 true, "/core/api/v1/auth"); // 14일
 
             response.sendRedirect(clientUrl + loginSuccessRedirectPath);
@@ -94,7 +95,7 @@ public class CustomOAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHa
             String redisKey = "TEMP_SOCIAL_INFO:" + tempSocialId;
 
             // [NEW] 기존 OAuth2 요청 쿠키 삭제
-            CookieUtil.deleteCookie(request, response,
+            cookieUtil.deleteCookie(request, response,
                 RedisOAuth2AuthorizationRequestRepository.OAUTH2_AUTHORIZATION_REQUEST_COOKIE_NAME);
 
             OAuth2ResponseDto responseDtoWithToken = oAuth2Response.withRefreshToken(
@@ -104,7 +105,7 @@ public class CustomOAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHa
                 .set(redisKey, objectMapper.writeValueAsString(responseDtoWithToken),
                     Duration.ofMinutes(30));
 
-            CookieUtil.addCookie(response, "temp_social_id", tempSocialId, 600); // 10분
+            cookieUtil.addCookie(response, "temp_social_id", tempSocialId, 600); // 10분
 
             response.sendRedirect(clientUrl + signupRedirectPath);
         }

@@ -40,7 +40,7 @@ public class SearchRepositoryImpl implements SearchRepository {
                 Expressions.nullExpression(Long.class), // boardId
                 searchAuction.title,
                 Expressions.as(
-                    JPAExpressions.select(media.thumbnailPath)
+                    JPAExpressions.select(media.thumbnailPath.coalesce(media.path))
                         .from(searchProductMedia)
                         .join(searchProductMedia.media, media)
                         .where(searchProductMedia.id.eq(
@@ -58,7 +58,10 @@ public class SearchRepositoryImpl implements SearchRepository {
                 searchAuction.completedMediaCount,
 
                 Expressions.nullExpression(Long.class), // commentCount
-                Expressions.nullExpression(BoardWriterResponseDto.class), // writer
+                Projections.constructor(BoardWriterResponseDto.class,
+                    user.id,
+                    user.nickname,
+                    user.profileImage), // writer
 
                 searchAuction.startPrice,
                 searchAuction.minPrice,
@@ -67,15 +70,16 @@ public class SearchRepositoryImpl implements SearchRepository {
                 searchAuction.endAt,
                 searchAuction.status, // auctionStatus
                 searchAuction.status.stringValue(), // status
-                searchAuction.userId.eq(userId), // isOwner
-                JPAExpressions.selectOne()
+                userId != null ? searchAuction.userId.eq(userId) : Expressions.constant(false), // isOwner
+                userId != null ? JPAExpressions.selectOne()
                     .from(searchAuctionLike)
                     .where(searchAuctionLike.auctionId.eq(searchAuction.id)
                         .and(searchAuctionLike.userId.eq(userId)))
-                    .exists() // isLiked
+                    .exists() : Expressions.constant(false) // isLiked
             ))
             .from(searchAuction)
             .join(category).on(searchAuction.categoryId.eq(category.id))
+            .join(user).on(searchAuction.userId.eq(user.id))
             .where(
                 containsKeyword(requestDto.keyword()),
                 matchesAuctionTab(requestDto.tab()),
@@ -94,7 +98,7 @@ public class SearchRepositoryImpl implements SearchRepository {
                 board.id, // boardId (BoardListResponseDto parity)
                 board.title,
                 Expressions.as(
-                    JPAExpressions.select(media.thumbnailPath)
+                    JPAExpressions.select(media.thumbnailPath.coalesce(media.path))
                         .from(itemMedia)
                         .join(itemMedia.media, media)
                         .where(itemMedia.id.eq(
@@ -147,7 +151,8 @@ public class SearchRepositoryImpl implements SearchRepository {
         if (keyword == null || keyword.isBlank()) {
             return null;
         }
-        return searchAuction.title.contains(keyword);
+        return searchAuction.title.contains(keyword)
+            .or(searchAuction.description.contains(keyword));
     }
 
     private BooleanExpression matchesAuctionTab(String tab) {
