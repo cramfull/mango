@@ -11,8 +11,9 @@ import java.time.LocalDateTime;
 @JsonInclude(Include.NON_NULL)
 public record BidResponseDto (
     Long id,
-    LocalDateTime createdAt,
     Long price,
+    EscrowStatus escrowStatus,
+    LocalDateTime createdAt,
     Long auctionId,
     String title,
     DeliveryResponseDto delivery,
@@ -23,8 +24,9 @@ public record BidResponseDto (
     public static BidResponseDto from(Bid bid, Delivery delivery, Address address) {
         return new BidResponseDto(
             bid.getId(),
-            bid.getCreatedAt(),
             bid.getPrice(),
+            bid.getEscrowStatus(),
+            bid.getCreatedAt(),
             bid.getAuction().getId(),
             bid.getAuction().getTitle(),
             DeliveryResponseDto.from(delivery),
@@ -36,8 +38,9 @@ public record BidResponseDto (
     public static BidResponseDto from(Bid bid, Delivery delivery) {
         return new BidResponseDto(
             bid.getId(),
-            bid.getCreatedAt(),
             bid.getPrice(),
+            bid.getEscrowStatus(),
+            bid.getCreatedAt(),
             bid.getAuction().getId(),
             bid.getAuction().getTitle(),
             DeliveryResponseDto.from(delivery),

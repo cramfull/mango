@@ -8,6 +8,7 @@ import static com.mango.auction.category.entity.QCategory.category;
 
 import com.mango.auction.auction.dto.response.AuctionSimpleResponseDto;
 import com.mango.auction.bid.dto.response.BidSimpleResponseDto;
+import com.mango.auction.bid.entity.Bid;
 import com.mango.auction.bid.repository.query.BidQueryRepository;
 import com.mango.auction.category.dto.response.CategoryResponseDto;
 import com.mango.auction.common.dto.CursorRequestDto;
@@ -21,6 +22,7 @@ import com.querydsl.core.types.dsl.Expressions;
 import com.querydsl.jpa.JPAExpressions;
 import com.querydsl.jpa.impl.JPAQueryFactory;
 import java.util.List;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 
@@ -87,6 +89,17 @@ public class BidQueryRepositoryImpl implements BidQueryRepository {
             .orderBy(bid.id.desc())
             .limit(cursorRequestDto.size() + 1)
             .fetch();
+    }
+
+    @Override
+    public Optional<Bid> findBidFetch(Long bidId) {
+        return Optional.ofNullable(
+            jpaQueryFactory
+            .selectFrom(bid)
+            .join(bid.auction).fetchJoin()
+            .where(bid.id.eq(bidId))
+            .fetchOne()
+        );
     }
 
     private BooleanExpression ltBidId(Long bidId) {
