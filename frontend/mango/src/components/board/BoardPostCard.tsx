@@ -3,13 +3,18 @@ import React from "react";
 export type CommunityPost = {
   id: number;
   title: string;
-  img: string;
+  img?: string;
   created_at?: string;
   view_count?: number;
   categoryId?: number | null;
   categoryName?: string | null;
   popularityScore?: number;
   tags?: string[];
+  writer?: { 
+    id: number;
+    nickname: string;
+    profileImage?: string;
+  };
 };
 
 type Variant = "block" | "list";
@@ -61,7 +66,7 @@ export default function BoardPostCard({
         {/* 썸네일 */}
         <div className="h-20 w-20 shrink-0 overflow-hidden rounded-md bg-grayscale-light/30">
           <img
-            src={post.img}
+            src={post.img || "/mango.svg"}
             alt={post.title}
             className="h-full w-full object-cover"
           />
@@ -113,7 +118,7 @@ export default function BoardPostCard({
     >
       <div className="aspect-4/3 bg-grayscale-light/30">
         <img
-          src={post.img}
+          src={post.img || "/mango.svg"}
           alt={post.title}
           className="h-full w-full object-cover"
         />
