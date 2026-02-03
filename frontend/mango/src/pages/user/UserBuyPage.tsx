@@ -54,13 +54,13 @@ export default function UserBuyPage() {
 
   // Status mapping helper
   const getEscrowLabel = (status: string) => {
-    switch(status) {
-        case "HOLD": return "거래 대기";
-        case "WAIT": return "입금 대기";
-        case "CONFIRM": return "구매 확정";
-        default: return status;
-    }
+  switch(status) {
+      case "HOLD": return "거래 대기"; // 결제 완료, 구매확정 전
+      case "SETTLED": return "구매 확정";
+      case "REFUNDED": return "환불";
+      default: return status;
   }
+}
 
   return (
     <div className="w-full">
@@ -85,6 +85,8 @@ export default function UserBuyPage() {
             >
               {/* Reuse AuctionItemCard for the main details */}
               <AuctionItemCard
+                // When clicking card, go to detail
+                onClick={() => navigate(`/bid/detail/${bid.id}`, { state: { escrowStatus: bid.escrowStatus } })}
                 item={bid.auctionSimpleResponseDto as unknown as ContentType}
                 variant="list"
                 hideStatus={false}

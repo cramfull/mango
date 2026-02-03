@@ -24,6 +24,9 @@ type Props = {
   variant?: "card" | "list";
   hideStatus?: boolean;
   hideLike?: boolean;
+
+  /** 카드 클릭 시 기본 동작(상세이동) 대신 실행할 함수 */
+  onClick?: (item: ContentType) => void;
 };
 
 const formatKrw = (n: number) => `${n.toLocaleString()}원`;
@@ -93,9 +96,9 @@ export default function AuctionItemCard({
   item,
   onToggleLike,
   onSetAlarm,
-  onJoin,
   progressCountdownText,
   variant = "card",
+  onClick,
 }: Props) {
   const navigate = useNavigate();
 
@@ -149,6 +152,11 @@ export default function AuctionItemCard({
   }, [isProgress, progressCountdownText, item.endAt]);
 
   const callToggleLike = (next: boolean) => {
+    // if (item.isOwner) {
+    //   showToast("내가 올린 경매는 찜할 수 없어요");
+    //   return;
+    // }
+
     setLikedInner(next);
 
     if (!onToggleLike) return;
@@ -178,7 +186,7 @@ export default function AuctionItemCard({
         className={`w-full flex items-start gap-4 p-4 bg-white border-b border-grayscale-light hover:bg-grayscale-light/5 transition-colors cursor-pointer ${
           isExpired ? "opacity-60 grayscale" : ""
         }`}
-        onClick={() => navigate(`/auction/detail/${item.id}`)}
+        onClick={() => onClick ? onClick(item) : navigate(`/auction/detail/${item.id}`)}
         role="button"
       >
         {/* 이미지 섹션 */}
@@ -223,7 +231,12 @@ export default function AuctionItemCard({
                   {formatSchedule(item.openAt)} 오픈 예정
                 </span>
               ) : (
-                <span>{formatKrw(item.startPrice)}</span>
+                <div className="flex flex-col text-left">
+                  <p className="text-lg font-bold text-primary-accent">
+                    <span className="text-base">시작가격</span>
+                    {` ${formatKrw(item.startPrice)}`}
+                  </p>
+                </div>
               )}
             </div>
           </div>
@@ -264,7 +277,7 @@ export default function AuctionItemCard({
                   variant="default"
                   onClick={(e) => {
                     e.stopPropagation();
-                    onJoin?.(item);
+                    navigate(`/auction/detail/${item.id}`);
                   }}
                   className="w-auto! px-4 h-9!"
                 >
@@ -285,7 +298,7 @@ export default function AuctionItemCard({
         className={`w-full flex flex-col text-left shrink-0 bg-white overflow-hidden cursor-pointer group ${
           isExpired ? "opacity-60 grayscale" : ""
         }`}
-        onClick={() => navigate(`/auction/detail/${item.id}`)}
+        onClick={() => onClick ? onClick(item) : navigate(`/auction/detail/${item.id}`)}
       >
         {/* 이미지 영역 */}
         <div className="relative w-full aspect-square rounded-xl overflow-hidden bg-grayscale-light/20 mb-3">

@@ -27,7 +27,7 @@ export interface AuctionSimpleResponseDto {
 export interface BidItem {
   id: number; // bidId
   price: number; // My Bid Price
-  escrowStatus: string; // "HOLD", etc. (Add exact enums if known, e.g. WAIT, CONFIRM)
+  escrowStatus: string; // "HOLD" (결제완료/거래중), "SETTLED" (구매확정), "REFUNDED" (환불)
   createdAt: string;
   auctionSimpleResponseDto: AuctionSimpleResponseDto;
 }
@@ -44,4 +44,37 @@ export interface BidHistoryResponse {
     field: string;
   };
   contents: BidItem[];
+}
+
+export interface DeliveryUpdateRequest {
+    courier: string;
+    trackingNumber: string;
+}
+
+export interface DeliveryAddress {
+    id?: number;
+    name: string;
+    phoneNumber: string;
+    address: string;
+    addressDetail: string;
+    zipCode?: string;
+    courier?: string;
+    trackingNumber?: string;
+}
+
+export interface BidDetailData {
+    id: number;
+    createdAt: string;
+    price: number;
+    auctionId: number;
+    title: string;
+    delivery: DeliveryAddress;
+    isDefaultAddress?: boolean;
+    alias?: string;
+    escrowStatus?: string;
+}
+
+export interface BidDetailResponse {
+    message: string;
+    data: BidDetailData;
 }
