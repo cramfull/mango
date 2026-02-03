@@ -40,7 +40,7 @@ public class SearchRepositoryImpl implements SearchRepository {
                 Expressions.nullExpression(Long.class), // boardId
                 searchAuction.title,
                 Expressions.as(
-                    JPAExpressions.select(media.thumbnailPath)
+                    JPAExpressions.select(media.thumbnailPath.coalesce(media.path))
                         .from(searchProductMedia)
                         .join(searchProductMedia.media, media)
                         .where(searchProductMedia.id.eq(
@@ -94,7 +94,7 @@ public class SearchRepositoryImpl implements SearchRepository {
                 board.id, // boardId (BoardListResponseDto parity)
                 board.title,
                 Expressions.as(
-                    JPAExpressions.select(media.thumbnailPath)
+                    JPAExpressions.select(media.thumbnailPath.coalesce(media.path))
                         .from(itemMedia)
                         .join(itemMedia.media, media)
                         .where(itemMedia.id.eq(
