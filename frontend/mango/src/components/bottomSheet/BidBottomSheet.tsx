@@ -16,6 +16,7 @@ interface BidBottomSheetProps {
 
 const BidBottomSheet = ({ auctionDetail, onClose }: BidBottomSheetProps) => {
   const navigate = useNavigate();
+
   const { userInfo, setUserInfo } = useAuthStore();
   const { categories } = useCategories();
   const [address, setAddress] = useState<Address | null>(null);
@@ -78,7 +79,7 @@ const BidBottomSheet = ({ auctionDetail, onClose }: BidBottomSheetProps) => {
 
   return (
     <section
-      className="fixed flex flex-col inset-x-0 bottom-0 bg-white max-h-[80vh] rounded-t-2xl transition-all z-50 lg:inset-auto lg:top-1/2 lg:left-1/2 lg:-translate-x-1/2 lg:-translate-y-1/2 lg:w-[480px] lg:max-h-[90vh] lg:rounded-2xl lg:shadow-xl"
+      className="fixed flex flex-col inset-x-0 bottom-0 bg-white max-h-[80vh] rounded-t-2xl transition-all z-50 lg:inset-auto lg:top-1/2 lg:left-1/2 lg:-translate-x-1/2 lg:-translate-y-1/2 lg:w-120 lg:max-h-[90vh] lg:rounded-2xl lg:shadow-xl"
       role="dialog"
       onClick={(e) => e.stopPropagation()}
     >

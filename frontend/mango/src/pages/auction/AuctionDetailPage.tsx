@@ -260,6 +260,7 @@ const AuctionDetailPage = () => {
                 >
                   입찰하기
                 </Button>
+
                 <LinkButton imgSize="size-9" />
                 <LikeButton
                   active={auctionDetail.isLiked}
@@ -296,10 +297,7 @@ const AuctionDetailPage = () => {
                 </>
               ) : (
                 <>
-                  <LinkButton
-                    title={shareData.title}
-                    text={shareData.text}
-                  />
+                  <LinkButton title={shareData.title} text={shareData.text} />
                   <Button
                     onClick={() => {
                       setIsAlarm(!isAlarm);

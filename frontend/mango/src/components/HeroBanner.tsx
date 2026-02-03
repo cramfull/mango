@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import ArrowButton from "./buttons/ArrowButton";
 
 type HeroSlide = {
   id: string;
@@ -37,9 +36,9 @@ export default function HeroBanner() {
     [],
   );
 
-  const SLIDE_W = 60;
-  const PEEK_W = 20;
-  const GAP = 16;
+  const SLIDE_W = 75;
+  const PEEK_W = 12.5;
+  const GAP = 20;
   const INTERVAL_MS = 4500;
   const DURATION_MS = 600;
 
@@ -104,7 +103,7 @@ export default function HeroBanner() {
 
   return (
     <div className="relative w-full">
-      <div className="overflow-hidden">
+      <div className="overflow-visible">
         <div
           className={
             isAnimating ? "flex transition-transform ease-in-out" : "flex"
@@ -122,13 +121,16 @@ export default function HeroBanner() {
               <div
                 key={`${slide.id}-${index}`}
                 className={[
-                  "relative shrink-0 overflow-hidden rounded-sm",
-                ].join(" ")}
+                  "relative shrink-0 overflow-hidden rounded-md",
+                  !isCenter && "opacity-40",
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
                 style={{
                   width: `${SLIDE_W}%`,
                 }}
               >
-                <div className="aspect-16/8 w-full">
+                <div className="aspect-21/9 w-full">
                   <img
                     src={slide.img}
                     alt="hero"
@@ -137,25 +139,18 @@ export default function HeroBanner() {
                   />
                 </div>
 
-                <div className="absolute inset-0 bg-linear-to-t from-black/30 to-transparent" />
+                {isCenter && (
+                  <div className="absolute inset-0 bg-black/10 transition-opacity duration-300" />
+                )}
 
                 {isCenter && (
-                  <>
-                    <div className="absolute left-3 top-3 md:left-6 md:top-6 text-white">
-                      <div className="text-lg md:text-3xl font-semibold leading-tight text-left">
-                        {slide.titleTop}
-                        <br />
-                        {slide.titleMain} {slide.emoji ?? ""}
-                      </div>
+                  <div className="absolute left-6 top-6 md:left-10 md:top-10 text-white drop-shadow-md">
+                    <div className="text-xl md:text-3xl font-extrabold leading-tight text-left">
+                      {slide.titleTop}
+                      <br />
+                      {slide.titleMain} {slide.emoji ?? ""}
                     </div>
-
-                    <div className="absolute right-2 bottom-2 md:right-4 md:bottom-4 rounded-full bg-black/50 backdrop-blur-sm px-3 py-1.5 text-xs text-white">
-                      <span className="font-bold">
-                        {((currentIndex - 1 + n) % n) + 1}
-                      </span>
-                      <span className="opacity-60 font-normal"> / {n}</span>
-                    </div>
-                  </>
+                  </div>
                 )}
               </div>
             );
@@ -163,9 +158,65 @@ export default function HeroBanner() {
         </div>
       </div>
 
-      {/* 좌우 버튼 */}
-      <ArrowButton dir="left" onClick={prev} />
-      <ArrowButton dir="right" onClick={next} />
+      {/* Fixed Navigation UI - Outside the sliding track */}
+      <div className="absolute right-[14.5%] bottom-4 md:right-[15.5%] md:bottom-8 flex items-center gap-2 z-10 select-none">
+        {/* Page Indicator */}
+        <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/40 backdrop-blur-md text-xs text-white border border-white/10">
+          <span className="font-bold">
+            {((currentIndex - 1 + n) % n) + 1}
+          </span>
+          <span className="opacity-60">/</span>
+          <span className="opacity-60">{n}</span>
+        </div>
+
+        {/* Prev Button */}
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            prev();
+          }}
+          className="w-8 h-8 flex items-center justify-center rounded-full bg-black/40 backdrop-blur-md text-white border border-white/10 hover:bg-black/60 transition-colors cursor-pointer"
+          aria-label="Previous"
+        >
+          <svg
+            className="w-4 h-4"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2.5}
+              d="M15 19l-7-7 7-7"
+            />
+          </svg>
+        </button>
+
+        {/* Next Button */}
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            next();
+          }}
+          className="w-8 h-8 flex items-center justify-center rounded-full bg-black/40 backdrop-blur-md text-white border border-white/10 hover:bg-black/60 transition-colors cursor-pointer"
+          aria-label="Next"
+        >
+          <svg
+            className="w-4 h-4"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth={2.5}
+              d="M9 5l7 7-7 7"
+            />
+          </svg>
+        </button>
+      </div>
     </div>
   );
 }

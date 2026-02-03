@@ -7,7 +7,7 @@ import BottomNav from "../components/nav/BottomNav";
 import buyPromo from "../assets/buy.svg";
 import byePromo from "../assets/bye.svg";
 import HeroBanner from "../components/HeroBanner";
-// import SnapCard from "../components/snap/SnapCard";
+import SnapCard from "../components/snap/SnapCard";
 import SystemModal from "../components/modal/SystemModal";
 
 const MainPage = () => {
@@ -32,35 +32,18 @@ const MainPage = () => {
         content="성공적으로 계정이 통합되었습니다. 이제 기존 정보를 그대로 사용하실 수 있습니다."
       />
       <Header />
+      {/* Hero */}
+      <section className="mt-6 w-full overflow-hidden">
+        <HeroBanner />
+      </section>
 
       <main className="mx-auto max-w-5xl px-4 md:px-12 lg:px-24">
-        {/* Hero */}
-        <section className="mt-6">
-          <HeroBanner />
-        </section>
-
-        {/* 오늘의 경매 */}
-        <SectionTitle title="오늘의 경매" className="mt-6 md:mt-10" />
-
-        <section className="mt-4">
-          {/* <AuctionSection
-            liveItems={todayAuctionsRight}
-            upcomingItems={todayAuctionsLeft}
-            onPrevLive={() => {}}
-            onNextLive={() => {}}
-            onPrevUpcoming={() => {}}
-            onNextUpcoming={() => {}}
-            onJoin={(item) => {
-              // TODO: 입찰/참여 액션
-              navigate(`/auction/detail/${item.id}`);
-            }}
-          /> */}
-        </section>
-
         {/* 오늘의 Snap */}
         <SectionTitle title="오늘의 Snap" className="mt-8 md:mt-12" />
 
-        <section className="mt-4 px-4 md:px-0">{/* <SnapCard /> */}</section>
+        <section className="mt-4 px-4 md:px-0">
+          <SnapCard />
+        </section>
         {/* 오늘의 살까말까 */}
         <SectionTitle title="오늘의 살까말까" className="mt-12" />
 
