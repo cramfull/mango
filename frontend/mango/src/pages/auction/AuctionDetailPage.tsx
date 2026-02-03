@@ -87,6 +87,14 @@ const AuctionDetailPage = () => {
     }
   };
 
+  const handleBidClick = () => {
+    if (auctionDetail?.auctionStatus === "OPENED") {
+      alert("지금은 입찰할 수 없습니다.");
+    } else if (auctionDetail?.auctionStatus === "PROGRESS") {
+      setBidOn(true);
+    }
+  };
+
   // 날짜 포맷팅 함수
   // const formatAuctionDate = (dateString: string) => {
   //   const date = new Date(dateString);
@@ -183,20 +191,42 @@ const AuctionDetailPage = () => {
                 </header>
               </div>
               <div className="px-6 py-3">
-                <div>{auctionDetail.description}</div>
+                <div className="min-h-40">{auctionDetail.description}</div>
               </div>
             </section>
           </div>
-          <section className="hidden flex-2/5 lg:block">
-            <ChatContainer
-              connected={connected}
-              messages={messages}
-              sendMessage={sendMessage}
-              fetchNextPage={fetchNextPage}
-              hasNextPage={hasNextPage}
-              isFetchingNextPage={isFetchingNextPage}
-              auctionStatus={auctionDetail.auctionStatus}
-            />
+          <section className="hidden flex-2/5 lg:flex lg:flex-col lg:gap-4 lg:pr-10">
+            <div className="lg:h-120">
+              <ChatContainer
+                connected={connected}
+                messages={messages}
+                sendMessage={sendMessage}
+                fetchNextPage={fetchNextPage}
+                hasNextPage={hasNextPage}
+                isFetchingNextPage={isFetchingNextPage}
+                auctionStatus={auctionDetail.auctionStatus}
+              />
+            </div>
+            {/* 데스크탑 액션 바 */}
+            {(auctionDetail.auctionStatus === "OPENED" ||
+              auctionDetail.auctionStatus === "PROGRESS") && (
+              <div className="flex items-center gap-4 px-10">
+                <Button
+                  onClick={handleBidClick}
+                  className="flex-1 h-14 text-xl font-bold"
+                  disabled={auctionDetail.auctionStatus === "OPENED"}
+                >
+                  입찰하기
+                </Button>
+                <LinkButton />
+                <LikeButton
+                  active={auctionDetail.isLiked}
+                  onToggle={handleToggleLike}
+                  disabled={auctionDetail.isOwner}
+                  size={48}
+                />
+              </div>
+            )}
           </section>
         </div>
         {auctionDetail.auctionStatus === "READY" && (
@@ -248,19 +278,14 @@ const AuctionDetailPage = () => {
             </div>
           </div>
         )}
-        {auctionDetail.auctionStatus === "OPENED" && (
+        {(auctionDetail.auctionStatus === "OPENED" ||
+          auctionDetail.auctionStatus === "PROGRESS") && (
           <div className="fixed inset-x-0 bottom-0 p-3 z-10 bg-white border border-transparent border-t-grayscale-border lg:hidden">
             <div className=" flex w-full gap-2">
               <button onClick={handleLinkButton} className="shrink-0">
                 <img src="/icons/common/linkIcon.svg" alt="share link" />
               </button>
-              <Button
-                onClick={() => {
-                  setBidOn(true);
-                }}
-              >
-                입찰하기
-              </Button>
+              <Button onClick={handleBidClick}>입찰하기</Button>
               <Button
                 onClick={() => {
                   setChatOpened(true);
@@ -277,12 +302,15 @@ const AuctionDetailPage = () => {
         <>
           {/* 배경 오버레이 */}
           <div
-            className="fixed inset-0 bg-black/40"
+            className="fixed inset-0 bg-black/40 z-40"
             onClick={() => setBidOn(false)}
           />
 
           {/* 바텀시트 */}
-          <BidBottomSheet />
+          <BidBottomSheet
+            auctionDetail={auctionDetail}
+            onClose={() => setBidOn(false)}
+          />
         </>
       )}
       {chatOpened && (

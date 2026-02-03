@@ -1,7 +1,6 @@
 import { useEffect } from "react";
-import { getSnapList } from "../../service/snap/fetchSnap";
 import SnapContent from "../../components/snap/SnapContent";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useSnap } from "../../hooks/useSnap";
 import { useInView } from "react-intersection-observer";
 
 const SnapPage = () => {
@@ -9,23 +8,18 @@ const SnapPage = () => {
     rootMargin: "0px 0px 200% 0px", // 2개 화면 높이만큼 미리 불러오기
   });
 
-  const { data, fetchNextPage, hasNextPage, isFetchingNextPage } =
-    useInfiniteQuery({
-      queryKey: ["snapList"],
-      queryFn: async () => await getSnapList(),
-      initialPageParam: 0,
-      getNextPageParam: (lastPage, allPages) =>
-        lastPage.count === 0 ? undefined : allPages.length,
-      select: (data) => data.pages.flatMap((page) => page.contents),
-    });
-
-  const contents = data;
+  const {
+    snapList: contents,
+    fetchNextSnapPage,
+    hasMoreSnaps,
+    isFetchingMoreSnaps,
+  } = useSnap();
 
   useEffect(() => {
-    if (inView && hasNextPage && !isFetchingNextPage) {
-      fetchNextPage();
+    if (inView && hasMoreSnaps && !isFetchingMoreSnaps) {
+      fetchNextSnapPage();
     }
-  }, [inView, hasNextPage, isFetchingNextPage, fetchNextPage]);
+  }, [inView, hasMoreSnaps, isFetchingMoreSnaps, fetchNextSnapPage]);
 
   if (!contents || contents.length === 0)
     return (
@@ -48,10 +42,14 @@ const SnapPage = () => {
             ? (content.content as any)?.id
             : (content.content as any)?.boardId;
 
+        // 인덱스가 전체 개수의 뒤에서 4번째(대략 17번째)일 때 ref를 할당하여 미리 불러오기 트리거
+        const isPrefetchTrigger = contents.length > 5 && index === contents.length - 4;
+
         return (
           <SnapContent
             key={`${content.type}-${itemId || index}`}
             content={content}
+            ref={isPrefetchTrigger ? ref : undefined}
           />
         );
       })}

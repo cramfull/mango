@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { useInView } from "react-intersection-observer";
 import AuctionItemCard from "../../components/auction/AuctionItemCard";
 import { getAuctionList } from "../../service/auction/auctions/fetchAuctionList";
 import useAuthStore from "../../store/auth/useAuthStore";
@@ -18,6 +19,7 @@ import {
   postAuctionReminder,
 } from "../../service/auction/auctions/fetchAuctionReminder";
 import { useNavigate } from "react-router-dom";
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 
 type AuctionStatus = "ready" | "opened" | "progress" | "expired";
 
@@ -58,23 +60,58 @@ export default function AuctionListPage() {
   const { userType } = useAuthStore();
   const { categories } = useCategories();
 
-  const [auctionList, setAuctionList] = useState<AuctionListType>();
-
   // 상태 필터 (탭)
   const [tab, setTab] = useState<AuctionStatus>("ready");
 
   // 카테고리 필터 (다중 선택)
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<number[]>([]);
 
-  const list = useMemo(() => {
-    // API에서 이미 필터링되어 오지만, 추가적인 클라이언트 사이드 가공이 필요한 경우 처리
-    // 현재 구조에서는 API가 status별로 데이터를 주므로 그대로 사용하거나 매핑만 수행
-    if (!auctionList?.contents) return [];
+  const queryClient = useQueryClient();
+  const {
+    data,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    isLoading: loading,
+    isError,
+    error,
+  } = useInfiniteQuery<
+    AuctionListType,
+    Error,
+    ContentType[],
+    any[],
+    number | undefined
+  >({
+    queryKey: ["auctionList", tab, selectedCategoryIds],
+    queryFn: ({ pageParam }) =>
+      getAuctionList({
+        isUser: userType === "User",
+        status: tab,
+        categoryIds:
+          selectedCategoryIds.length > 0 ? selectedCategoryIds : undefined,
+        size: 20,
+        cursorId: pageParam,
+      }),
+    initialPageParam: undefined,
+    getNextPageParam: (lastPage) =>
+      lastPage.cursor?.hasNext ? lastPage.cursor.nextCursorId : undefined,
+    select: (data) => data.pages.flatMap((page) => page.contents),
+  });
 
-    const all = auctionList.contents;
+  const { ref: inViewRef } = useInView({
+    threshold: 0,
+    onChange: (inView) => {
+      if (inView && hasNextPage && !isFetchingNextPage) {
+        fetchNextPage();
+      }
+    },
+  });
+
+  const list = useMemo(() => {
+    const contents = data || [];
 
     // 매핑: API ContentType -> Component AuctionItem
-    return all.map((c): AuctionItemWithTime => {
+    return contents.map((c): AuctionItemWithTime => {
       // 시간 관련 텍스트 처리
       let timeText = "";
       // API openAt field
@@ -82,52 +119,23 @@ export default function AuctionListPage() {
         timeText = formatSoonText(c.openAt);
       } else if (tab === "ready") {
         timeText = formatScheduledText(c.openAt);
-      } else if (tab === "progress") {
-        // 진행중일 때 남은시간? AuctionItemCard 내부에서 endAt으로 처리함
       }
 
-      // Return object compatible with new AuctionItem (extends ContentType)
       return {
         ...c,
         timeText,
       };
     });
-  }, [auctionList, tab]);
-
-  const fetchList = async () => {
-    try {
-      // 카테고리 선택 시 배열로 전달
-      const categoryIds =
-        selectedCategoryIds.length > 0 ? selectedCategoryIds : undefined;
-
-      const response = await getAuctionList({
-        isUser: userType === "User",
-        status: tab, // 탭 상태를 API status로 전달
-        categoryIds,
-        size: 20, // 일단 넉넉하게
-      });
-      setAuctionList(response);
-    } catch (err) {
-      console.log(err);
-      setAuctionList(undefined);
-    }
-  };
-
-  useEffect(() => {
-    fetchList();
-  }, [tab, selectedCategoryIds, userType]); // 필터 변경 시 재요청
+  }, [data, tab]);
 
   const handleToggleLike = async (item: ContentType) => {
     try {
       if (item.isLiked) {
-        // Use isLiked
         await deleteAuctionLike(item.id);
       } else {
         await postAuctionLike(item.id);
       }
-      // 리스트 갱신 (또는 낙관적 업데이트)
-      // 간단하게 리스트 다시 불러오기
-      fetchList();
+      queryClient.invalidateQueries({ queryKey: ["auctionList"] });
     } catch (e) {
       console.error(e);
     }
@@ -140,7 +148,7 @@ export default function AuctionListPage() {
       } else {
         await postAuctionReminder(item.id);
       }
-      fetchList();
+      queryClient.invalidateQueries({ queryKey: ["auctionList"] });
     } catch (e) {
       console.error(e);
     }
@@ -214,11 +222,23 @@ export default function AuctionListPage() {
       {/* 리스트 영역만 max-width */}
       <main className="w-full md:px-12 lg:px-24 lg:max-w-6xl">
         <section className="mt-8">
-          {list.length === 0 ? (
+          {loading && (
+            <div className="py-24 text-center text-sm text-grayscale-dark/60">
+              불러오는 중...
+            </div>
+          )}
+
+          {!loading && isError && (
+            <div className="py-24 text-center text-sm text-red-500">
+              {(error as any)?.message || "목록을 불러오지 못했습니다."}
+            </div>
+          )}
+
+          {!loading && !isError && list.length === 0 ? (
             <div className="py-24 text-center text-gray-400">
               해당 상태의 경매가 없습니다.
             </div>
-          ) : (
+          ) : !loading && !isError && (
             <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:gap-6 lg:grid-cols-4">
               {list.map((item) => (
                 <AuctionItemCard
@@ -232,6 +252,18 @@ export default function AuctionListPage() {
             </div>
           )}
         </section>
+
+        {/* Infinite Scroll Trigger */}
+        <div
+          ref={inViewRef}
+          className="h-10 w-full flex items-center justify-center mt-6"
+        >
+          {isFetchingNextPage && (
+            <div className="text-sm text-grayscale-dark/50">
+              더 불러오는 중...
+            </div>
+          )}
+        </div>
       </main>
     </div>
   );
