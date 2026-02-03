@@ -23,6 +23,8 @@ import com.mango.core.common.dto.CursorPageResponseDto;
 import com.mango.core.common.dto.SortInfo;
 import com.mango.core.common.exception.CustomException;
 import com.mango.core.common.exception.ErrorCode;
+import com.mango.core.notification.aop.aspect.Notify;
+import com.mango.core.notification.entity.NotificationCode;
 import com.mango.core.user.entity.User;
 import com.mango.core.user.repository.UserRepository;
 import java.util.List;
@@ -41,6 +43,7 @@ public class CommentServiceImpl implements CommentService {
     private final UserRepository userRepository;
     private final CommentLikeRepository commentLikeRepository;
 
+    @Notify(type = NotificationCode.COMMENT_NEW)
     @Transactional
     @Override
     public CreateCommentResponseDto saveComment(CreateCommentRequestDto createCommentRequestDto,
@@ -97,6 +100,7 @@ public class CommentServiceImpl implements CommentService {
         return new UpdateCommentResponseDto(comment.getId());
     }
 
+    @Notify(type = NotificationCode.COMMENT_LIKE)
     @Transactional
     @Override
     public CommentLikeResponseDto likeComment(Long commentId, Long userId) {
@@ -142,13 +146,13 @@ public class CommentServiceImpl implements CommentService {
 
     @Override
     public CursorPageResponseDto<BoardCommentResponseDto> getComments(Long boardId,
-        BoardCommentRequestDto boardCommentRequestDto) {
+        BoardCommentRequestDto boardCommentRequestDto, Long userId) {
 
         if (!boardRepository.existsById(boardId)) {
             throw new CustomException(ErrorCode.BOARD_NOT_FOUND);
         }
         List<BoardCommentResponseDto> contents = commentRepository.findAllByBoardIdWithCursor(
-            boardId, boardCommentRequestDto);
+            boardId, boardCommentRequestDto, userId);
 
         boolean hasNext = contents.size() > boardCommentRequestDto.size();
         if (hasNext) {
@@ -176,13 +180,13 @@ public class CommentServiceImpl implements CommentService {
 
     @Override
     public CursorPageResponseDto<CommentReplyResponseDto> getReplies(Long parentId,
-        CommentReplyRequestDto commentReplyRequestDto) {
+        CommentReplyRequestDto commentReplyRequestDto, Long userId) {
 
         if (!commentRepository.existsById(parentId)) {
             throw new CustomException(ErrorCode.COMMENT_NOT_FOUND);
         }
         List<CommentReplyResponseDto> contents = commentRepository.findAllByParentIdWithCursor(
-            parentId, commentReplyRequestDto);
+            parentId, commentReplyRequestDto, userId);
         boolean hasNext = contents.size() > commentReplyRequestDto.size();
         if (hasNext) {
             contents.remove(commentReplyRequestDto.size().intValue());
@@ -200,13 +204,12 @@ public class CommentServiceImpl implements CommentService {
     }
 
     @Override
-    @Deprecated
     public CommentCountResponseDto countComment(Long boardId) {
-        if (!boardRepository.existsById(boardId)) {
-            throw new CustomException(ErrorCode.BOARD_NOT_FOUND);
-        }
 
-        Long count = commentRepository.countByBoardId(boardId);
+        Board board = boardRepository.findById(boardId)
+            .orElseThrow(() -> new CustomException(ErrorCode.BOARD_NOT_FOUND));
+
+        Long count = board.getCommentCount();
 
         return new CommentCountResponseDto(count);
     }

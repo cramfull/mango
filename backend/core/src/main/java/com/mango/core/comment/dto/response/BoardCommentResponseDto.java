@@ -8,11 +8,13 @@ public record BoardCommentResponseDto(
     String content,
     Long likeCount,
     Long replyCount,
+    boolean isLiked,
     CommentWriterResponseDto writer,
     LocalDateTime createdAt
 ) {
 
     public BoardCommentResponseDto(Long commentId, String content, Long likeCount, Long replyCount,
+        boolean isLiked,
         Long writerId, String nickname, String profileImage, LocalDateTime createdAt
     ) {
         this(
@@ -20,6 +22,7 @@ public record BoardCommentResponseDto(
             content,
             likeCount,
             replyCount,
+            isLiked,
             new CommentWriterResponseDto(writerId, nickname, profileImage),
             createdAt
         );

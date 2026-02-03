@@ -22,6 +22,10 @@ import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -143,23 +147,37 @@ public class Board extends BaseTime {
     }
 
     public void updateMedia(List<Media> media) {
-        this.itemMedia.clear();
-
         if (media != null && !media.isEmpty()) {
             this.mediaStatus = MediaStatus.PROCESSING;
             this.totalMediaCount = media.size();
             this.completedMediaCount = 0;
 
+            // 1. 새 리스트에 없는 기존 미디어 제거 (Delete)
+            Set<Long> newMediaIds = media.stream()
+                .map(Media::getId)
+                .collect(Collectors.toSet());
+            this.itemMedia.removeIf(im -> !newMediaIds.contains(im.getMedia().getId()));
+
+            // 2. 기존 미디어 Map 생성 (검색 최적화)
+            Map<Long, ItemMedia> currentMap = this.itemMedia.stream()
+                .collect(Collectors.toMap(im -> im.getMedia().getId(), Function.identity()));
+
+            // 3. 순회하며 업데이트(Sequence) 혹은 추가(Insert)
             for (int i = 0; i < media.size(); i++) {
-                Media medium = media.get(i);
-                ItemMedia itemMedia = ItemMedia.builder()
-                    .board(this)
-                    .media(medium)
-                    .sequence(i + 1) // 1-based sequence
-                    .build();
-                this.itemMedia.add(itemMedia);
+                Media m = media.get(i);
+                if (currentMap.containsKey(m.getId())) {
+                    currentMap.get(m.getId()).updateSequence(i + 1);
+                } else {
+                    ItemMedia newItem = ItemMedia.builder()
+                        .board(this)
+                        .media(m)
+                        .sequence(i + 1)
+                        .build();
+                    this.itemMedia.add(newItem);
+                }
             }
         } else {
+            this.itemMedia.clear();
             this.mediaStatus = MediaStatus.COMPLETED; // 미디어가 없으면 완료 처리
             this.totalMediaCount = 0;
             this.completedMediaCount = 0;

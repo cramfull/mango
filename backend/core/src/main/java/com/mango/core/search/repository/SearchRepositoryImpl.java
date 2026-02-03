@@ -40,7 +40,7 @@ public class SearchRepositoryImpl implements SearchRepository {
                 Expressions.nullExpression(Long.class), // boardId
                 searchAuction.title,
                 Expressions.as(
-                    JPAExpressions.select(media.thumbnailPath)
+                    JPAExpressions.select(media.thumbnailPath.coalesce(media.path))
                         .from(searchProductMedia)
                         .join(searchProductMedia.media, media)
                         .where(searchProductMedia.id.eq(
@@ -67,12 +67,12 @@ public class SearchRepositoryImpl implements SearchRepository {
                 searchAuction.endAt,
                 searchAuction.status, // auctionStatus
                 searchAuction.status.stringValue(), // status
-                searchAuction.userId.eq(userId), // isOwner
-                JPAExpressions.selectOne()
+                userId != null ? searchAuction.userId.eq(userId) : Expressions.constant(false), // isOwner
+                userId != null ? JPAExpressions.selectOne()
                     .from(searchAuctionLike)
                     .where(searchAuctionLike.auctionId.eq(searchAuction.id)
                         .and(searchAuctionLike.userId.eq(userId)))
-                    .exists() // isLiked
+                    .exists() : Expressions.constant(false) // isLiked
             ))
             .from(searchAuction)
             .join(category).on(searchAuction.categoryId.eq(category.id))
@@ -94,7 +94,7 @@ public class SearchRepositoryImpl implements SearchRepository {
                 board.id, // boardId (BoardListResponseDto parity)
                 board.title,
                 Expressions.as(
-                    JPAExpressions.select(media.thumbnailPath)
+                    JPAExpressions.select(media.thumbnailPath.coalesce(media.path))
                         .from(itemMedia)
                         .join(itemMedia.media, media)
                         .where(itemMedia.id.eq(

@@ -34,6 +34,8 @@ public class AuthController {
 
     private final AuthService authService;
 
+    private final CookieUtil cookieUtil;
+
     @PostMapping("/send-code")
     public ResponseEntity<BaseResponse<Void>> sendCode(
         @RequestBody SendCodeRequestDto request,
@@ -67,10 +69,10 @@ public class AuthController {
         SocialCompletionServiceResponseDto result = authService.socialCompletion(tempSocialId,
             request);
 
-        CookieUtil.deleteCookie(httpRequest, httpResponse, "temp_social_id");
+        cookieUtil.deleteCookie(httpRequest, httpResponse, "temp_social_id");
 
         // RefreshToken만 Cookie로 전달
-        CookieUtil.addCookie(httpResponse, "refreshToken", result.refreshToken(), 1209600, true,
+        cookieUtil.addCookie(httpResponse, "refreshToken", result.refreshToken(), 1209600, true,
             "/core/api/v1/auth"); // 14일
         SocialCompletionResponseDto responseBody = new SocialCompletionResponseDto(
             result.accessToken(),
@@ -100,7 +102,7 @@ public class AuthController {
         RefreshServiceResponseDto result = authService.refresh(refreshToken);
 
         // RTR: 새로운 Refresh Token을 쿠키로 재설정
-        CookieUtil.addCookie(httpResponse, "refreshToken", result.refreshToken(), 1209600, true,
+        cookieUtil.addCookie(httpResponse, "refreshToken", result.refreshToken(), 1209600, true,
             "/core/api/v1/auth");
 
         return ResponseEntity.ok(

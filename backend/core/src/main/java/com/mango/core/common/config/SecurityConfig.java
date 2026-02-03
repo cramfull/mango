@@ -34,6 +34,7 @@ public class SecurityConfig {
     private final ObjectMapper objectMapper;
 
     private final com.mango.core.auth.repository.RedisOAuth2AuthorizationRequestRepository redisOAuth2AuthorizationRequestRepository;
+    private final com.mango.core.auth.util.CookieUtil cookieUtil;
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
@@ -57,6 +58,7 @@ public class SecurityConfig {
                 .permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/search/**")
                 .permitAll()
+                .requestMatchers("/manage/**").permitAll()
                 .anyRequest().authenticated())
             .oauth2Login(oauth2 -> oauth2
                 .authorizationEndpoint(config -> config
@@ -64,7 +66,7 @@ public class SecurityConfig {
                 .userInfoEndpoint(userInfo -> userInfo
                     .userService(customOAuth2UserService))
                 .successHandler(customOAuth2SuccessHandler))
-            .addFilterBefore(new CustomLogoutFilter(jwtProvider, redisTemplate, objectMapper),
+            .addFilterBefore(new CustomLogoutFilter(jwtProvider, redisTemplate, objectMapper, cookieUtil),
                 LogoutFilter.class)
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 

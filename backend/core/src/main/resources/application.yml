@@ -73,6 +73,20 @@ spring:
             user-info-uri: https://kapi.kakao.com/v2/user/me
             user-name-attribute: id
 
+  rabbitmq:
+    host: ${RABBITMQ_HOST}
+    port: ${RABBITMQ_PORT}
+    username: ${RABBITMQ_USERNAME}
+    password: ${RABBITMQ_PASSWORD}
+    template:
+      reply-timeout: 15s
+
+rabbitmq:
+  notification:
+    exchange: notification.exchange
+    routing-key: notification.auction
+    queue-name: notification.queue
+
 jwt:
   secret: ${JWT_SECRET_KEY}
   access-token:
@@ -95,6 +109,10 @@ client:
 eureka:
   instance:
     prefer-ip-address: true
+    instance-id: ${spring.application.name}:${HOSTNAME}:${random.value}
+    metadata-map:
+      management.port: ${MANAGEMENT_PORT}
+      management.path: ${MANAGEMENT_PATH}
   client:
     fetch-registry: true
     register-with-eureka: true
@@ -103,3 +121,44 @@ eureka:
 
 server:
   port: ${CORE_PORT:8081}
+
+
+# --- 모니터링 설정 ---
+management:
+  server:
+    port: ${MANAGEMENT_PORT}
+  endpoints:
+    web:
+      base-path: ${MANAGEMENT_PATH}
+      exposure:
+        include: [ "prometheus", "health", "info" ]
+
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+  # --- [분산 트레이싱 설정 (Tempo)] ---
+  tracing:
+    sampling:
+      probability: ${SAMPLING_PROBABILITY}
+
+  zipkin:
+    tracing:
+      endpoint: ${TEMPO_ENDPOINT}
+
+# --- 로그 설정 ---
+logging:
+  file:
+    name: /app/logs/${spring.application.name}-${HOSTNAME}.log
+  pattern:
+    level: "%5p [${spring.application.name},%X{traceId:-},%X{spanId:-}]"
+  logback:
+    rollingpolicy:
+      file-name-pattern: /app/logs/archived/${spring.application.name}-%d{yyyy-MM-dd}.%i.log.gz
+      max-file-size: 10MB
+      max-history: 7
+
+app:
+  auth:
+    cookie:
+      secure: ${APP_AUTH_COOKIE_SECURE:true}

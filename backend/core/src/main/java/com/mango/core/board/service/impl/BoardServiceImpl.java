@@ -180,7 +180,8 @@ public class BoardServiceImpl implements BoardService {
 
         board.update(updateBoardRequestDto.title(), updateBoardRequestDto.content());
 
-        if (!Objects.equals(board.getCategory().getId(), updateBoardRequestDto.categoryId())) {
+        if (updateBoardRequestDto.categoryId() != null &&
+            !Objects.equals(board.getCategory().getId(), updateBoardRequestDto.categoryId())) {
             Category category = categoryRepository.findById(updateBoardRequestDto.categoryId())
                 .orElseThrow(
                     () -> new CustomException(ErrorCode.CATEGORY_NOT_FOUND));
@@ -424,23 +425,82 @@ public class BoardServiceImpl implements BoardService {
         return new ListResponseDto<>(recentBoardResponseDtoList.size(), recentBoardResponseDtoList);
     }
 
+    @Transactional
     @Override
     public CursorPageResponseDto<BoardListResponseDto> getBoardList(
         BoardListRequestDto boardListRequestDto) {
 
-        List<BoardListResponseDto> boards = boardRepository.findAllByCursor(boardListRequestDto);
+        List<BoardListResponseDto> boards = new ArrayList<>(boardRepository.findAllByCursor(boardListRequestDto));
+        syncMediaStatusInList(boards);
 
         return getBoardListResponseDtoCursorPageResponseDto(boardListRequestDto, boards);
     }
 
+    @Transactional
     @Override
     public CursorPageResponseDto<BoardListResponseDto> getBoardListByUserId(
         BoardListRequestDto boardListRequestDto, Long userId) {
 
-        List<BoardListResponseDto> boards = boardRepository.findAllByCursorAndUserId(
-            boardListRequestDto, userId);
+        List<BoardListResponseDto> boards = new ArrayList<>(boardRepository.findAllByCursorAndUserId(
+            boardListRequestDto, userId));
+        syncMediaStatusInList(boards);
 
         return getBoardListResponseDtoCursorPageResponseDto(boardListRequestDto, boards);
+    }
+
+    private void syncMediaStatusInList(List<BoardListResponseDto> boards) {
+        List<Long> checkIds = boards.stream()
+            .filter(dto -> dto.mediaStatus() != MediaStatus.COMPLETED &&
+                           dto.mediaStatus() != MediaStatus.FAILED)
+            .map(BoardListResponseDto::boardId)
+            .toList();
+
+        if (!checkIds.isEmpty()) {
+            List<Board> boardsToCheck = boardRepository.findAllWithMedia(checkIds);
+            Map<Long, Board> boardMap = boardsToCheck.stream()
+                .collect(Collectors.toMap(Board::getId, Function.identity()));
+
+            for (int i = 0; i < boards.size(); i++) {
+                BoardListResponseDto dto = boards.get(i);
+                if (boardMap.containsKey(dto.boardId())) {
+                    Board board = boardMap.get(dto.boardId());
+                    
+                    // Reconcile
+                    long actualCompletedCount = board.getItemMedia().stream()
+                        .filter(m -> m.getMedia().getStatus() == MediaStatus.COMPLETED)
+                        .count();
+                    long actualFailedCount = board.getItemMedia().stream()
+                        .filter(m -> m.getMedia().getStatus() == MediaStatus.FAILED)
+                        .count();
+
+                    boolean updated = false;
+                    if (actualCompletedCount > 0 || actualFailedCount > 0) {
+                         if (actualCompletedCount != board.getCompletedMediaCount() || actualFailedCount > 0) {
+                             board.reconcileMediaStatus((int) actualCompletedCount, (int) actualFailedCount);
+                             boardRepository.save(board);
+                             updated = true;
+                         }
+                    }
+
+                    if (updated) {
+                         boards.set(i, new BoardListResponseDto(
+                             dto.boardId(),
+                             dto.title(),
+                             dto.thumbnailUrl(),
+                             dto.viewCount(),
+                             dto.commentCount(),
+                             dto.category(),
+                             dto.writer(),
+                             dto.createdAt(),
+                             board.getMediaStatus(), // Enum
+                             board.getTotalMediaCount(),
+                             board.getCompletedMediaCount(),
+                             dto.popularityScore()
+                         ));
+                    }
+                }
+            }
+        }
     }
 
     private CursorPageResponseDto<BoardListResponseDto> getBoardListResponseDtoCursorPageResponseDto(

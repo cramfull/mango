@@ -1,8 +1,7 @@
 package com.mango.core.shorts.controller;
 
 import com.mango.core.common.dto.BaseResponse;
-import com.mango.core.common.dto.CursorPageResponseDto;
-import com.mango.core.common.dto.CursorRequestDto;
+import com.mango.core.common.dto.ListResponseDto;
 import com.mango.core.shorts.dto.request.ShortsViewRequestDto;
 import com.mango.core.shorts.dto.response.ShortsResponseDto;
 import com.mango.core.shorts.service.RecommendService;
@@ -36,12 +35,10 @@ public class ShortsController {
     }
 
     @GetMapping
-    public ResponseEntity<BaseResponse<CursorPageResponseDto<ShortsResponseDto<?>>>> getShortsList(
-        @RequestHeader("X-USER-ID") Long userId,
-        @ModelAttribute CursorRequestDto cursorRequestDto
+    public ResponseEntity<BaseResponse<ListResponseDto<ShortsResponseDto<?>>>> getShortsList(
+        @RequestHeader("X-USER-ID") Long userId
     ) {
-        CursorPageResponseDto<ShortsResponseDto<?>> shorts = recommendService.getShorts(userId,
-            cursorRequestDto);
+        ListResponseDto<ShortsResponseDto<?>> shorts = recommendService.getShorts(userId);
 
         return ResponseEntity.ok(BaseResponse.success("쇼츠 목록 조회에 성공했습니다.", shorts));
     }

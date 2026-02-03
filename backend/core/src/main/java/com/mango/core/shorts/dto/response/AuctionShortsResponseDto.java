@@ -2,11 +2,12 @@ package com.mango.core.shorts.dto.response;
 
 import com.mango.core.category.dto.response.CategoryResponseDto;
 import com.mango.core.media.dto.response.BoardMediaResponseDto;
+import com.mango.core.user.dto.response.BoardWriterResponseDto;
 import java.time.LocalDateTime;
 
 public record AuctionShortsResponseDto(
     Long id,
-    Long userId,
+    BoardWriterResponseDto writer,
     CategoryResponseDto category,
     String title,
     String description,
@@ -20,7 +21,8 @@ public record AuctionShortsResponseDto(
     LocalDateTime endAt,
     AuctionStatus status,
 
-    Boolean isLiked
+    Boolean isLiked,
+    boolean isReminder
 ) {
     public enum AuctionStatus{
         READY,

@@ -7,4 +7,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface CommentRepository extends JpaRepository<Comment, Long>, CommentQueryRepository {
 
     Long countByBoardId(Long boardId);
+
+    Long getBoardIdById(Long commentId);
+
+    Long getUserIdById(Long commentId);
 }

@@ -1,0 +1,25 @@
+package com.mango.core.notification.entity;
+
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+
+@Getter
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
+public enum NotificationCode {
+    AUCTION_OPEN("'auctionTitle' 상품의 경매가 열렸습니다."),
+    AUCTION_START("'auctionTitle' 상품의 경매가 곧 시작됩니다."),
+
+    AUCTION_SOLD("{회원}님이 올리신 'auctionTitle' 상품이 낙찰되었습니다!"),
+    AUCTION_EXPIRED("{회원}님이 올리신 'auctionTitle' 상품이 유찰되었습니다."),
+
+    DELIVERY_OK("{회원}님이 올리신 'auctionTitle' 상품의 배송이 시작되었습니다."),
+
+    COMMENT_NEW("senderNickName 님이 'auctionTitle' 게시글에 새 댓글을 남겼습니다."),
+    COMMENT_NESTED("senderNickName 님이 회원님의 댓글에 답글을 남겼습니다."),
+    COMMENT_LIKE("senderNickName 님이 회원님의 댓글을 좋아합니다."),
+
+    SYSTEM("시스템 메시지입니다.");
+
+    private final String message;
+}
