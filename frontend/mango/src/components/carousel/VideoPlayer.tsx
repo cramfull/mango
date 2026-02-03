@@ -4,9 +4,18 @@ import { useEffect, useRef } from "react";
 export interface VideoPlayerProps {
   src: string;
   type: "m3u8" | "mp4" | "webm" | string;
+  muted?: boolean;
+  hideControls?: boolean;
+  className?: string;
 }
 
-const VideoPlayer = ({ src, type }: VideoPlayerProps) => {
+const VideoPlayer = ({
+  src,
+  type,
+  muted = false,
+  hideControls = false,
+  className = "w-full h-full",
+}: VideoPlayerProps) => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
   useEffect(() => {
@@ -35,11 +44,12 @@ const VideoPlayer = ({ src, type }: VideoPlayerProps) => {
   return (
     <video
       ref={videoRef}
-      controls
+      controls={!hideControls}
       playsInline
       preload="metadata"
-      className="w-full h-full"
+      className={className}
       autoPlay
+      muted={muted}
     />
   );
 };

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { useInView } from "react-intersection-observer";
 import AuctionItemCard from "../../components/auction/AuctionItemCard";
 import { getAuctionList } from "../../service/auction/auctions/fetchAuctionList";
@@ -51,6 +51,15 @@ export default function AuctionListPage() {
 
   // 카테고리 필터 (다중 선택)
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<number[]>([]);
+
+  // 모바일 여부 체크
+  const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
+
+  useEffect(() => {
+    const handleResize = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
 
   const queryClient = useQueryClient();
   const {
@@ -234,7 +243,9 @@ export default function AuctionListPage() {
                     item={item}
                     onToggleLike={() => handleToggleLike(item)}
                     onSetAlarm={() => handleSetAlarm(item)}
+                    onJoin={(item) => navigate(`/auction/detail/${item.id}`)}
                     openedCountdownText={item.timeText}
+                    variant={isMobile ? "list" : "card"}
                   />
                 ))}
               </div>

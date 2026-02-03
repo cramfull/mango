@@ -1,0 +1,143 @@
+import { useEffect, useRef, useState } from "react";
+import LikeButton from "../buttons/LikeButton";
+import { normalizeUrl } from "../../utils/urlUtils";
+
+type Props = {
+  title: string;
+  categoryName?: string;
+  freshness?: number;
+  isReady: boolean;
+  viewCount: number;
+  likeCount: number;
+  reminderCount: number;
+  sellerNickname: string;
+  sellerAvatarUrl?: string;
+  sellerId: number;
+  isOwner: boolean;
+  isLiked: boolean;
+  onEdit: () => void;
+  onDelete: () => void;
+  onToggleLike: () => void;
+};
+
+export default function AuctionDetailHeader({
+  title,
+  categoryName,
+  freshness,
+  isReady,
+  viewCount,
+  likeCount,
+  reminderCount,
+  sellerNickname,
+  sellerAvatarUrl,
+  sellerId,
+  isOwner,
+  isLiked,
+  onEdit,
+  onDelete,
+  onToggleLike,
+}: Props) {
+  const [open, setOpen] = useState(false);
+  const boxRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const onDocClick = (e: MouseEvent) => {
+      if (!boxRef.current) return;
+      if (!boxRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", onDocClick);
+    return () => document.removeEventListener("mousedown", onDocClick);
+  }, []);
+
+  return (
+    <div className="w-full px-6 lg:px-3">
+      {/* 상단: 카테고리 + 제목 + 메뉴 */}
+      <div className="flex flex-col text-left gap-1 mt-5">
+        <p className="font-light text-sm text-grayscale-default">
+          {categoryName || "카테고리"} &gt;
+        </p>
+        <div className="flex items-start justify-between gap-3">
+            <h1 className="text-xl font-bold truncate">
+                {title}
+            </h1>
+
+          <div className="flex gap-1 items-center">
+            {isOwner && isReady && (
+              <div className="relative shrink-0" ref={boxRef}>
+                <button
+                  type="button"
+                  onClick={() => setOpen((v) => !v)}
+                  className="p-2 rounded-md hover:bg-grayscale-light/40"
+                  aria-label="경매 메뉴"
+                >
+                  <span className="text-xl leading-none">⋯</span>
+                </button>
+
+                {open && (
+                  <div className="absolute right-0 mt-2 w-28 overflow-hidden rounded-md border border-grayscale-light bg-white shadow-lg z-10">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOpen(false);
+                        onEdit();
+                      }}
+                      className="w-full px-3 py-2 text-left text-sm hover:bg-grayscale-light/30"
+                    >
+                      수정
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOpen(false);
+                        onDelete();
+                      }}
+                      className="w-full px-3 py-2 text-left text-sm text-red-500 hover:bg-grayscale-light/30"
+                    >
+                      삭제
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+            <div className="flex items-center">
+                <p className="text-2xl font-bold text-secondary-accent">{`${freshness}%`}</p>
+                <LikeButton
+                active={isLiked}
+                onToggle={onToggleLike}
+                />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 통계 정보 */}
+      <div className="flex gap-3 mt-2 text-xs text-grayscale-default font-medium">
+        <span>조회 {viewCount}</span>
+        <span>찜 {likeCount}</span>
+        <span>알림 {reminderCount}</span>
+      </div>
+
+      {/* 판매자 라인 */}
+      <a 
+        href={`/user/${sellerId}`} 
+        className="mt-4 pb-4 flex items-center justify-between border-b border-grayscale-border group"
+      >
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-full overflow-hidden bg-grayscale-light">
+            <img
+              src={normalizeUrl(sellerAvatarUrl, "/icons/user/defaultProfile.svg")}
+              alt="seller"
+              className="w-full h-full object-cover"
+            />
+          </div>
+          <div className="text-left">
+            <p className="text-sm font-bold text-grayscale-dark group-hover:underline">
+              {sellerNickname}
+            </p>
+            <p className="text-xs text-grayscale-default">판매자</p>
+          </div>
+        </div>
+      </a>
+    </div>
+  );
+}

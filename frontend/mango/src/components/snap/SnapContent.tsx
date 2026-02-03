@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState, forwardRef } from "react";
 import { useInView } from "react-intersection-observer";
 import VideoPlayer from "../carousel/VideoPlayer";
+import { normalizeUrl } from "../../utils/urlUtils";
 import type { ContentItem } from "../../type/snap/snapType";
 import type { AuctionData } from "../../type/snap/auctionSnapType";
 import type { BoardData } from "../../type/snap/boardSnapType";
@@ -26,6 +27,7 @@ import { Link, useNavigate } from "react-router-dom";
 import Button from "../buttons/Button";
 import { postSnapView } from "../../service/snap/fetchSnap";
 import BellIcon from "../../assets/common/BellIcon";
+import useAuthStore from "../../store/auth/useAuthStore";
 
 const SnapContent = forwardRef<HTMLElement, { content: ContentItem }>(
   ({ content }, ref) => {
@@ -163,7 +165,8 @@ const SnapContent = forwardRef<HTMLElement, { content: ContentItem }>(
 
     // 읽음 처리 (조회수 증가)
     useEffect(() => {
-      if (inView) {
+      const isUser = useAuthStore.getState().userType === "User";
+      if (inView && isUser) {
         const id = isAuction ? auctionData?.id : boardData?.boardId;
         if (id) {
           postSnapView(id, content.type);
@@ -195,16 +198,12 @@ const SnapContent = forwardRef<HTMLElement, { content: ContentItem }>(
             </div>
           ) : thumbnail.type === "VIDEO" && thumbnail.mediaUrl ? (
             <VideoPlayer
-              src={`https://${thumbnail.mediaUrl}`}
+              src={normalizeUrl(thumbnail.mediaUrl)}
               type={thumbnail.mediaUrl.endsWith(".m3u8") ? "m3u8" : "mp4"}
             />
           ) : (
             <img
-              src={
-                thumbnail.mediaUrl
-                  ? `https://${thumbnail.mediaUrl}`
-                  : "/src/assets/thumbnail/emptyImage.svg"
-              }
+              src={normalizeUrl(thumbnail.mediaUrl)}
               alt={data.title}
               className="w-full h-full object-contain overflow-hidden"
             />
@@ -224,7 +223,7 @@ const SnapContent = forwardRef<HTMLElement, { content: ContentItem }>(
           <div className="flex items-center gap-2">
             {writer?.profileImage ? (
               <img
-                src={`https://${writer.profileImage}`}
+                src={normalizeUrl(writer.profileImage, "/icons/user/defaultProfile.svg")}
                 alt={writer.nickname}
                 className="w-8 h-8 rounded-full object-cover bg-neutral-700"
               />

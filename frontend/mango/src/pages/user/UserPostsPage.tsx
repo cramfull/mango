@@ -101,38 +101,40 @@ export default function UserPostsPage() {
           작성한 글이 없습니다.
         </div>
       ) : (
-        <div className="flex flex-col bg-white rounded-lg border border-grayscale-light overflow-hidden">
-          {list.map((post: UserBoardItem) => (
-            <BoardPostCard
-              key={String(post.boardId)}
-              post={{
-                  id: post.boardId,
-                  title: post.title,
-                  img: post.thumbnailUrl ? (post.thumbnailUrl.startsWith("http") ? post.thumbnailUrl : `https://${post.thumbnailUrl}`) : undefined,
-                  tags: [post.category.name],
-              }}
-              variant="list"
-              onClick={() => navigate(`/board/${tab === "BUY" ? "buy" : "bye"}/${post.boardId}`)}
-              className="border-b border-grayscale-light last:border-b-0"
-              headerSlot={
-                 <span className="text-[11px] px-2 py-0.5 rounded-full bg-grayscale-light/40 text-gray-700">
-                    {post.category.name}
-                 </span>
-              }
-              footerSlot={
-                  <div className="flex gap-2 text-xs text-gray-500">
-                      <span>조회 {post.viewCount}</span>
-                      <span>댓글 {post.commentCount}</span>
-                  </div>
-              }
-            />
-          ))}
+        <>
+          <div className="flex flex-col bg-white rounded-lg border border-grayscale-light overflow-hidden">
+            {list.map((post: UserBoardItem) => (
+              <BoardPostCard
+                key={String(post.boardId)}
+                post={{
+                    id: post.boardId,
+                    title: post.title,
+                    img: post.thumbnailUrl ? (post.thumbnailUrl.startsWith("http") ? post.thumbnailUrl : `https://${post.thumbnailUrl}`) : undefined,
+                    tags: [post.category.name],
+                }}
+                variant="list"
+                onClick={() => navigate(`/board/${tab === "BUY" ? "buy" : "bye"}/${post.boardId}`)}
+                className="border-b border-grayscale-light last:border-b-0"
+                headerSlot={
+                   <span className="text-[11px] px-2 py-0.5 rounded-full bg-grayscale-light/40 text-gray-700">
+                      {post.category.name}
+                   </span>
+                }
+                footerSlot={
+                    <div className="flex gap-2 text-xs text-gray-500">
+                        <span>조회 {post.viewCount}</span>
+                        <span>댓글 {post.commentCount}</span>
+                    </div>
+                }
+              />
+            ))}
+          </div>
           
           {/* Sentinel */}
           <div ref={observerRef} className="h-10 flex items-center justify-center">
              {isFetchingNextPage && <span className="text-gray-400 text-sm">더 불러오는 중...</span>}
           </div>
-        </div>
+        </>
       )}
     </div>
   );
