@@ -26,6 +26,7 @@ import com.mango.auction.auction.repository.AuctionLikeRepository;
 import com.mango.auction.auction.repository.AuctionReminderRepository;
 import com.mango.auction.auction.repository.AuctionRepository;
 import com.mango.auction.auction.repository.RecentAuctionRepository;
+import com.mango.auction.auction.service.AuctionBidService;
 import com.mango.auction.auction.service.AuctionRedisService;
 import com.mango.auction.auction.service.AuctionService;
 import com.mango.auction.balance.entity.AdminBalanceHistory;
@@ -87,19 +88,17 @@ public class AuctionServiceImpl implements AuctionService {
     private final AuctionRedisService auctionRedisService;
     private final AuctionLikeRepository auctionLikeRepository;
     private final AuctionReminderRepository auctionReminderRepository;
-    private final DeliveryService deliveryService;
     private final RecentAuctionRepository recentAuctionRepository;
-    private final AdminBalanceHistoryRepository adminBalanceHistoryRepository;
 
     private final ProductMediaRepository productMediaRepository;
     private final MediaRepository mediaRepository;
 
-    private final BidService bidService;
     private final NotificationService notificationService;
     private final MediaServiceClient mediaServiceClient;
     private final ChatRoomRepository chatRoomRepository;
     private final RecommendService recommendService;
     private final EntityManager entityManager;
+    private final AuctionBidService auctionBidService;
 
     @Override
     public AuctionCreateResponseDto createAuction(Long userId,
@@ -712,8 +711,7 @@ public class AuctionServiceImpl implements AuctionService {
         if (auctionRedisService.isAuctionHasWinner(auctionId)) {
             throw new CustomException(ErrorCode.AUCTION_ALREADY_SOLD);
         }
-
-        return executeBidWithLock(userId, auctionId, auctionBidRequestDto, arrivalTime);
+        return auctionBidService.executeBidWithLock(userId, auctionId, auctionBidRequestDto, arrivalTime);
     }
 
     @Override
@@ -721,71 +719,7 @@ public class AuctionServiceImpl implements AuctionService {
         return auctionReminderRepository.findAuctionReminderTargets(now);
     }
 
-    @DistributedLock(key = "#auctionId")
-    public AuctionBidResponseDto executeBidWithLock(Long userId, Long auctionId,
-        AuctionBidRequestDto auctionBidRequestDto, LocalDateTime arrivalTime) {
-        Auction auction = auctionRepository.findById(auctionId)
-            .orElseThrow(() -> new CustomException(ErrorCode.AUCTION_NOT_FOUND));
 
-        boolean isRegistered = false;
-
-        try {
-            long serverPrice = calculatePrice(auction, arrivalTime);
-            validPrice(auctionBidRequestDto.requestPrice(), serverPrice);
-
-            isRegistered = auctionRedisService.addAuctionWinner(userId, auctionId);
-            if (!isRegistered) {
-                throw new CustomException(ErrorCode.AUCTION_ALREADY_SOLD);
-            }
-
-            // 낙찰 성공 로직
-            // 결제
-            User user = userRepository.findById(userId)
-                .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
-            user.payAuctionBids(serverPrice);
-            // 낙찰 등록
-            Bid bid = bidService.saveBid(user, auction, serverPrice);
-            // 배송
-            deliveryService.saveDelivery(bid, auctionBidRequestDto.addressId());
-            // 경매 상태 변경
-            auction.soldAuction();
-            // 낙찰 알림 전송
-            notificationService.sendBidResult(auction.getUser().getId(), bid.getId(),
-                auction.getId(), auction.getTitle(), auction.getAuctionStatus());
-
-            // 관리자 거래 기록 추가
-            adminBalanceHistoryRepository.save(
-                AdminBalanceHistory
-                    .builder()
-                    .userId(userId)
-                    .adminBalanceType(AdminBalanceType.PAY)
-                    .amount(serverPrice)
-                    .build());
-
-            Long savedAmount = auctionBidRequestDto.requestPrice() - serverPrice;
-            return new AuctionBidResponseDto(bid.getId(), savedAmount, bid.getPrice());
-        } catch (Exception e) {
-            if (isRegistered) {
-                auctionRedisService.deleteAuctionWinner(auctionId);
-            }
-            throw e;
-        }
-    }
-
-    private long calculatePrice(Auction auction, LocalDateTime arrivalTime) {
-        long passedTime = Duration.between(auction.getStartAt(), arrivalTime).getSeconds();
-        if (passedTime < 0) {
-            return auction.getStartPrice();
-        }
-        long dropPrice = passedTime * auction.getPriceDropPerSecond();
-        return Math.max(auction.getStartPrice() - dropPrice, auction.getMinPrice());
-    }
-
-    private void validPrice(long requestPrice, long serverPrice) {
-        if (requestPrice < serverPrice) {
-            throw new CustomException(ErrorCode.BID_PRICE_TOO_LOW);
-        }
-    }
 
     private boolean isUserBalanceSufficient(Long userBalance, Long auctionPrice) {
         return userBalance >= auctionPrice;
