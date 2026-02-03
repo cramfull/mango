@@ -58,6 +58,8 @@ public class SecurityConfig {
                 .permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/search/**")
                 .permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/shorts")
+                .permitAll()
                 .requestMatchers("/manage/**").permitAll()
                 .anyRequest().authenticated())
             .oauth2Login(oauth2 -> oauth2
@@ -66,7 +68,8 @@ public class SecurityConfig {
                 .userInfoEndpoint(userInfo -> userInfo
                     .userService(customOAuth2UserService))
                 .successHandler(customOAuth2SuccessHandler))
-            .addFilterBefore(new CustomLogoutFilter(jwtProvider, redisTemplate, objectMapper, cookieUtil),
+            .addFilterBefore(
+                new CustomLogoutFilter(jwtProvider, redisTemplate, objectMapper, cookieUtil),
                 LogoutFilter.class)
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
