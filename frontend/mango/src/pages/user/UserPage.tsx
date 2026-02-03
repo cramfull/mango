@@ -128,7 +128,6 @@ const UserPage: React.FC = () => {
 
   return appScreen === "main" ? (
     <AppMain
-      userName={userInfo?.nickname ?? ""}
       money={userInfo?.balance ?? 0}
       onOpenProfile={() => setAppScreen("profile")}
     />
@@ -148,11 +147,9 @@ export default UserPage;
 
 /* AppMain 동일 */
 const AppMain = ({
-  userName,
   money,
   onOpenProfile,
 }: {
-  userName: string;
   money: number;
   onOpenProfile: () => void;
 }) => {
@@ -167,7 +164,6 @@ const AppMain = ({
 
       <SideMenu
         view="app"
-        userName={userName}
         money={money}
         onOpenProfile={onOpenProfile}
       />

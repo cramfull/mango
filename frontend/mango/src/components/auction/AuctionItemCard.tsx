@@ -396,7 +396,7 @@ export default function AuctionItemCard({
                 }}
                 className="w-full h-8"
               >
-                입찰하기
+                입장하기
               </Button>
             )}
           </div>

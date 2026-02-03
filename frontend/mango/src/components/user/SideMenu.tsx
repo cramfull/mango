@@ -2,6 +2,7 @@ import React from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 
 import UserCard from "./UserCard";
+import useAuthStore from "../../store/auth/useAuthStore";
 import DefaultProfileIcon from "/icons/user/defaultProfile.svg";
 import MangoLogo from "/icons/logo/orangeLogo.svg";
 import ArrowButton from "../buttons/ArrowButton";
@@ -15,7 +16,6 @@ import TimeIcon from "/icons/user/time.svg";
 import BellIcon from "/icons/user/bell.svg";
 
 type Props = {
-  userName: string;
   view: View;
   money?: number;
   userId?: number; // Add optional userId
@@ -40,12 +40,13 @@ const isActivePath = (pathname: string, to: string, exact?: boolean) => {
 };
 
 const SideMenu: React.FC<Props> = ({
-  userName,
   view,
   money = 0,
   userId: propUserId,
   onOpenProfile,
 }) => {
+  const { userInfo } = useAuthStore();
+  const userName = userInfo?.nickname || "";
   const isApp = view === "app";
   const navigate = useNavigate();
   const params = useParams();
