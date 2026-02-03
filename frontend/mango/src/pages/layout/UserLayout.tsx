@@ -6,8 +6,7 @@ import SideMenu from "../../components/user/SideMenu";
 import useIsApp from "../../pages/user/UserPageApp";
 import PostButton from "../../components/buttons/PostButton";
 import useAuthStore from "../../store/auth/useAuthStore";
-import type { UserType } from "../../type/user/userType";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { jwtDecode } from "jwt-decode";
 import { getUsers } from "../../service/core/users/fetchUsers";
 
@@ -16,8 +15,6 @@ const UserLayout = () => {
 
   const { userId } = useParams();
   const { accessToken, setUserInfo } = useAuthStore();
-
-  const [userInfo, setUserInfoState] = useState<UserType | null>(null);
 
   const myId = useMemo<number | null>(() => {
     if (!accessToken) return null;
@@ -31,7 +28,6 @@ const UserLayout = () => {
 
     try {
       const response = await getUsers(userId, isMyPage);
-      setUserInfoState(response);
       // Sync to global store if it's my page
       if (isMyPage && response) {
         setUserInfo(response);
@@ -58,7 +54,7 @@ const UserLayout = () => {
           <div className="flex gap-10 items-start min-h-[calc(100vh-160px)]">
             {showSideMenu && (
               <div className="sticky top-35 w-63.5 shrink-0 self-start">
-                <SideMenu userName={userInfo?.nickname ?? ""} view="web" />
+                <SideMenu view="web" />
               </div>
             )}
 

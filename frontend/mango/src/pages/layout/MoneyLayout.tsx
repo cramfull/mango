@@ -12,7 +12,7 @@ import { getUsers } from "../../service/core/users/fetchUsers";
 const MoneyLayout = () => {
   const isApp = useIsApp(768);
   const showSideMenu = !isApp;
-  const { accessToken, userInfo, setUserInfo } = useAuthStore();
+  const { accessToken, setUserInfo } = useAuthStore();
 
   const myId = useMemo<number | null>(() => {
     if (!accessToken) return null;
@@ -51,7 +51,6 @@ const MoneyLayout = () => {
             {showSideMenu && (
               <div className="sticky top-35 w-63.5 shrink-0 self-start">
                 <SideMenu
-                  userName={userInfo?.nickname || "사용자"}
                   userId={myId || undefined}
                   view="web"
                 />
