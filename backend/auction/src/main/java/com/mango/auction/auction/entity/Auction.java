@@ -134,9 +134,9 @@ public class Auction extends BaseTime {
             .startPrice(startPrice)
             .minPrice(minPrice)
             .freshness(freshness)
-            .openAt(startAt.minusMinutes(10L))
+            .openAt(startAt.minusMinutes(2L))
             .startAt(startAt)
-            .endAt(startAt.plusMinutes(10L))
+            .endAt(startAt.plusMinutes(2L))
             .build();
     }
 
