@@ -144,12 +144,14 @@ export default function VotePanel({
           <span
             className={voted ? "text-pros-color" : "text-grayscale-dark/60"}
           >
-            {voted ? `${prosPct}%` : "투표 후 결과 확인이 가능합니다."}
+            {voted
+              ? `${prosPct}% (${counts.pros})`
+              : "투표 후 결과 확인이 가능합니다."}
           </span>
           <span
             className={voted ? "text-cons-color" : "text-grayscale-dark/60"}
           >
-            {voted ? `${consPct}%` : ""}
+            {voted ? `${consPct}% (${counts.cons})` : ""}
           </span>
         </div>
       </div>
@@ -173,6 +175,12 @@ export default function VotePanel({
           <ThumbsDownIcon state={getState("cons")} />
         </button>
       </div>
+
+      {voted && (
+        <div className="mt-2 text-right text-xs font-medium text-grayscale-dark/40">
+          {total}명 참여
+        </div>
+      )}
     </section>
   );
 }
