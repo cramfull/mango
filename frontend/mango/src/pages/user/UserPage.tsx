@@ -1,27 +1,29 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInView } from "react-intersection-observer";
+import { jwtDecode } from "jwt-decode";
 
 import SideMenu from "../../components/user/SideMenu";
 import UserHeader from "../../components/user/UserHeader";
 import UserCard from "../../components/user/UserCard";
 import AuctionGrid from "../../components/user/AuctionGrid";
 import type { AuctionItem } from "../../components/user/AuctionGrid";
-import type { AuctionStatus } from "../../components/auction/AuctionItemCard";
 import useIsApp from "./UserPageApp";
 import SettingsIcon from "/icons/user/setting.svg";
 import useAuthStore from "../../store/auth/useAuthStore";
-import { jwtDecode } from "jwt-decode";
 import { getUsers } from "../../service/core/users/fetchUsers";
+import { getUserAuctionList } from "../../service/auction/user/fetchUserAuction";
 import type { UserType } from "../../type/user/userType";
 
 type AppScreen = "main" | "profile";
 
-const UserPage: React.FC = () => {
+export default function UserPage() {
   const isApp = useIsApp(768);
   const navigate = useNavigate();
-
   const { userId } = useParams();
   const { accessToken } = useAuthStore();
+  const { ref, inView } = useInView();
 
   const [userInfo, setUserInfo] = useState<UserType | null>(null);
 
@@ -50,23 +52,33 @@ const UserPage: React.FC = () => {
     getUserInfo();
   }, [userId]);
 
-  const items: AuctionItem[] = useMemo(
-    () =>
-      Array.from({ length: 8 }).map((_, i) => {
-        let status: AuctionStatus = "READY";
-        if (i === 2) status = "OPENED";
-        if (i === 5) status = "PROGRESS";
-        if (i === 6) status = "SOLD";
-        if (i === 7) status = "EXPIRED";
-        return {
-          id: String(i + 1),
-          title: `경매 상품 ${i + 1}`,
-          img: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?q=80&w=1200&auto=format&fit=crop",
-          status,
-        };
-      }),
-    [],
-  );
+  // 경매 내역 조회 (무한 스크롤)
+  const { data, fetchNextPage, hasNextPage } = useInfiniteQuery({
+    queryKey: ["userAuctions", userId],
+    queryFn: ({ pageParam }) => getUserAuctionList(Number(userId), pageParam, 20),
+    initialPageParam: undefined as number | undefined,
+    getNextPageParam: (lastPage) =>
+      lastPage.cursor.hasNext ? (lastPage.cursor.nextCursorId ?? undefined) : undefined,
+    enabled: !!userId,
+  });
+
+  const items: AuctionItem[] = useMemo(() => {
+    if (!data) return [];
+    return data.pages
+      .flatMap((page) => page.contents)
+      .map((item) => ({
+        id: item.id,
+        title: item.title,
+        img: item.thumbnailUrl,
+        status: item.auctionStatus,
+      }));
+  }, [data]);
+
+  useEffect(() => {
+    if (inView && hasNextPage) {
+      fetchNextPage();
+    }
+  }, [inView, hasNextPage, fetchNextPage]);
 
   const [appScreen, setAppScreen] = useState<AppScreen>("main");
 
@@ -103,6 +115,8 @@ const UserPage: React.FC = () => {
 
         <div className="mt-8 text-left">
           <AuctionGrid title="경매 내역" items={items} columns={5} />
+          {/* Infinite Scroll Sentinel */}
+          <div ref={ref} className="h-4" />
         </div>
       </div>
     );
@@ -121,6 +135,7 @@ const UserPage: React.FC = () => {
         items={items}
         onBack={() => navigate(-1)}
         onEditProfile={() => {}}
+        sentinelRef={ref}
       />
     );
   }
@@ -137,11 +152,10 @@ const UserPage: React.FC = () => {
       items={items}
       onBack={() => setAppScreen("main")}
       onEditProfile={() => navigate(`/user/${userId}/edit`)}
+      sentinelRef={ref}
     />
   );
-};
-
-export default UserPage;
+}
 
 /* AppMain 동일 */
 const AppMain = ({
@@ -176,12 +190,14 @@ const AppProfile = ({
   items,
   onBack,
   onEditProfile,
+  sentinelRef,
 }: {
   isMyPage: boolean;
   userName: string;
   items: AuctionItem[];
   onBack: () => void;
   onEditProfile: () => void;
+  sentinelRef?: (node?: Element | null) => void;
 }) => {
   return (
     <div className="min-h-screen px-4 py-6">
@@ -202,6 +218,8 @@ const AppProfile = ({
 
       <div className="mt-6">
         <AuctionGrid title="경매 내역" items={items} columns={3} />
+        {/* Infinite Scroll Sentinel */}
+        <div ref={sentinelRef} className="h-4" />
       </div>
     </div>
   );

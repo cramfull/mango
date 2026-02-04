@@ -11,6 +11,10 @@ import {
   getAuctionReminderList,
   postAuctionReminder,
 } from "../../service/auction/auctions/fetchAuctionReminder";
+import {
+  deleteAuctionLike,
+  postAuctionLike,
+} from "../../service/auction/auctions/fetchAuctionLike";
 import { useInView } from "react-intersection-observer";
 import type {
   AuctionReminderListType,
@@ -84,6 +88,48 @@ export default function UserNotiAucPage() {
     }
   };
 
+  const handleToggleLike = async (item: ContentType) => {
+    // 낙관적 업데이트
+    queryClient.setQueryData<InfiniteData<AuctionReminderListType>>(
+      ["auctionReminders"],
+      (oldData) => {
+        if (!oldData) return oldData;
+        return {
+          ...oldData,
+          pages: oldData.pages.map((page) => ({
+            ...page,
+            contents: page.contents.map((content) => {
+              if (content.auction.id === item.id) {
+                return {
+                  ...content,
+                  auction: {
+                    ...content.auction,
+                    isLiked: !content.auction.isLiked,
+                    likeCount: content.auction.isLiked
+                      ? content.auction.likeCount - 1
+                      : content.auction.likeCount + 1,
+                  },
+                };
+              }
+              return content;
+            }),
+          })),
+        };
+      },
+    );
+
+    try {
+      if (item.isLiked) {
+        await deleteAuctionLike(item.id);
+      } else {
+        await postAuctionLike(item.id);
+      }
+    } catch (error) {
+      console.error(error);
+      queryClient.invalidateQueries({ queryKey: ["auctionReminders"] });
+    }
+  };
+
   return (
     <div className="w-full">
       {!isApp && (
@@ -98,19 +144,24 @@ export default function UserNotiAucPage() {
         </div>
       ) : (
         <div className="md:px-4 lg:px-0">
-          <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:gap-6 lg:grid-cols-4">
+          <div className="flex flex-col rounded-lg border border-grayscale-light bg-white overflow-hidden">
             {list.map((reminderItem) => {
               // API 응답 구조: contents: [{ auction: {...}, ... }]
               const item = reminderItem.auction;
 
               return (
-                <AuctionItemCard
+                <div
                   key={reminderItem.auctionReminderId}
-                  item={item}
-                  variant={isApp ? "list" : "card"}
-                  hideStatus
-                  onSetAlarm={() => handleToggleAlarm(item)}
-                />
+                  className="border-b border-grayscale-light last:border-b-0"
+                >
+                  <AuctionItemCard
+                    item={item}
+                    variant="list"
+                    hideStatus
+                    onSetAlarm={() => handleToggleAlarm(item)}
+                    onToggleLike={() => handleToggleLike(item)}
+                  />
+                </div>
               );
             })}
           </div>

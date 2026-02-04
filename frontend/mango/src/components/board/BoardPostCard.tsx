@@ -73,9 +73,13 @@ export default function BoardPostCard({
         </div>
 
         {/* 본문 */}
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 text-left">
           {/* 상단 슬롯 (태그/카테고리 등) */}
-          {headerSlot ? <div className="mb-1">{headerSlot}</div> : null}
+          {headerSlot ? (
+            <div className="mb-1 flex justify-start">
+              {headerSlot}
+            </div>
+          ) : null}
 
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">

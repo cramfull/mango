@@ -374,18 +374,6 @@ const SnapContent = forwardRef<HTMLElement, { content: ContentItem }>(
 
         {/* 우측 액션 버튼 사이드바 */}
         <div className="absolute right-3 bottom-1/5 lg:-right-18 lg:bottom-36 flex flex-col gap-5 items-center z-10">
-          {/* 조회수 */}
-          <div className="flex flex-col items-center gap-1">
-            <div className="w-13 h-13 rounded-full bg-white/10 lg:bg-black/10 flex items-center justify-center text-white lg:text-grayscale-strong">
-              <span className="text-lg">
-                <img src="/icons/common/eyeIconMedium.svg" />
-              </span>
-            </div>
-            <span className="text-sm text-white lg:text-grayscale-strong font-semibold">
-              {data.viewCount}
-            </span>
-          </div>
-
           {/* 찜하기/좋아요 (Auction만 표시) */}
           {isAuction && (
             <div className="flex flex-col items-center gap-1">
@@ -406,6 +394,11 @@ const SnapContent = forwardRef<HTMLElement, { content: ContentItem }>(
             <LinkButton
               title={data.title}
               text={isAuction ? auctionData?.description : boardData?.content}
+              url={
+                isAuction
+                  ? `${window.location.origin}/auction/detail/${auctionData?.id}`
+                  : `${window.location.origin}/board/${boardData?.boardType.toLowerCase()}/${boardData?.boardId}`
+              }
               imgSize="size-10"
               className="w-13 h-13 rounded-full bg-white/10 lg:bg-black/10 flex items-center justify-center text-white lg:text-grayscale-strong transition-all hover:scale-105"
             />
