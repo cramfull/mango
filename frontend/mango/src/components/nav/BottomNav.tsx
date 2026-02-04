@@ -1,70 +1,120 @@
 import { NavLink } from "react-router-dom";
 
 import HomeIcon from "../../assets/bottomNav/HomeIcon";
-import QuestionIcon from "../../assets/bottomNav/QuestionIcon";
-import AroundIcon from "../../assets/bottomNav/AroundIcon";
+import WishIcon from "../../assets/bottomNav/WishIcon";
 import AuctionIcon from "../../assets/bottomNav/AuctionIcon";
-import MyIcon from "../../assets/bottomNav/MyIcon";
+import TrashIcon from "../../assets/bottomNav/TrashIcon";
+import SnapIcon from "../../assets/bottomNav/SnapIcon";
 
 const BottomNav = () => {
   return (
-    <nav className="sticky inset-x-0 bottom-0 lg:hidden">
-      <div className="px-4 py-1.5 bg-background-default border border-transparent border-t-grayscale-border">
+    <nav className="fixed inset-x-0 bottom-0 lg:hidden z-50">
+      <div className="py-1.5 bg-background-default border border-white border-t-grayscale-border">
         <ul className="flex justify-between">
-          <li className="flex flex-col items-center">
+          <li className="flex-1">
             <NavLink
               to="/home"
               className={({ isActive }) =>
-                `${isActive ? "text-primary-main" : "text-grayscale-light"}`
+                `flex flex-col items-center gap-0.5 transition-colors ${isActive ? "text-primary-main" : "text-grayscale-light"}`
               }
             >
-              <HomeIcon />
+              {({ isActive }) => (
+                <>
+                  <HomeIcon
+                    className={
+                      isActive ? "text-primary-main" : "text-grayscale-light"
+                    }
+                  />
+                  <span className="text-[11px] font-medium leading-tight">
+                    홈
+                  </span>
+                </>
+              )}
             </NavLink>
-            <span className="text-sm">홈</span>
           </li>
-          <li className="flex flex-col items-center">
+          <li className="flex-1">
             <NavLink
-              to="/question"
+              to="/board/buy"
               className={({ isActive }) =>
-                `${isActive ? "text-primary-main" : "text-grayscale-light"}`
+                `flex flex-col items-center gap-0.5 transition-colors ${isActive ? "text-primary-main" : "text-grayscale-light"}`
               }
             >
-              <QuestionIcon />
+              {({ isActive }) => (
+                <>
+                  <WishIcon
+                    className={
+                      isActive ? "text-primary-main" : "text-grayscale-light"
+                    }
+                  />
+                  <span className="text-[11px] font-medium leading-tight">
+                    살말
+                  </span>
+                </>
+              )}
             </NavLink>
-            <span className="text-sm">살말</span>
           </li>
-          <li className="flex flex-col items-center">
+          <li className="flex-1">
             <NavLink
               to="/auction"
               className={({ isActive }) =>
-                `${isActive ? "text-primary-main" : "text-grayscale-light"}`
+                `flex flex-col items-center gap-0.5 transition-colors ${isActive ? "text-primary-main" : "text-grayscale-light"}`
               }
             >
-              <AuctionIcon />
+              {({ isActive }) => (
+                <>
+                  <AuctionIcon
+                    className={
+                      isActive ? "text-primary-main" : "text-grayscale-light"
+                    }
+                  />
+                  <span className="text-[11px] font-medium leading-tight">
+                    경매
+                  </span>
+                </>
+              )}
             </NavLink>
-            <span className="text-sm">경매</span>
           </li>
-          <li className="flex flex-col items-center">
+          <li className="flex-1">
             <NavLink
-              to="/around"
+              to="/board/bye"
               className={({ isActive }) =>
-                `${isActive ? "text-primary-main" : "text-grayscale-light"}`
+                `flex flex-col items-center gap-0.5 transition-colors ${isActive ? "text-primary-main" : "text-grayscale-light"}`
               }
             >
-              <AroundIcon />
+              {({ isActive }) => (
+                <>
+                  <TrashIcon
+                    className={
+                      isActive ? "text-primary-main" : "text-grayscale-light"
+                    }
+                  />
+                  <span className="text-[11px] font-medium leading-tight">
+                    버말
+                  </span>
+                </>
+              )}
             </NavLink>
-            <span className="text-sm">둘러보기</span>
           </li>
-          <li className="flex flex-col items-center">
+          <li className="flex-1">
             <NavLink
-              to="/my"
+              to="/snap"
               className={({ isActive }) =>
-                `${isActive ? "text-primary-main" : "text-grayscale-light"}`
+                `flex flex-col items-center gap-0.5 transition-colors ${isActive ? "text-primary-main" : "text-grayscale-light"}`
               }
             >
-              <MyIcon />
+              {({ isActive }) => (
+                <>
+                  <SnapIcon
+                    className={
+                      isActive ? "text-primary-main" : "text-grayscale-light"
+                    }
+                  />
+                  <span className="text-[11px] font-medium leading-tight">
+                    Snap
+                  </span>
+                </>
+              )}
             </NavLink>
-            <span className="text-sm">MY</span>
           </li>
         </ul>
       </div>

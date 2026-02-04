@@ -50,10 +50,7 @@ const MoneyLayout = () => {
           <div className="flex min-h-[calc(100vh-160px)] items-start gap-10">
             {showSideMenu && (
               <div className="sticky top-35 w-63.5 shrink-0 self-start">
-                <SideMenu
-                  userId={myId || undefined}
-                  view="web"
-                />
+                <SideMenu userId={myId || undefined} view="web" />
               </div>
             )}
 
@@ -63,7 +60,9 @@ const MoneyLayout = () => {
           </div>
         </div>
       ) : (
-        <Outlet />
+        <div className="pb-20 lg:pb-0">
+          <Outlet />
+        </div>
       )}
 
       <BottomNav />

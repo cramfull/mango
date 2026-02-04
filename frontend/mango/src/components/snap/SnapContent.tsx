@@ -23,7 +23,7 @@ import LikeButton from "../buttons/LikeButton";
 import ThumbsUpIcon from "../../assets/thumbs/ThumbsUpIcon";
 import ThumbsDownIcon from "../../assets/thumbs/ThumbsDownIcon";
 import type { VoteState } from "../board/VotePanel";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import Button from "../buttons/Button";
 import { postSnapView } from "../../service/snap/fetchSnap";
 import BellIcon from "../../assets/common/BellIcon";
@@ -186,15 +186,26 @@ const SnapContent = forwardRef<HTMLElement, { content: ContentItem }>(
       return myChoice === variant ? "idle" : "disabled";
     };
 
+    const handleNavigateDetail = () => {
+      if (isAuction && auctionData) {
+        navigate(`/auction/detail/${auctionData.id}`);
+      } else if (!isAuction && boardData) {
+        navigate(`/board/detail/${boardData.boardId}`);
+      }
+    };
+
     return (
       <section
         ref={setRefs}
         id={`${content.type}-${isAuction ? auctionData?.id : boardData?.boardId}`}
-        className="relative h-screen w-full lg:max-w-110 mx-auto bg-neutral-900 flex flex-col snap-start snap-stop-always shrink-0 transform-gpu overflow-hidden"
+        className="relative h-screen w-full lg:max-w-110 mx-auto bg-neutral-900 flex flex-col snap-start snap-stop-always shrink-0 transform-gpu"
         style={{ backfaceVisibility: "hidden", willChange: "transform" }}
       >
-        {/* 미디어 영역 */}
-        <div className="relative flex-1 overflow-hidden bg-neutral-900 flex items-center justify-center">
+        {/* 미디어 영역 - 클릭 시 상세페이지 이동 */}
+        <div
+          className="relative flex-1 overflow-hidden bg-neutral-900 flex items-center justify-center cursor-pointer"
+          onClick={handleNavigateDetail}
+        >
           {!thumbnail ? (
             <div className="text-white text-xs opacity-50">
               미디어를 불러올 수 없습니다.
@@ -215,36 +226,42 @@ const SnapContent = forwardRef<HTMLElement, { content: ContentItem }>(
           )}
 
           {/* 상단 카테고리 오버레이 */}
-          <div className="absolute top-4 left-4">
+          <div className="absolute top-4 right-4">
             <span className="px-3 py-1 bg-primary-accent/70 backdrop-blur-sm rounded-full text-xs text-white font-medium">
               {data.category?.name || "기타"}
             </span>
           </div>
         </div>
 
-        {/* 정보 영역 - 그라데이션 오버레이로 가독성 향상 */}
-        <div className="bg-linear-to-t text-left from-neutral-900 via-neutral-900/95 to-transparent text-white px-4 pb-4 mt-2 relative z-10 space-y-2">
+        {/* 정보 영역 - 클릭 시 상세페이지 이동 */}
+        <div
+          className="bg-linear-to-t text-left from-neutral-900 via-neutral-900/95 to-transparent text-white px-4 pb-4 mt-2 relative z-10 space-y-2 cursor-pointer"
+          onClick={handleNavigateDetail}
+        >
           {/* 작성자 프로필 */}
-          <div className="flex items-center gap-2">
+          <div
+            className="flex items-center gap-2 cursor-pointer group/profile"
+            onClick={(e) => {
+              e.stopPropagation();
+              navigate(`/user/${writer.userId}`);
+            }}
+          >
             {writer?.profileImage ? (
               <img
                 src={normalizeUrl(writer.profileImage, "/icons/user/defaultProfile.svg")}
                 alt={writer.nickname}
-                className="w-8 h-8 rounded-full object-cover bg-neutral-700"
+                className="w-8 h-8 rounded-full object-cover bg-neutral-700 group-hover/profile:opacity-80 transition-opacity"
               />
             ) : (
               <img
                 src="/icons/user/defaultProfile.svg"
                 alt="default profile"
-                className="size-8"
+                className="size-8 group-hover/profile:opacity-80 transition-opacity"
               />
             )}
-            <Link
-              to={`/user/${writer.userId}`}
-              className="font-semibold text-base hover:underline"
-            >
+            <span className="font-semibold text-base group-hover/profile:underline">
               {writer?.nickname || "사용자"}
-            </Link>
+            </span>
           </div>
 
           <div className="px-2">
@@ -402,7 +419,7 @@ const SnapContent = forwardRef<HTMLElement, { content: ContentItem }>(
               url={
                 isAuction
                   ? `${window.location.origin}/auction/detail/${auctionData?.id}`
-                  : `${window.location.origin}/board/${boardData?.boardType.toLowerCase()}/${boardData?.boardId}`
+                  : `${window.location.origin}/board/detail/${boardData?.boardId}`
               }
               imgSize="size-10"
               className="w-13 h-13 rounded-full bg-white/10 lg:bg-black/10 flex items-center justify-center text-white lg:text-grayscale-strong transition-all hover:scale-105"

@@ -1,7 +1,7 @@
 import Header from "../../components/header/Header";
 import BottomNav from "../../components/nav/BottomNav";
 import { Outlet } from "react-router-dom";
-import PostButton from "../../components/buttons/PostButton";
+
 import NotificationToast from "../../components/notification/NotificationToast";
 
 const AuctionLayout = () => {
@@ -9,10 +9,10 @@ const AuctionLayout = () => {
     <div className="flex h-screen flex-col">
       <NotificationToast />
       <Header />
-      <Outlet />
-      <div className="fixed right-6 bottom-24 z-40">
-        <PostButton defaultActive={false} className="lg:hidden" />
+      <div className="flex-1 overflow-y-auto pb-20 lg:pb-0">
+        <Outlet />
       </div>
+
       <BottomNav />
     </div>
   );
