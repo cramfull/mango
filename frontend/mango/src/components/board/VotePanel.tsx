@@ -18,9 +18,9 @@ type VoteMeta = {
 };
 
 type Props = {
-  vote: VoteVariant | null; // ✅ 부모가 내려줌 (단일 소스)
-  counts: VoteCounts; // ✅ 부모가 내려줌 (단일 소스)
-  onVote: (meta: VoteMeta) => Promise<void>; // ✅ 서버 호출+상태반영은 부모에서
+  vote: VoteVariant | null; // 부모가 내려줌 (단일 소스)
+  counts: VoteCounts; // 부모가 내려줌 (단일 소스)
+  onVote: (meta: VoteMeta) => Promise<void>; // 서버 호출+상태반영은 부모에서
   allowUnvote?: boolean;
   className?: string;
   prosLabel?: string;
@@ -29,7 +29,7 @@ type Props = {
 
 const getVoteButtonStyle = (variant: VoteVariant, state: VoteState) => {
   const base =
-    "w-40 h-8 rounded-lg transition-all duration-200 flex items-center justify-center border-2";
+    "w-35 h-8 rounded-lg transition-all duration-200 flex items-center justify-center border-2";
 
   const palette =
     variant === "pros"
@@ -144,12 +144,14 @@ export default function VotePanel({
           <span
             className={voted ? "text-pros-color" : "text-grayscale-dark/60"}
           >
-            {voted ? `${prosPct}%` : "투표 후 결과 확인이 가능합니다."}
+            {voted
+              ? `${prosPct}% (${counts.pros})`
+              : "투표 후 결과 확인이 가능합니다."}
           </span>
           <span
             className={voted ? "text-cons-color" : "text-grayscale-dark/60"}
           >
-            {voted ? `${consPct}%` : ""}
+            {voted ? `${consPct}% (${counts.cons})` : ""}
           </span>
         </div>
       </div>
@@ -173,6 +175,12 @@ export default function VotePanel({
           <ThumbsDownIcon state={getState("cons")} />
         </button>
       </div>
+
+      {voted && (
+        <div className="mt-2 text-right text-xs font-medium text-grayscale-dark/40">
+          {total}명 참여
+        </div>
+      )}
     </section>
   );
 }

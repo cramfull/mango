@@ -10,6 +10,11 @@ type Props = {
   showCount?: boolean; // 경매찜 false, 댓글좋아요 true
 };
 
+const countFormatter = new Intl.NumberFormat("en-US", {
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
+
 export default function LikeButton({
   active,
   onToggle,
@@ -25,7 +30,7 @@ export default function LikeButton({
     : "/icons/like/likeStroke.svg";
 
   const iconSize = Math.round(size * 0.6);
-  const show = showCount && typeof count === "number";
+
 
   return (
     <button
@@ -40,15 +45,15 @@ export default function LikeButton({
       }}
       className={[
         // ✅ 세로 정렬
-        "inline-flex flex-col items-center justify-center",
+        "inline-flex flex-col items-center",
         "rounded-full transition active:scale-90",
         disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer",
         className,
       ].join(" ")}
-      // ✅ 높이는 아이콘+카운트까지 고려해서 자동/최소 높이로
+      // ✅ 높이/패딩 고정 (밀림 방지)
       style={{
-        minHeight: show ? size + 14 : size,
-        padding: show ? "4px 6px" : "0 8px", // showCount일 땐 위아래 여백
+        minHeight: size,
+        padding: "0 8px",
       }}
     >
       <img
@@ -59,9 +64,18 @@ export default function LikeButton({
         draggable={false}
       />
 
-      {show && (
-        <span className="mt-0.5 text-[11px] font-bold leading-none text-rose-500">
-          {count}
+      {showCount && (
+        <span
+          className={[
+            "mt-0.5 text-[10px] font-semibold leading-none",
+            typeof count === "number" && count > 0
+              ? "text-rose-500"
+              : "text-transparent pointer-events-none select-none",
+          ].join(" ")}
+        >
+          {typeof count === "number" && count > 0
+            ? countFormatter.format(count)
+            : "0"}
         </span>
       )}
     </button>

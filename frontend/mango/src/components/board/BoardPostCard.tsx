@@ -1,4 +1,6 @@
 import React from "react";
+import BuyIcon from "../../assets/buy.svg";
+import ByeIcon from "../../assets/bye.svg";
 
 export type CommunityPost = {
   id: number;
@@ -36,6 +38,7 @@ type Props = {
 
   /** block: 홈/그리드 카드, list: 마이페이지/리스트 행 */
   variant?: Variant;
+  type?: "buy" | "bye";
 };
 
 export default function BoardPostCard({
@@ -46,8 +49,10 @@ export default function BoardPostCard({
   footerSlot,
   className = "",
   variant = "block",
+  type = "buy",
 }: Props) {
   const clickable = !!onClick;
+  const defaultImg = type === "bye" ? ByeIcon : BuyIcon;
 
   // ======================= LIST VARIANT (리스트 모양) =======================
   if (variant === "list") {
@@ -66,7 +71,7 @@ export default function BoardPostCard({
         {/* 썸네일 */}
         <div className="h-20 w-20 shrink-0 overflow-hidden rounded-md bg-grayscale-light/30">
           <img
-            src={post.img || "/mango.svg"}
+            src={post.img || defaultImg}
             alt={post.title}
             className="h-full w-full object-cover"
           />
@@ -83,6 +88,9 @@ export default function BoardPostCard({
 
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
+              <div className="text-xs text-grayscale-default/70 mb-0.5">
+                  {post.writer?.nickname || "알 수 없음"}
+              </div>
               <div className="text-base md:text-sm font-semibold truncate">
                 {post.title}
               </div>
@@ -113,40 +121,42 @@ export default function BoardPostCard({
   return (
     <article
       className={[
-        "rounded-md border border-grayscale-light overflow-hidden bg-white",
+        "overflow-hidden bg-white h-full flex flex-col",
         clickable ? "cursor-pointer" : "",
         className,
       ].join(" ")}
       onClick={() => onClick?.(post)}
       role={clickable ? "button" : undefined}
     >
-      <div className="aspect-4/3 bg-grayscale-light/30">
+      <div className="aspect-square bg-black shrink-0 rounded-md overflow-hidden">
         <img
-          src={post.img || "/mango.svg"}
+          src={post.img || defaultImg}
           alt={post.title}
           className="h-full w-full object-cover"
         />
       </div>
 
-      <div className="p-3">
-        {headerSlot ? <div className="mb-2">{headerSlot}</div> : null}
-
-        <div className="flex items-end justify-between gap-2">
-          <div className="text-sm font-semibold truncate">{post.title}</div>
-
-          {children ? (
-            <div
-              className="shrink-0"
-              onClick={(e) => {
-                e.stopPropagation();
-              }}
-            >
-              {children}
-            </div>
-          ) : null}
+      <div className="flex flex-1 flex-col pt-3 text-left">
+        <div className="text-xs text-grayscale-default/60 mb-1">
+          {post.writer?.nickname || "알 수 없음"}
+        </div>
+        {/* 1. 제목 (크게, 2줄) */}
+        <div className="mb-2 truncate break-all text-lg font-bold leading-tight text-grayscale-dark">
+          {post.title}
         </div>
 
-        {footerSlot ? <div className="mt-2">{footerSlot}</div> : null}
+        {/* 2. 카테고리 / 작성일자 (한 줄) */}
+        <div className="mt-auto flex items-center gap-2 text-xs text-grayscale-default">
+          <span className="font-medium text-grayscale-default/80">
+            # {post.categoryName || "기타"}
+          </span>
+          <span className="h-2.5 w-[1px] bg-grayscale-light"></span>
+          <span className="text-grayscale-default/60">
+            {post.created_at
+              ? new Date(post.created_at).toLocaleDateString()
+              : ""}
+          </span>
+        </div>
       </div>
     </article>
   );

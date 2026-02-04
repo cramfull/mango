@@ -48,7 +48,9 @@ const VideoPlayer = ({
 
     if (playing) {
       videoRef.current.play().catch((err) => {
-        console.warn("Video playback failed:", err);
+        if (err.name !== "AbortError") {
+          console.warn("Video playback failed:", err);
+        }
       });
     } else {
       videoRef.current.pause();

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import Button from "../../components/buttons/Button";
 import type { MediaType } from "../../type/media/mediaType";
 import useCategories from "../../hooks/useCategories";
@@ -53,6 +53,9 @@ const AuctionUploadPage = () => {
   const [dateError, setDateError] = useState("");
   const [startPriceError, setStartPriceError] = useState("");
   const [minPriceError, setMinPriceError] = useState("");
+  
+  // Refs
+  const descriptionRef = useRef<HTMLTextAreaElement>(null);
 
   //#endregion
 
@@ -61,7 +64,7 @@ const AuctionUploadPage = () => {
   // Helper for datetime-local min attribute
   const getMinDateTime = () => {
     const now = new Date();
-    now.setMinutes(now.getMinutes() + 15);
+    now.setMinutes(now.getMinutes() + 10);
     return now.toISOString().slice(0, 16);
   };
 
@@ -145,6 +148,17 @@ const AuctionUploadPage = () => {
       // 3. Update Title & Content (Truncate if necessary)
       setTitle(draft.title.slice(0, 30));
       setDescription(draft.content.slice(0, 800));
+      
+      // Auto-resize textarea after AI draft content fill
+      if (descriptionRef.current) {
+         // Tiny delay/tick to allow value update (though React updates state async, ref might need to be set in effect, but usually manual DOM manipulation needs to follow render. For now, we rely on user interaction mostly, but for AI draft it might not auto-resize immediately without effect. However, user didn't critically request AI behavior fix, just input behavior. I will stick to basic requirements first.)
+         setTimeout(() => {
+             if(descriptionRef.current) {
+                 descriptionRef.current.style.height = "auto";
+                 descriptionRef.current.style.height = `${descriptionRef.current.scrollHeight}px`;
+             }
+         }, 0);
+      }
 
       // 4. Map Category
       if (draft.category && categories) {
@@ -211,9 +225,9 @@ const AuctionUploadPage = () => {
     if (startDate) {
       const selectedDate = new Date(startDate);
       const minValidDate = new Date();
-      minValidDate.setMinutes(minValidDate.getMinutes() + 15);
+      minValidDate.setMinutes(minValidDate.getMinutes() + 10);
       if (selectedDate < minValidDate) {
-        setDateError("경매 시작은 현재로부터 최소 15분 이후여야 합니다.");
+        setDateError("경매 시작은 현재로부터 최소 10분 이후여야 합니다.");
         isValid = false;
       } else {
         setDateError("");
@@ -292,7 +306,7 @@ const AuctionUploadPage = () => {
           <section className="flex flex-col gap-4 py-3 font-bold border border-transparent border-b-grayscale-border">
             <div className="flex items-center justify-between">
               <h1 className="text-xl text-left">상품정보</h1>
-              {items.length > 0 && items[0].preview.FileType === "IMAGE" && (
+              {items.length > 0 && items[0].preview.FileType === "IMAGE" ? (
                 <button
                   type="button"
                   onClick={handleAiDraft}
@@ -303,11 +317,22 @@ const AuctionUploadPage = () => {
                     <span className="animate-pulse">AI 분석 중...</span>
                   ) : (
                     <>
-                      <img src="/icons/auction/upload/aiIcon.svg" alt="ai" className="size-4" onError={(e) => (e.currentTarget.style.display = 'none')} />
+                      <img
+                        src="/icons/auction/upload/aiIcon.svg"
+                        alt="ai"
+                        className="size-4"
+                        onError={(e) => (e.currentTarget.style.display = "none")}
+                      />
                       <span>AI 초안 작성</span>
                     </>
                   )}
                 </button>
+              ) : (
+                <div className="flex items-center gap-1">
+                  <span className="text-xs font-medium text-red-500">
+                    * 사진을 1장 이상 등록해주세요
+                  </span>
+                </div>
               )}
             </div>
 
@@ -385,8 +410,11 @@ const AuctionUploadPage = () => {
             </div>
 
             <div className="flex flex-col gap-2">
-              <label htmlFor="title" className="text-left">
-                제목
+              <label htmlFor="title" className="text-left w-full flex justify-between">
+                <span>제목</span>
+                <span className={`text-xs font-normal ${title.length >= 30 ? "text-red-500" : "text-grayscale-default"}`}>
+                     ({title.length}/30)
+                </span>
               </label>
               <input
                 id="title"
@@ -399,15 +427,25 @@ const AuctionUploadPage = () => {
               {titleError && <p className="text-red-500 text-xs text-left px-1">{titleError}</p>}
             </div>
             <div className="flex flex-col gap-2">
-              <label htmlFor="description" className="text-left">
-                설명
+              <label htmlFor="description" className="text-left w-full flex justify-between">
+                <span>설명</span>
+                <span className={`text-xs font-normal ${description.length >= 800 ? "text-red-500" : "text-grayscale-default"}`}>
+                     ({description.length}/800)
+                </span>
               </label>
               <textarea
                 id="description"
+                ref={descriptionRef}
                 value={description}
                 placeholder="설명을 입력해주세요."
-                className="p-3 h-35 resize-none border border-grayscale-light rounded-lg outline-none font-normal"
-                onChange={(e) => setDescription(e.currentTarget.value.slice(0, 800))}
+                className="p-3 min-h-[140px] max-h-[288px] overflow-y-auto resize-none border border-grayscale-light rounded-lg outline-none font-normal"
+                onChange={(e) => {
+                    setDescription(e.currentTarget.value.slice(0, 800));
+                    if (descriptionRef.current) {
+                        descriptionRef.current.style.height = "auto";
+                        descriptionRef.current.style.height = `${descriptionRef.current.scrollHeight}px`;
+                    }
+                }}
               ></textarea>
               {descError && <p className="text-red-500 text-xs text-left px-1">{descError}</p>}
             </div>
