@@ -429,17 +429,19 @@ const SnapContent = forwardRef<HTMLElement, { content: ContentItem }>(
             </span>
           </div>
 
-          {/* 신선도 (Auction) / 총 투표수 (Board) */}
-          <div className="flex flex-col items-center gap-1">
-            <div className="w-13 h-13 rounded-full bg-white/10 lg:bg-black/10 flex flex-col items-center justify-center text-primary-accent lg:text-secondary-accent">
-              <span className="text-base font-bold">
-                {isAuction ? auctionData?.freshness : boardVoteData?.totalCount}
+          {/* 신선도 (Auction 전용) */}
+          {isAuction && (
+            <div className="flex flex-col items-center gap-1">
+              <div className="w-13 h-13 rounded-full bg-white/10 lg:bg-black/10 flex flex-col items-center justify-center text-primary-accent lg:text-secondary-accent">
+                <span className="text-base font-bold">
+                  {auctionData?.freshness}
+                </span>
+              </div>
+              <span className="text-sm text-white lg:text-grayscale-strong font-semibold">
+                신선도
               </span>
             </div>
-            <span className="text-sm text-white lg:text-grayscale-strong font-semibold">
-              {isAuction ? "신선도" : "총 투표"}
-            </span>
-          </div>
+          )}
         </div>
       </section>
     );
