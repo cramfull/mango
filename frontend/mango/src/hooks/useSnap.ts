@@ -12,7 +12,7 @@ export const useSnap = () => {
       queryFn: async () => await getSnapList(isUser),
       initialPageParam: 0,
       getNextPageParam: (lastPage, allPages) =>
-        lastPage.count < 20 ? undefined : allPages.length,
+        lastPage.contents.length === 0 ? undefined : allPages.length,
       select: (data) => {
         const allContents = data.pages.flatMap((page) => page.contents);
         // Use a Set to keep track of unique IDs
