@@ -7,8 +7,10 @@ function App() {
   return (
     <>
     <NotificationToast />
+    <div className="pb-20 lg:pb-0">
       <Outlet />
-      <BottomNav />
+    </div>
+    <BottomNav />
     </>
   );
 }

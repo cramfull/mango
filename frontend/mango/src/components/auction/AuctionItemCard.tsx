@@ -143,11 +143,6 @@ export default function AuctionItemCard({
   }, [isProgress, progressCountdownText, item.endAt]);
 
   const callToggleLike = (next: boolean) => {
-    // if (item.isOwner) {
-    //   showToast("내가 올린 경매는 찜할 수 없어요");
-    //   return;
-    // }
-
     setLikedInner(next);
 
     if (!onToggleLike) return;
@@ -223,25 +218,24 @@ export default function AuctionItemCard({
                   </div>
                 )}
               </div>
-
             </div>
-              {/* 가격 및 시간 정보 (카드 타입과 동기화) */}
-              <div className="mt-1">
-                {/* 3. 종료됨 */}
-                {isExpired && (
-                  <div className="flex items-center justify-between">
-                    <span className="text-base font-bold text-grayscale-default">
-                      판매 종료
-                    </span>
+            {/* 가격 및 시간 정보 (카드 타입과 동기화) */}
+            <div className="mt-1">
+              {/* 3. 종료됨 */}
+              {isExpired && (
+                <div className="flex items-center justify-between">
+                  <span className="text-base font-bold text-grayscale-default">
+                    판매 종료
+                  </span>
 
-                    <LikeButton
-                      active={liked}
-                      size={40}
-                      onToggle={callToggleLike}
-                    />
-                  </div>
-                )}
-              </div>
+                  <LikeButton
+                    active={liked}
+                    size={40}
+                    onToggle={callToggleLike}
+                  />
+                </div>
+              )}
+            </div>
 
             {/* 하단 액션 영역 (정보와 버튼을 한 줄에) */}
             {!isExpired && (

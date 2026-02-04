@@ -208,7 +208,7 @@ export default function AuctionListPage() {
               onClick={() => navigate("/auction/upload")}
               className="rounded-full whitespace-nowrap text-primary-accent px-4 py-2 text-sm font-extrabold"
             >
-              글쓰기
+              경매 등록
             </button>
           )}
         </div>
