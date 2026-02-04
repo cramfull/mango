@@ -115,9 +115,7 @@ const AuctionEditPage = () => {
     const selectedFiles = Array.from(e.target.files).slice(0, availableCount);
 
     const validFiles = selectedFiles.filter(
-      (file) =>
-        (file.type.startsWith("image/") && file.type !== "image/svg+xml") ||
-        file.type.startsWith("video/"),
+      (file) => file.type === "image/jpeg" || file.type === "video/mp4",
     );
 
     const newItems: UploadItem[] = validFiles.map((file) => ({
@@ -381,7 +379,7 @@ const AuctionEditPage = () => {
                 id="previews"
                 className="hidden"
                 multiple
-                accept="image/jpeg,image/png,image/webp,video/*"
+                accept="image/jpeg,video/mp4"
                 onChange={handleAddFiles}
               />
             </div>

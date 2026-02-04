@@ -75,7 +75,7 @@ const AuctionUploadPage = () => {
 
     // Filter valid files (standard images or video, NO SVG)
     const validFiles = selectedFiles.filter(
-      (file) => (file.type.startsWith("image/") && file.type !== "image/svg+xml") || file.type.startsWith("video/"),
+      (file) => file.type === "image/jpeg" || file.type === "video/mp4",
     );
 
     if (validFiles.length === 0) {
@@ -379,7 +379,7 @@ const AuctionUploadPage = () => {
                 id="previews"
                 className="hidden"
                 multiple
-                accept="image/jpeg,image/png,image/webp,video/*"
+                accept="image/jpeg,video/mp4"
                 onChange={handleAddFiles}
               />
             </div>
