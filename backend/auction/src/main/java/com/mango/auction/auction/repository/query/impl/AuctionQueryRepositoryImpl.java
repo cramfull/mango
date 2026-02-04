@@ -438,6 +438,7 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
         jpaQueryFactory
             .update(auction)
             .set(auction.auctionStatus, buildAuctionStatusCase(now))
+            .set(auction.modifiedAt, now)
             .where(auction.id.in(updateTargetIds))
             .execute();
 
