@@ -38,11 +38,17 @@ public class CommentLikeNotificationResolver implements NotificationResolver {
         Comment comment = commentRepository.findById(commentId)
             .orElseThrow(() -> new CustomException(ErrorCode.COMMENT_NOT_FOUND));
 
+        Long receiverId = comment.getUser().getId();
+
+        if (notificationResolverHelper.isSelfNotification(senderId, receiverId)) {
+            return null;
+        }
+
         NotificationPayload payload = notificationResolverHelper.createCommentLikePayload(sender,
             comment.getBoard().getId(), commentId);
 
         return NotificationCommand.builder()
-            .receiverId(comment.getUser().getId())
+            .receiverId(receiverId)
             .notificationCode(NotificationCode.COMMENT_LIKE)
             .payload(payload)
             .message(NotificationCode.COMMENT_LIKE.getMessage())
