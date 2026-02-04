@@ -8,6 +8,7 @@ import com.mango.auction.bid.service.BidService;
 import com.mango.auction.common.dto.BaseResponse;
 import com.mango.auction.common.dto.CursorPageResponseDto;
 import com.mango.auction.common.dto.CursorRequestDto;
+import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -42,7 +43,7 @@ public class BidController {
     @PatchMapping("/{bidId}/deliveries")
     public ResponseEntity<BaseResponse<Void>> updateBidsDelivery(
         @RequestHeader("X-USER-ID") Long userId,
-        @RequestBody DeliveryUpdateRequestDto deliveryUpdateRequestDto,
+        @RequestBody @Valid DeliveryUpdateRequestDto deliveryUpdateRequestDto,
         @PathVariable Long bidId
     ){
         bidService.updateBidsDelivery(userId, bidId,
