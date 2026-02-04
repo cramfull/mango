@@ -100,6 +100,7 @@ export default function UserPage() {
           <UserCard
             variant="web"
             userName={userInfo?.nickname ?? ""}
+            profileImage={userInfo?.profileImage}
             actionLabel="쪽지 보내기"
             onActionClick={() => console.log("쪽지 보내기")}
           />
@@ -132,9 +133,10 @@ export default function UserPage() {
       <AppProfile
         isMyPage={false}
         userName={userInfo?.nickname ?? ""}
+        profileImage={userInfo?.profileImage}
         items={items}
         onBack={() => navigate(-1)}
-        onEditProfile={() => {}}
+        onEditProfile={() => { }}
         sentinelRef={ref}
       />
     );
@@ -149,6 +151,7 @@ export default function UserPage() {
     <AppProfile
       isMyPage={isMyPage}
       userName={userInfo?.nickname ?? ""}
+      profileImage={userInfo?.profileImage}
       items={items}
       onBack={() => setAppScreen("main")}
       onEditProfile={() => navigate(`/user/${userId}/edit`)}
@@ -187,6 +190,7 @@ const AppMain = ({
 const AppProfile = ({
   isMyPage,
   userName,
+  profileImage,
   items,
   onBack,
   onEditProfile,
@@ -194,6 +198,7 @@ const AppProfile = ({
 }: {
   isMyPage: boolean;
   userName: string;
+  profileImage?: string;
   items: AuctionItem[];
   onBack: () => void;
   onEditProfile: () => void;
@@ -212,8 +217,9 @@ const AppProfile = ({
       <UserCard
         variant="app"
         userName={userName}
+        profileImage={profileImage}
         actionLabel={isMyPage ? "프로필 수정" : ""}
-        onActionClick={isMyPage ? onEditProfile : () => {}}
+        onActionClick={isMyPage ? onEditProfile : () => { }}
       />
 
       <div className="mt-6">
