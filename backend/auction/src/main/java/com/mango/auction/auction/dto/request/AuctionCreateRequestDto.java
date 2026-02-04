@@ -39,5 +39,9 @@ public record AuctionCreateRequestDto (
 
     List<Long> mediaIds
 ) implements AuctionPriceRequest {
-
+    public AuctionCreateRequestDto{
+        if (startAt != null) {
+            startAt = startAt.withSecond(0).withNano(0);
+        }
+    }
 }
