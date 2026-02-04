@@ -12,7 +12,7 @@ import jakarta.validation.constraints.Size;
 import java.time.LocalDateTime;
 import org.hibernate.validator.constraints.Range;
 
-@ValidAuctionPrice
+//@ValidAuctionPrice
 public record AuctionUpdateRequestDto(
 
     @NotNull(message = "카테고리 아이디는 필수입니다.")

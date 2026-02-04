@@ -43,6 +43,7 @@ public class AuctionBidService {
     private final BidService bidService;
     private final NotificationService notificationService;
 
+    private static final long ALLOWED_TIME_RANGE = 4;
 
     @DistributedLock(key = "#auctionId")
     public AuctionBidResponseDto executeBidWithLock(Long userId, Long auctionId,
@@ -53,8 +54,15 @@ public class AuctionBidService {
         boolean isRegistered = false;
 
         try {
-            long serverPrice = calculatePrice(auction, arrivalTime);
-            validPrice(auctionBidRequestDto.requestPrice(), serverPrice);
+            long passedTime = Duration.between(auction.getStartAt(), arrivalTime).getSeconds();
+
+            long dropPrice = 0;
+            if (passedTime > 0) {
+                dropPrice = passedTime * auction.getPriceDropPerSecond();
+            }
+
+            long serverPrice = calculatePrice(auction, dropPrice);
+            validPrice(auctionBidRequestDto.requestPrice(), serverPrice, dropPrice);
 
             isRegistered = auctionRedisService.addAuctionWinner(userId, auctionId);
             if (!isRegistered) {
@@ -95,17 +103,15 @@ public class AuctionBidService {
         }
     }
 
-    private long calculatePrice(Auction auction, LocalDateTime arrivalTime) {
-        long passedTime = Duration.between(auction.getStartAt(), arrivalTime).getSeconds();
-        if (passedTime < 0) {
-            return auction.getStartPrice();
-        }
-        long dropPrice = passedTime * auction.getPriceDropPerSecond();
-        return Math.max(auction.getStartPrice() - dropPrice, auction.getMinPrice());
+    private long calculatePrice(Auction auction, long dropPrice) {
+        long rawPrice = Math.max(auction.getStartPrice() - dropPrice, auction.getMinPrice());
+        return Math.round(rawPrice / 10.0) * 10;
     }
 
-    private void validPrice(long requestPrice, long serverPrice) {
-        if (requestPrice < serverPrice) {
+    private void validPrice(long requestPrice, long serverPrice, long priceDropPerSecond) {
+        long maxGap = priceDropPerSecond * ALLOWED_TIME_RANGE; // 허용 가능한 최대 금액 차이
+
+        if (Math.abs(requestPrice - serverPrice) > maxGap) {
             throw new CustomException(ErrorCode.BID_PRICE_TOO_LOW);
         }
     }
