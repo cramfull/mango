@@ -635,9 +635,9 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
     }
     private Expression<Long> countAuctionReminders() {
         return ExpressionUtils.as(
-            JPAExpressions.select(auctionReminder.count())
+            JPAExpressions.select(auctionReminder.user.id.countDistinct())
                 .from(auctionReminder)
-                .where(auctionReminder.auction.eq(auction)),
+                .where(auctionReminder.auction.id.eq(auction.id)),
             "reminderCount"
         );
     }
