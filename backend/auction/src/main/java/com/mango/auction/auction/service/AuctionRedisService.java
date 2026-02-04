@@ -1,5 +1,6 @@
 package com.mango.auction.auction.service;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -36,7 +37,8 @@ public class AuctionRedisService {
     }
 
     public boolean addAuctionWinner(Long userId, Long auctionId) {
-        return redisTemplate.opsForValue().setIfAbsent(AUCTION_WINNER_PREFIX + auctionId.toString(), userId.toString());
+        return redisTemplate.opsForValue().setIfAbsent(AUCTION_WINNER_PREFIX + auctionId.toString(), userId.toString(),
+            Duration.ofHours(24));
     }
 
     public void deleteAuctionWinner(Long auctionId) {

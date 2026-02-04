@@ -731,6 +731,10 @@ public class AuctionServiceImpl implements AuctionService {
         Auction auction = auctionRepository.findById(auctionId)
             .orElseThrow(() -> new CustomException(ErrorCode.AUCTION_NOT_FOUND));
 
+        if (auctionBidRequestDto.requestPrice() < auction.getMinPrice()) {
+            throw new CustomException(ErrorCode.BID_PRICE_TOO_LOW);
+        }
+
         if (validateOwner(auction, userId)) {
             throw new CustomException(ErrorCode.CANNOT_BID_OWN_AUCTION);
         }
