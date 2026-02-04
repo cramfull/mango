@@ -14,7 +14,6 @@ import lombok.Getter;
 import org.hibernate.validator.constraints.Range;
 
 @ValidAuctionPrice
-@Getter
 public record AuctionUpdateRequestDto(
 
     @NotNull(message = "카테고리 아이디는 필수입니다.")
