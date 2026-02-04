@@ -17,7 +17,7 @@ const navClass = ({ isActive }: { isActive: boolean }) =>
   ].join(" ");
 
 const Header = ({ title }: { title?: string }) => {
-  const { accessToken, userType } = useAuthStore();
+  const { accessToken, userType, logout } = useAuthStore();
   const { unreadCount } = useNotificationStore();
   const navigate = useNavigate();
   const location = useLocation();
@@ -364,6 +364,22 @@ const Header = ({ title }: { title?: string }) => {
                 경매 물품 등록
               </Link>
               <span> | </span>
+              {
+                userType === "User" && (
+                  <>
+                    <span
+                      className="cursor-pointer hover:text-black"
+                      onClick={() => {
+                        logout();
+                        navigate("/");
+                      }}
+                    >
+                      로그아웃
+                    </span>         
+                    <span> | </span>
+                 </>
+                )
+              }
               {userType === "User" ? (
                 <div className="flex items-center gap-4">
                   {/* 알람 아이콘 */}
