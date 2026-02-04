@@ -40,7 +40,11 @@ const useAuthStore = create<AuthStore>()(
         }
       },
       logout: async () => {
-        await fetchLogout();
+        try {
+          await fetchLogout();
+        } catch (error) {
+          console.error("Logout API failed:", error);
+        }
         set({
           userType: null,
           accessToken: null,
