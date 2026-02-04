@@ -111,7 +111,7 @@ public class RouteConfig {
 
             // Auction Service Protected (Others)
             .route("auction-service-protected", r -> r
-                .path("/auction/**")
+                .path("/auction/api/**")
                 .filters(f -> f.stripPrefix(1)
                     .filter(
                         authorizationHeaderFilter.apply(new AuthorizationHeaderFilter.Config())))
@@ -119,7 +119,7 @@ public class RouteConfig {
 
             // Media Service Protected
             .route("media-service-protected", r -> r
-                .path("/media/**")
+                .path("/media/api/**")
                 .filters(f -> f.stripPrefix(1)
                     .filter(
                         authorizationHeaderFilter.apply(new AuthorizationHeaderFilter.Config())))
