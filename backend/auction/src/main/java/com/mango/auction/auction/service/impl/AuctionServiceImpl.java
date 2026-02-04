@@ -499,7 +499,8 @@ public class AuctionServiceImpl implements AuctionService {
                             dto.likeCount(),
                             auction.getMediaStatus(), // New Status
                             auction.getTotalMediaCount(), // New Count
-                            auction.getCompletedMediaCount() // New Count
+                            auction.getCompletedMediaCount(), // New Count
+                            dto.bid()
                         ));
                     }
                 }

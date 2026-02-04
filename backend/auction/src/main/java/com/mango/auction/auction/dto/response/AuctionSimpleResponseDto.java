@@ -3,6 +3,7 @@ package com.mango.auction.auction.dto.response;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.mango.auction.auction.entity.Auction;
 import com.mango.auction.auction.entity.AuctionStatus;
+import com.mango.auction.bid.dto.response.BidSimpleResponseDto;
 import com.mango.auction.category.dto.response.CategoryResponseDto;
 import com.mango.auction.media.constant.MediaStatus;
 import java.time.LocalDateTime;
@@ -27,39 +28,23 @@ public record AuctionSimpleResponseDto(
     Long likeCount,
     MediaStatus mediaStatus,
     int totalMediaCount,
-    int completedMediaCount
+    int completedMediaCount,
+
+    BidSimpleResponseDto bid
 ) {
+    public AuctionSimpleResponseDto{
+        if (bid != null && bid.id() == null) {
+            bid = null;
+        }
+    }
+
     public AuctionSimpleResponseDto withViewCount(Long newViewCount) {
         return new AuctionSimpleResponseDto(
             id(), title(), thumbnailUrl(), startPrice(), minPrice(),
             newViewCount,
             openAt(), startAt(), endAt(), auctionStatus(), category(),
             isOwner(), isLiked(), isReminder(), reminderCount(), likeCount(),
-            mediaStatus(), totalMediaCount(), completedMediaCount()
-        );
-    }
-
-    public AuctionSimpleResponseDto from(Auction auction) {
-        return new AuctionSimpleResponseDto(
-            auction.getId(),
-            auction.getTitle(),
-            null,
-            auction.getStartPrice(),
-            auction.getMinPrice(),
-            auction.getViewCount(),
-            auction.getOpenAt(),
-            auction.getStartAt(),
-            auction.getEndAt(),
-            auction.getAuctionStatus(),
-            CategoryResponseDto.from(auction.getCategory()),
-            true,
-            false,
-            false,
-            0L,
-            0L,
-            auction.getMediaStatus(),
-            auction.getTotalMediaCount(),
-            auction.getCompletedMediaCount()
+            mediaStatus(), totalMediaCount(), completedMediaCount(), bid()
         );
     }
 }

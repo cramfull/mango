@@ -1,16 +1,13 @@
 package com.mango.auction.bid.dto.response;
 
-import com.mango.auction.auction.dto.response.AuctionSimpleResponseDto;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.mango.auction.bid.entity.EscrowStatus;
 import java.time.LocalDateTime;
 
-public record BidSimpleResponseDto (
+@JsonInclude(JsonInclude.Include.NON_NULL)
+public record BidSimpleResponseDto(
     Long id,
     Long price,
     EscrowStatus escrowStatus,
-    LocalDateTime createdAt,
-
-    AuctionSimpleResponseDto auctionSimpleResponseDto
-){
-
-}
+    LocalDateTime createdAt
+) {}
