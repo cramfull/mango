@@ -719,8 +719,6 @@ public class AuctionServiceImpl implements AuctionService {
         return auctionReminderRepository.findAuctionReminderTargets(now);
     }
 
-
-
     private boolean isUserBalanceSufficient(Long userBalance, Long auctionPrice) {
         return userBalance >= auctionPrice;
     }
