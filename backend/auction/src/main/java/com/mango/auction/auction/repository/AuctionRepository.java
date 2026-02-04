@@ -12,7 +12,10 @@ public interface AuctionRepository extends JpaRepository<Auction, Long>, Auction
     @Query("SELECT a.id FROM Auction a WHERE a.user.id = :userId")
     List<Long> findAllIdsByUserId(@Param("userId") Long userId);
 
-    @Query(value = "SELECT a.id FROM auctions a ORDER BY RAND() LIMIT :limit", nativeQuery = true)
+    @Query(value = "SELECT a.id FROM auctions a " +
+        "WHERE a.auction_status IN ('READY', 'OPENED', 'PROGRESS') " +
+        "ORDER BY RAND() LIMIT :limit",
+        nativeQuery = true)
     List<Long> findRandomIds(int limit);
 
     @Query("SELECT DISTINCT a FROM Auction a LEFT JOIN FETCH a.productMedia pm LEFT JOIN FETCH pm.media WHERE a.id IN :ids")
