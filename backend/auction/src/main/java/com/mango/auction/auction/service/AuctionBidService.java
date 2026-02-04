@@ -92,8 +92,8 @@ public class AuctionBidService {
                 ChatResponseDto event = new ChatResponseDto(
                     null,
                     auction.getId(),
+                    userId,
                     null,
-                    "SYSTEM",
                     "경매가 낙찰되었습니다.",
                     LocalDateTime.now(),
                     false,
