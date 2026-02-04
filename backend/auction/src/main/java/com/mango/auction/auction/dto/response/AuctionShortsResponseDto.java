@@ -24,7 +24,8 @@ public record AuctionShortsResponseDto(
     LocalDateTime endAt,
     AuctionStatus status,
 
-    Boolean isLiked
+    Boolean isLiked,
+    boolean isReminder
 ) {
 
 }

@@ -3,10 +3,12 @@ package com.mango.auction.bid.controller;
 import com.mango.auction.auction.dto.response.AuctionSimpleResponseDto;
 import com.mango.auction.bid.dto.request.DeliveryUpdateRequestDto;
 import com.mango.auction.bid.dto.response.BidResponseDto;
+import com.mango.auction.bid.dto.response.BidSimpleResponseDto;
 import com.mango.auction.bid.service.BidService;
 import com.mango.auction.common.dto.BaseResponse;
 import com.mango.auction.common.dto.CursorPageResponseDto;
 import com.mango.auction.common.dto.CursorRequestDto;
+import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -41,7 +43,7 @@ public class BidController {
     @PatchMapping("/{bidId}/deliveries")
     public ResponseEntity<BaseResponse<Void>> updateBidsDelivery(
         @RequestHeader("X-USER-ID") Long userId,
-        @RequestBody DeliveryUpdateRequestDto deliveryUpdateRequestDto,
+        @RequestBody @Valid DeliveryUpdateRequestDto deliveryUpdateRequestDto,
         @PathVariable Long bidId
     ){
         bidService.updateBidsDelivery(userId, bidId,
@@ -61,10 +63,13 @@ public class BidController {
     }
 
     @GetMapping("/users")
-    public ResponseEntity<BaseResponse<CursorPageResponseDto<AuctionSimpleResponseDto>>> getUsersBids(
+    public ResponseEntity<BaseResponse<CursorPageResponseDto<BidSimpleResponseDto>>> getUsersBids(
         @RequestHeader("X-USER-ID") Long userId,
         @ModelAttribute CursorRequestDto cursorRequestDto
     ) {
-        return null;
+        CursorPageResponseDto<BidSimpleResponseDto> bids =
+            bidService.getUsersBids(userId, cursorRequestDto);
+
+        return ResponseEntity.ok(BaseResponse.success("낙찰 내역 조회 성공", bids));
     }
 }

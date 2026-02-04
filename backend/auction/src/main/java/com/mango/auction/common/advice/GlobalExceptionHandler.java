@@ -5,6 +5,7 @@ import com.mango.auction.common.exception.CustomException;
 import com.mango.auction.common.exception.ErrorCode;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -25,7 +26,7 @@ public class GlobalExceptionHandler {
             .status(errorCode.getHttpStatus())
             .body(BaseResponse.fail(
                 errorCode.name(),
-                errorCode.getMessage()
+                e.getMessage() != null ? e.getMessage() : errorCode.getMessage()
             ));
     }
 
@@ -62,6 +63,18 @@ public class GlobalExceptionHandler {
         MethodArgumentTypeMismatchException e) {
         ErrorCode errorCode = ErrorCode.BAD_REQUEST;
         return ResponseEntity.status(errorCode.getHttpStatus())
+            .body(BaseResponse.fail(errorCode.name(), errorCode.getMessage()));
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<BaseResponse<?>> handleJsonParseException(
+        HttpMessageNotReadableException e) {
+        log.error("JSON Parse Error: {}", e.getMessage());
+
+        ErrorCode errorCode = ErrorCode.INVALID_FORMAT;
+
+        return ResponseEntity
+            .status(errorCode.getHttpStatus())
             .body(BaseResponse.fail(errorCode.name(), errorCode.getMessage()));
     }
 

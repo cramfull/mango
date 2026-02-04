@@ -24,7 +24,9 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import lombok.RequiredArgsConstructor;
+import org.redisson.api.RBucket;
 import org.redisson.api.RRateLimiter;
 import org.redisson.api.RateIntervalUnit;
 import org.redisson.api.RateType;
@@ -72,7 +74,9 @@ public class ChatMessageServiceImpl implements ChatMessageService {
             nickname,
             chatMessage.getContent(),
             chatMessage.getCreatedAt(),
-            chatRoom.getAuction().getUser().getId().equals(userId)
+            chatRoom.getAuction().getUser().getId().equals(userId),
+            "TALK",
+            null
         );
     }
 
@@ -113,20 +117,28 @@ public class ChatMessageServiceImpl implements ChatMessageService {
 
     @Override
     public boolean isAllowed(Long userId) {
-        String key = ChatConstants.CHAT_USER_LIMITER_PREFIX + userId;
-        RRateLimiter rateLimiter = redissonClient.getRateLimiter(key);
-
-        if (!rateLimiter.isExists()) {
-            rateLimiter.trySetRate(RateType.OVERALL, 3, 1, RateIntervalUnit.SECONDS);
-            rateLimiter.expire(Duration.ofHours(1));
+        String blockKey = ChatConstants.CHAT_USER_BLOCK_PREFIX + userId;
+        
+        // 1. 차단 확인
+        RBucket<String> blockBucket = redissonClient.getBucket(blockKey);
+        if (blockBucket.isExists()) {
+            return false;
         }
 
-        boolean allowed = rateLimiter.tryAcquire();
+        String rateKey = ChatConstants.CHAT_USER_LIMITER_PREFIX + userId;
+        RRateLimiter rateLimiter = redissonClient.getRateLimiter(rateKey);
 
-        if (allowed) {
-            rateLimiter.expire(Duration.ofHours(1));
+        // 2. RateLimiter 설정 (3개 / 5초)
+        rateLimiter.trySetRate(RateType.OVERALL, 3, 5, RateIntervalUnit.SECONDS);
+        rateLimiter.expire(Duration.ofHours(1));
+
+        // 3. 토큰 획득 시도
+        if (!rateLimiter.tryAcquire()) {
+            // 실패 시 10초 차단
+            blockBucket.set("BLOCKED", Duration.ofSeconds(10));
+            return false;
         }
 
-        return allowed;
+        return true;
     }
 }

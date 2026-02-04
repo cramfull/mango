@@ -6,10 +6,12 @@ import com.mango.auction.auction.dto.request.AuctionCreateRequestDto;
 import com.mango.auction.auction.dto.request.AuctionRequestDto;
 import com.mango.auction.auction.dto.request.AuctionUpdateRequestDto;
 import com.mango.auction.auction.dto.response.AuctionBidResponseDto;
+import com.mango.auction.auction.dto.response.AuctionCreateResponseDto;
 import com.mango.auction.auction.dto.response.AuctionDetailResponseDto;
 import com.mango.auction.auction.dto.response.AuctionLikeResponseDto;
 import com.mango.auction.auction.dto.response.AuctionReminderResponseDto;
 import com.mango.auction.auction.dto.response.AuctionSimpleResponseDto;
+import com.mango.auction.auction.dto.response.AuctionUpdateResponseDto;
 import com.mango.auction.auction.dto.response.RecentAuctionResponseDto;
 import com.mango.auction.common.dto.CursorPageResponseDto;
 import com.mango.auction.common.dto.CursorRequestDto;
@@ -18,10 +20,10 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 public interface AuctionService {
-    AuctionDetailResponseDto createAuction(Long userId, AuctionCreateRequestDto auctionCreateRequestDto);
+    AuctionCreateResponseDto createAuction(Long userId, AuctionCreateRequestDto auctionCreateRequestDto);
 
     AuctionDetailResponseDto getAuction(Long userId, Long auctionId);
-    AuctionDetailResponseDto updateAuction(Long userId, Long auctionId, AuctionUpdateRequestDto auctionUpdateRequestDto);
+    AuctionUpdateResponseDto updateAuction(Long userId, Long auctionId, AuctionUpdateRequestDto auctionUpdateRequestDto);
 
     void deleteAuction(Long userId, Long auctionId);
 
@@ -45,7 +47,7 @@ public interface AuctionService {
 
     void cancelAuctionReminder(Long userId, Long auctionId);
 
-    CursorPageResponseDto<AuctionSimpleResponseDto> getUsersAuctions(Long userId, CursorRequestDto cursorRequestDto);
+    CursorPageResponseDto<AuctionSimpleResponseDto> getUsersAuctions(Long userId, Long loginUserId, CursorRequestDto cursorRequestDto);
 
     AuctionBidResponseDto bidsOnAuctions(Long userId, Long auctionId,
         AuctionBidRequestDto auctionBidRequestDto, LocalDateTime arrivalTime);

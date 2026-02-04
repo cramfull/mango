@@ -6,6 +6,7 @@ import com.mango.auction.common.exception.ErrorCode;
 import java.util.List;
 import org.springframework.util.StringUtils;
 
+// RequestParam Dto
 public record AuctionRequestDto(
     List<Long> categoryIds,
     String status,
@@ -26,7 +27,7 @@ public record AuctionRequestDto(
         }
 
         if (StringUtils.hasText(status)) {
-            if ("PAST".equalsIgnoreCase(status.trim())) {
+            if (!"PAST".equalsIgnoreCase(status.trim())) {
                 try {
                     AuctionStatus.valueOf(status.toUpperCase().trim());
                 } catch (IllegalArgumentException e) {

@@ -25,8 +25,8 @@ public class DistributedLockAspect {
 
         try{
             // 사용자는 1초 점유, 최대 4초 대기
-            boolean isLocked = lock.tryLock(4, 1, TimeUnit.SECONDS);
-            if(isLocked){
+            boolean isLocked = lock.tryLock(4, 10, TimeUnit.SECONDS);
+            if(!isLocked){
                 throw new CustomException(ErrorCode.BID_PROCESS_BUSY);
             }
             return aopForTransaction.proceed(joinPoint);

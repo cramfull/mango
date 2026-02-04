@@ -55,4 +55,9 @@ public class AuctionShortsServiceImpl implements AuctionShortsService {
         Long userId) {
         return auctionRepository.findAllShorts(userId, auctionIdList);
     }
+
+    @Override
+    public List<Long> getRandomIds(int limit) {
+        return auctionRepository.findRandomIds(limit);
+    }
 }

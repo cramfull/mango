@@ -4,6 +4,7 @@ import com.mango.auction.auction.dto.response.AuctionSimpleResponseDto;
 import com.mango.auction.auction.entity.Auction;
 import com.mango.auction.bid.dto.request.DeliveryUpdateRequestDto;
 import com.mango.auction.bid.dto.response.BidResponseDto;
+import com.mango.auction.bid.dto.response.BidSimpleResponseDto;
 import com.mango.auction.bid.entity.Bid;
 import com.mango.auction.common.dto.CursorPageResponseDto;
 import com.mango.auction.common.dto.CursorRequestDto;
@@ -20,6 +21,6 @@ public interface BidService {
 
     void buyerConfirmBids(Long userId, Long bidId);
 
-    CursorPageResponseDto<AuctionSimpleResponseDto> getUsersBids(Long userId,
+    CursorPageResponseDto<BidSimpleResponseDto> getUsersBids(Long userId,
         CursorRequestDto cursorRequestDto);
 }

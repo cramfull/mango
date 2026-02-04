@@ -1,9 +1,7 @@
 package com.mango.auction.bid.service.impl;
 
-import com.mango.auction.auction.dto.response.AuctionLikeResponseDto;
-import com.mango.auction.auction.dto.response.AuctionSimpleResponseDto;
+
 import com.mango.auction.auction.entity.Auction;
-import com.mango.auction.auction.repository.AuctionRepository;
 import com.mango.auction.balance.entity.AdminBalanceHistory;
 import com.mango.auction.balance.entity.AdminBalanceType;
 import com.mango.auction.balance.entity.Balance;
@@ -12,6 +10,7 @@ import com.mango.auction.balance.repository.AdminBalanceHistoryRepository;
 import com.mango.auction.balance.repository.BalanceRepository;
 import com.mango.auction.bid.dto.request.DeliveryUpdateRequestDto;
 import com.mango.auction.bid.dto.response.BidResponseDto;
+import com.mango.auction.bid.dto.response.BidSimpleResponseDto;
 import com.mango.auction.bid.entity.Bid;
 import com.mango.auction.bid.entity.Delivery;
 import com.mango.auction.bid.repository.BidRepository;
@@ -64,26 +63,38 @@ public class BidServiceImpl implements BidService {
     public BidResponseDto getBidDetail(Long userId, Long bidId) {
         User user = userRepository.findById(userId)
             .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
-        Bid bid = bidRepository.findById(bidId).orElseThrow(
+
+        Bid bid = bidRepository.findBidFetch(bidId).orElseThrow(
             () -> new CustomException(ErrorCode.BID_NOT_FOUND));
 
-        if (!bid.getUser().getId().equals(userId)) {
+        Long buyerId = bid.getUser().getId();
+        Long sellerId = bid.getAuction().getUser().getId();
+
+        if (!buyerId.equals(userId) && !sellerId.equals(userId)) {
             throw new CustomException(ErrorCode.FORBIDDEN, "유효하지 않은 접근입니다.");
         }
         Delivery delivery = deliveryRepository.findByBidId(bidId)
             .orElseThrow(()-> new CustomException(ErrorCode.DELIVERY_NOT_FOUND));
-        Address userAddress = addressRepository.findByUserIdAndAddressAndAddressDetail(
-            userId, delivery.getAddress(),
-            delivery.getAddressDetail());
 
-        return BidResponseDto.from(bid, delivery, userAddress);
+        Address userAddress = null;
+
+        if (userId.equals(buyerId)) {
+            userAddress = addressRepository.findByUserIdAndAddressAndAddressDetail(
+                userId, delivery.getAddress(),
+                delivery.getAddressDetail());
+        }
+
+        return (userAddress == null) ?
+            BidResponseDto.from(bid, delivery) :
+            BidResponseDto.from(bid, delivery, userAddress);
     }
 
     @Override
     public void updateBidsDelivery(Long userId, Long bidId, DeliveryUpdateRequestDto deliveryUpdateRequestDto) {
         User user = userRepository.findById(userId)
             .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
-        Bid bid = bidRepository.findById(bidId).orElseThrow(
+
+        Bid bid = bidRepository.findBidFetch(bidId).orElseThrow(
             () -> new CustomException(ErrorCode.BID_NOT_FOUND));
 
         if (!bidRepository.isSeller(userId, bidId)) {
@@ -102,7 +113,8 @@ public class BidServiceImpl implements BidService {
     public void buyerConfirmBids(Long userId, Long bidId) {
         User user = userRepository.findById(userId)
             .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
-        Bid bid = bidRepository.findById(bidId).orElseThrow(
+
+        Bid bid = bidRepository.findBidFetch(bidId).orElseThrow(
             () -> new CustomException(ErrorCode.BID_NOT_FOUND));
 
         if (!bid.getUser().getId().equals(userId)) {
@@ -134,26 +146,28 @@ public class BidServiceImpl implements BidService {
     }
 
     @Override
-    public CursorPageResponseDto<AuctionSimpleResponseDto> getUsersBids(Long userId,
+    public CursorPageResponseDto<BidSimpleResponseDto> getUsersBids(Long userId,
         CursorRequestDto cursorRequestDto) {
-        List<AuctionSimpleResponseDto> contents = bidRepository.findAllUsersBids(userId);
+        User user = userRepository.findById(userId)
+            .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
 
-        // 개발 중
-//        boolean hasNext = contents.size() > cursorRequestDto.size();
-//        if (hasNext) {
-//            contents.remove(cursorRequestDto.size().intValue());
-//        }
-//
-//        Long nextCursorId = null;
-//        if (hasNext && !contents.isEmpty()) {
-//            AuctionSimpleResponseDto lastItem = contents.get(contents.size() - 1);
-//            nextCursorId = lastItem.id();
-//        }
-//        return CursorPageResponseDto.of(
-//            CursorInfo.of(hasNext, nextCursorId, null),
-//            new SortInfo("createdAt", "desc"),
-//            contents
-//        );
-        return null;
+        List<BidSimpleResponseDto> contents = bidRepository.findAllUsersBids(userId, cursorRequestDto);
+
+        boolean hasNext = contents.size() > cursorRequestDto.size();
+        if (hasNext) {
+            contents.remove(cursorRequestDto.size().intValue());
+        }
+
+        Long nextCursorId = null;
+        if (hasNext && !contents.isEmpty()) {
+            BidSimpleResponseDto lastItem = contents.get(contents.size() - 1);
+            nextCursorId = lastItem.id();
+        }
+        return CursorPageResponseDto.of(
+            CursorInfo.of(hasNext, nextCursorId, null),
+            new SortInfo("createdAt", "desc"),
+            contents
+        );
     }
+
 }
