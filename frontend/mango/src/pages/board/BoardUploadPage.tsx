@@ -426,12 +426,22 @@ const BoardUploadPage = () => {
                     />
                   ) : (
                     <div className="relative w-full h-full">
-                      <video
-                        src={item.preview.url}
-                        className="w-full h-full object-cover"
-                        muted
-                        playsInline
-                      />
+                      {/\.(jpg|jpeg|png|gif|webp)(\?.*)?$/i.test(
+                        item.preview.url
+                      ) ? (
+                        <img
+                          src={item.preview.url}
+                          alt="video thumbnail"
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <video
+                          src={item.preview.url}
+                          className="w-full h-full object-cover"
+                          muted
+                          playsInline
+                        />
+                      )}
                       <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                         <img
                           src="/icons/auction/upload/videoUploadIcon.svg"

@@ -64,7 +64,7 @@ const AuctionUploadPage = () => {
   // Helper for datetime-local min attribute
   const getMinDateTime = () => {
     const now = new Date();
-    now.setMinutes(now.getMinutes() + 15);
+    now.setMinutes(now.getMinutes() + 10);
     return now.toISOString().slice(0, 16);
   };
 
@@ -225,9 +225,9 @@ const AuctionUploadPage = () => {
     if (startDate) {
       const selectedDate = new Date(startDate);
       const minValidDate = new Date();
-      minValidDate.setMinutes(minValidDate.getMinutes() + 15);
+      minValidDate.setMinutes(minValidDate.getMinutes() + 10);
       if (selectedDate < minValidDate) {
-        setDateError("경매 시작은 현재로부터 최소 15분 이후여야 합니다.");
+        setDateError("경매 시작은 현재로부터 최소 10분 이후여야 합니다.");
         isValid = false;
       } else {
         setDateError("");
@@ -519,6 +519,7 @@ const AuctionUploadPage = () => {
                 type="datetime-local"
                 value={startDate}
                 min={getMinDateTime()}
+                step={600}
                 onChange={(e) => setStartDate(e.currentTarget.value)}
                 placeholder="날짜 및 시간 선택"
                 className="p-3 border border-grayscale-light rounded-lg outline-none font-normal accent-primary-accent"
