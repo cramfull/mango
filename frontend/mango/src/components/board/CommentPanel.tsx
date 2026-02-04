@@ -1,4 +1,5 @@
 import { useMemo, useState, useRef, useEffect } from "react";
+import { createPortal } from "react-dom";
 import LikeButton from "../buttons/LikeButton";
 import FilterIcon from "/icons/board/filter.svg";
 import SendIcon from "/icons/board/send.svg";
@@ -291,7 +292,7 @@ export default function CommentPanel({
       {/* 리스트 */}
       <div 
         ref={listRef}
-        className="flex-1 min-h-0 overflow-y-auto px-5 py-4 [&::-webkit-scrollbar]:hidden"
+        className="flex-1 min-h-0 overflow-y-auto px-3 py-4 [&::-webkit-scrollbar]:hidden"
       >
         <div className="space-y-4">
           {topLevel.map((c) => {
@@ -316,20 +317,12 @@ export default function CommentPanel({
                 ].join(" ")}
               >
                 {/* ===== 1줄 ===== */}
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex items-start justify-between gap-3">
                   {/* 왼쪽: 닉네임 + 댓글 */}
-                  <div className="flex min-w-0 items-center gap-2 text-[14px] leading-5 text-grayscale-dark">
-                    <span className="shrink-0 font-extrabold">
-                      {c.user.nickname}
-                    </span>
-                    {isAuthor && (
-                      <span className="shrink-0 rounded-full bg-grayscale-light/40 px-1 py-0.5 text-[11px] font-bold text-grayscale-dark/70">
-                        글쓴이
-                      </span>
-                    )}
-
+                  {/* 왼쪽: 닉네임 + 댓글 */}
+                  <div className="flex-1 min-w-0 text-left text-[14px] leading-6 text-grayscale-dark">
                     {editingId === c.id ? (
-                      <span className="inline-flex min-w-0 flex-1 items-center gap-2">
+                      <div className="flex items-center gap-2">
                         <input
                           value={editingValue}
                           onChange={handleEditChange}
@@ -350,42 +343,31 @@ export default function CommentPanel({
                         >
                           취소
                         </button>
-                      </span>
+                      </div>
                     ) : (
-                      <span className="min-w-0 flex-1 truncate font-medium">
-                        {c.content}
-                      </span>
+                      <div className="break-all whitespace-pre-wrap">
+                        <span className="font-extrabold">
+                          {c.user.nickname}
+                        </span>
+                        {isAuthor && (
+                          <img
+                            src="/icons/user/edit.svg"
+                            alt="writer"
+                            className="inline-block w-3 h-3 opacity-50 ml-1 mb-1 align-middle"
+                          />
+                        )}
+                        <span className="font-medium ml-2">{c.content}</span>
+                      </div>
                     )}
                   </div>
 
                   {/* 오른쪽: 수정/삭제 + 하트 */}
-                  <div className="flex shrink-0 items-center gap-2">
-                    {isMine && editingId !== c.id && (
-                      <>
-                        <button
-                          type="button"
-                          className="text-[12px] font-bold text-grayscale-dark/50 hover:text-grayscale-dark/70"
-                          onClick={() => startEdit(c)}
-                        >
-                          수정
-                        </button>
-                        <button
-                          type="button"
-                          className="text-[12px] font-bold text-grayscale-dark/50 hover:text-grayscale-dark/70"
-                          onClick={async () => {
-                            if (!onDelete) return;
-                            await onDelete(c.id);
-                          }}
-                        >
-                          삭제
-                        </button>
-                      </>
-                    )}
-
+                  <div className="flex shrink-0 items-start pl-1">
                     <LikeButton
                       active={c.likedByMe}
                       count={c.likesTotalCount}
                       showCount
+                      size={24}
                       onToggle={(next) => onToggleLike(c.id, next)}
                       className="self-center leading-none"
                     />
@@ -393,13 +375,25 @@ export default function CommentPanel({
                 </div>
 
                 {/* ===== 2줄 ===== */}
-                <button
-                  type="button"
-                  onClick={() => startReply(c)}
-                  className="mt-0.5 text-left text-[12px] font-bold text-grayscale-dark/50 hover:text-grayscale-dark/70"
-                >
-                  답글 달기
-                </button>
+                <div className="mt-0.5 flex items-center justify-between">
+                  <button
+                    type="button"
+                    onClick={() => startReply(c)}
+                    className="text-left text-[12px] font-bold text-grayscale-dark/50 hover:text-grayscale-dark/70"
+                  >
+                    답글 달기
+                  </button>
+
+                  {isMine && editingId !== c.id && (
+                    <CommentActionMenu
+                      onEdit={() => startEdit(c)}
+                      onDelete={async () => {
+                        if (!onDelete) return;
+                        await onDelete(c.id);
+                      }}
+                    />
+                  )}
+                </div>
                 {/* ===== 대댓글(더보기/접기) ===== */}
                 {(hasReplies || (c.replyCount || 0) > 0) && (
                   <div className="mt-1 pl-2">
@@ -429,14 +423,10 @@ export default function CommentPanel({
                               ].join(" ")}
                             >
                               {/* 1줄: 닉네임+내용 + 수정/삭제 + 좋아요(원하면) */}
-                              <div className="flex items-center justify-between gap-3">
-                                <div className="flex min-w-0 items-center gap-2 text-[14px] leading-5 text-grayscale-dark">
-                                  <span className="shrink-0 font-extrabold">
-                                    {r.user.nickname}
-                                  </span>
-
+                              <div className="flex items-start justify-between gap-1">
+                                <div className="flex-1 min-w-0 text-left text-[14px] leading-6 text-grayscale-dark">
                                   {editingId === r.id ? (
-                                    <span className="inline-flex min-w-0 flex-1 items-center gap-2">
+                                    <div className="flex items-center gap-2">
                                       <input
                                         value={editingValue}
                                         onChange={(e) =>
@@ -459,46 +449,41 @@ export default function CommentPanel({
                                       >
                                         취소
                                       </button>
-                                    </span>
+                                    </div>
                                   ) : (
-                                    <span className="min-w-0 flex-1 truncate font-medium">
-                                      {r.content}
-                                    </span>
+                                    <div className="break-all whitespace-pre-wrap">
+                                      <span className="font-extrabold mr-2">
+                                        {r.user.nickname}
+                                      </span>
+                                      <span className="font-medium">{r.content}</span>
+                                    </div>
                                   )}
                                 </div>
 
-                                <div className="flex shrink-0 items-center gap-2">
-                                  {isReplyMine && editingId !== r.id && (
-                                    <>
-                                      <button
-                                        type="button"
-                                        className="text-[12px] font-bold text-grayscale-dark/50 hover:text-grayscale-dark/70"
-                                        onClick={() => startEdit(r)}
-                                      >
-                                        수정
-                                      </button>
-                                      <button
-                                        type="button"
-                                        className="text-[12px] font-bold text-grayscale-dark/50 hover:text-grayscale-dark/70"
-                                        onClick={async () => {
-                                          if (!onDelete) return;
-                                          await onDelete(r.id);
-                                        }}
-                                      >
-                                        삭제
-                                      </button>
-                                    </>
-                                  )}
-
+                                <div className="flex shrink-0 items-start pl-1">
                                   <LikeButton
                                     active={r.likedByMe}
                                     count={r.likesTotalCount}
                                     showCount
+                                    size={24}
                                     onToggle={(next) => onToggleLike(r.id, next)}
                                     className="self-center leading-none"
                                   />
                                 </div>
                               </div>
+                              
+                              {/* 답글 하단: 수정/삭제 */}
+                              {isReplyMine && editingId !== r.id && (
+                                <div className="mt-0.5 flex justify-end">
+                                  <CommentActionMenu
+                                    onEdit={() => startEdit(r)}
+                                    onDelete={async () => {
+                                      if (!onDelete) return;
+                                      await onDelete(r.id);
+                                    }}
+                                  />
+                                </div>
+                              )}
                             </div>
                           );
                         })}
@@ -523,7 +508,7 @@ export default function CommentPanel({
       </div>
 
       {/* 입력바 */}
-      <div className="border-t border-grayscale-light bg-white px-5 py-4 shrink-0">
+      <div className="border-t border-grayscale-light bg-white px-3 py-4 shrink-0">
         {replyTo && (
           <div className="mb-2 flex items-center justify-between rounded-xl bg-primary-accent/10 px-3 py-2">
             <div className="min-w-0 text-[12px] font-extrabold text-primary-accent">
@@ -569,5 +554,109 @@ export default function CommentPanel({
         </div>
       </div>
     </div>
+  );
+}
+
+function CommentActionMenu({
+  onEdit,
+  onDelete,
+}: {
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const [menuPos, setMenuPos] = useState<{
+    bottom?: number;
+    right?: number;
+  }>({});
+
+  const toggleOpen = () => {
+    if (isOpen) {
+      setIsOpen(false);
+      return;
+    }
+    if (buttonRef.current) {
+      const rect = buttonRef.current.getBoundingClientRect();
+      // 화면 기준 위쪽으로 열리도록 계산 (Fixed Position)
+      // bottom 값 = 전체 높이 - 버튼의 상단 위치 + 여백
+      setMenuPos({
+        bottom: window.innerHeight - rect.top + 4,
+        right: document.documentElement.clientWidth - rect.right,
+      });
+      setIsOpen(true);
+    }
+  };
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (
+        menuRef.current &&
+        !menuRef.current.contains(event.target as Node) &&
+        buttonRef.current &&
+        !buttonRef.current.contains(event.target as Node)
+      ) {
+        setIsOpen(false);
+      }
+    };
+
+    const handleScroll = () => setIsOpen(false);
+
+    if (isOpen) {
+      document.addEventListener("mousedown", handleClickOutside);
+      window.addEventListener("scroll", handleScroll, true);
+    }
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      window.removeEventListener("scroll", handleScroll, true);
+    };
+  }, [isOpen]);
+
+  return (
+    <>
+      <button
+        ref={buttonRef}
+        type="button"
+        onClick={toggleOpen}
+        className="p-1 px-2 text-grayscale-dark/50 hover:bg-grayscale-light/30 hover:text-grayscale-dark rounded"
+      >
+        <span className="text-lg font-bold leading-none">⋯</span>
+      </button>
+
+      {isOpen &&
+        createPortal(
+          <div
+            ref={menuRef}
+            className="fixed z-[9999] w-20 overflow-hidden rounded-md border border-grayscale-light bg-white shadow-lg"
+            style={{
+              bottom: menuPos.bottom,
+              right: menuPos.right,
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => {
+                onEdit();
+                setIsOpen(false);
+              }}
+              className="w-full px-3 py-2 text-left text-[12px] hover:bg-grayscale-light/30"
+            >
+              수정
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onDelete();
+                setIsOpen(false);
+              }}
+              className="w-full px-3 py-2 text-left text-[12px] text-red-500 hover:bg-grayscale-light/30"
+            >
+              삭제
+            </button>
+          </div>,
+          document.body
+        )}
+    </>
   );
 }
