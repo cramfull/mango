@@ -215,6 +215,7 @@ const SideMenu: React.FC<Props> = ({
         userName={userName}
         actionLabel="프로필 수정"
         onActionClick={goEdit}
+        onUserClick={() => navigate(base)}
       />
 
       <Section title="나의 거래" view="web">
