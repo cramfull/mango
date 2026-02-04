@@ -22,6 +22,7 @@ import com.mango.auction.common.dto.CursorRequestDto;
 import com.mango.auction.common.dto.SortInfo;
 import com.mango.auction.common.exception.CustomException;
 import com.mango.auction.common.exception.ErrorCode;
+import com.mango.auction.notification.message.NotificationCode;
 import com.mango.auction.notification.service.NotificationService;
 import com.mango.auction.user.entity.Address;
 import com.mango.auction.user.entity.User;
@@ -103,10 +104,17 @@ public class BidServiceImpl implements BidService {
         Delivery delivery = deliveryRepository.findByBidId(bidId)
             .orElseThrow(()-> new CustomException(ErrorCode.DELIVERY_NOT_FOUND));
 
+        boolean isDeliveryExist = delivery.getCourier()==null && delivery.getTrackingNumber()==null;
+
+        NotificationCode type = NotificationCode.DELIVERY_NEW;
+        if(isDeliveryExist){
+            type = NotificationCode.DELIVERY_UPDATE;
+        }
+
         delivery.updateBySeller(deliveryUpdateRequestDto.courier(),
             deliveryUpdateRequestDto.trackingNumber());
 
-        notificationService.sendDeliveryResult(bid.getUser().getId(), bid.getId(),bid.getAuction().getTitle());
+        notificationService.sendDeliveryResult(bid.getUser().getId(), bid.getId(),bid.getAuction().getTitle(), type);
     }
 
     @Override

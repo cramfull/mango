@@ -10,5 +10,5 @@ public interface NotificationService {
 
     void sendBidResult(Long receiverId, Long bidId, Long auctionId, String auctionTitle, AuctionStatus auctionStatus);
 
-    void sendDeliveryResult(Long receiverId, Long bidId, String auctionTitle);
+    void sendDeliveryResult(Long receiverId, Long bidId, String auctionTitle, NotificationCode type);
 }

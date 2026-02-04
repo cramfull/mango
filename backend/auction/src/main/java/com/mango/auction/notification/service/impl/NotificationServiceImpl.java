@@ -70,13 +70,13 @@ public class NotificationServiceImpl implements NotificationService {
     }
 
     @Override
-    public void sendDeliveryResult(Long receiverId, Long bidId, String auctionTitle) {
+    public void sendDeliveryResult(Long receiverId, Long bidId, String auctionTitle, NotificationCode type) {
         Map<String, Object> payload = notificationPayloadBuilder.delivery(
             bidId,
             auctionTitle
         );
 
-        NotificationMessage message = NotificationMessage.create(receiverId, NotificationCode.DELIVERY_OK, payload);
+        NotificationMessage message = NotificationMessage.create(receiverId, type, payload);
         rabbitMessageSender.send(message);
     }
 }
