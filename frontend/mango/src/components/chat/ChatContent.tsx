@@ -33,6 +33,26 @@ const ChatContent = ({
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const observer = new ResizeObserver(() => {
+      // Container height changed (likely due to input expansion)
+      // Force scroll to bottom to "push" content up
+      if (container) {
+        container.scrollTo({
+          top: container.scrollHeight,
+          behavior: "instant",
+        });
+      }
+    });
+
+    observer.observe(container);
+
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
     if (containerRef.current) {
       containerRef.current.scrollTop = containerRef.current.scrollHeight;
     }
@@ -58,7 +78,7 @@ const ChatContent = ({
   return (
     <div
       ref={containerRef}
-      className="flex-1 flex flex-col w-full px-6 mt-4 overflow-y-auto scrollbar-hide"
+      className="flex-1 flex flex-col w-full px-6 mt-4 overflow-y-auto scrollbar-hide min-h-0"
     >
       {/* 👇 observer 대상 (맨 위에 있어야 함) */}
       <div ref={ref} className="py-2 text-center text-xs text-gray-400">
@@ -70,7 +90,13 @@ const ChatContent = ({
             className="flex flex-col text-left"
             key={`messages-${index}`}
           >
-            {item.isSeller ? (
+            {item.type === "SYSTEM_EVENT" ? (
+              <div className="flex justify-center my-2">
+                <span className="text-sm text-grayscale-warm bg-grayscale-bg px-3 py-1 rounded-full">
+                  {item.content}
+                </span>
+              </div>
+            ) : item.isSeller ? (
               <p className="text-base break-all text-grayscale-dark">
                 <span className="font-bold">
                   {`${item.nickname}(판매자)`}
