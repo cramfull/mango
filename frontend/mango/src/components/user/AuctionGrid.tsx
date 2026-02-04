@@ -19,14 +19,8 @@ type Props = {
 const AuctionGrid = ({ title, items, columns = 4, onItemClick }: Props) => {
   const navigate = useNavigate();
 
-  const gridCols =
-    columns === 2
-      ? "grid-cols-2"
-      : columns === 3
-        ? "grid-cols-3"
-        : columns === 5
-          ? "grid-cols-5"
-          : "grid-cols-4";
+  // Columns prop is ignored in favor of auto-fill responsive behavior
+  // const gridCols = ... (Removed)
 
   const handleItemClick = (item: AuctionItem) => {
     if (onItemClick) {
@@ -45,7 +39,7 @@ const AuctionGrid = ({ title, items, columns = 4, onItemClick }: Props) => {
           해당 유저가 올린 경매가 없습니다!
         </div>
       ) : (
-        <div className={`grid ${gridCols} gap-1.5`}>
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-3 md:gap-4">
           {items.map((item) => {
             const status = String(item.status).toUpperCase();
             const isReady = status === "READY";
@@ -68,13 +62,13 @@ const AuctionGrid = ({ title, items, columns = 4, onItemClick }: Props) => {
             return (
               <div
                 key={item.id}
-                className="relative aspect-square overflow-hidden bg-grayscale-light/30 cursor-pointer group"
+                className="relative aspect-square overflow-hidden bg-grayscale-light/30 cursor-pointer group rounded-xl border border-black/5"
                 onClick={() => handleItemClick(item)}
               >
                 <img
                   src={normalizeUrl(item.img)}
                   alt={item.title}
-                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  className="h-full w-full object-cover"
                   draggable={false}
                 />
                 {isEnded && (
