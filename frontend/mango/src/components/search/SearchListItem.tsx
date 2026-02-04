@@ -24,10 +24,8 @@ const SearchListItem = ({ item, type }: SearchListItemProps) => {
     } else if (!isAuction && boardItem) {
         // boardId가 있으면 boardId를, 없으면 id를 사용 (API 응답 확인 필요)
         const targetId = boardItem.boardId || item.id;
-        if (type === 'buy') {
-            navigate(`/board/buy/${targetId}`);
-        } else {
-            navigate(`/board/bye/${targetId}`);
+        if (targetId) {
+            navigate(`/board/detail/${targetId}`);
         }
     }
   };
