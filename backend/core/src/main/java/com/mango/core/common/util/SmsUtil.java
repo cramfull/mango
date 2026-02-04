@@ -44,6 +44,7 @@ public class SmsUtil {
         try {
             messageService.send(message);
         } catch (Exception e) {
+            log.error("[SMS 발송 실패 상세 사유]: {}", e.getMessage());
             throw new CustomException(ErrorCode.AUTH_CODE_SEND_FAILED);
         }
     }
