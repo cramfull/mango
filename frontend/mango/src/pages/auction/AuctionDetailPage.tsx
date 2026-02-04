@@ -159,8 +159,24 @@ const AuctionDetailPage = () => {
     }
   }, [id]);
 
-  if (loading) return <div>로딩 중...</div>;
-  if (!auctionDetail) return <div>데이터를 찾을 수 없습니다.</div>;
+  if (loading) return <div className="py-20 text-center">로딩 중...</div>;
+
+  if (!auctionDetail) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[50vh] gap-4 px-4">
+        <div className="text-xl font-bold text-grayscale-dark text-center">
+          존재하지 않거나 삭제된 경매입니다.
+        </div>
+        <Button
+          onClick={() => navigate("/auction")}
+          variant="primary"
+          className="!w-fit px-6"
+        >
+          목록으로 돌아가기
+        </Button>
+      </div>
+    );
+  }
 
   const shareData = {
     title: `${auctionDetail.title}`,
