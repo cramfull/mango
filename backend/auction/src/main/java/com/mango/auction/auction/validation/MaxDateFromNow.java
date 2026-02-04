@@ -16,5 +16,5 @@ public @interface MaxDateFromNow {
     Class<?>[] groups() default {};
     Class<? extends Payload>[] payload() default {};
 
-    int months() default 90; // 기본 3개월
+    int days() default 90; // 기본 3개월
 }

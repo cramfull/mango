@@ -10,7 +10,7 @@ public class MaxDateFromNowValidator implements ConstraintValidator<MaxDateFromN
 
     @Override
     public void initialize(MaxDateFromNow constraintAnnotation) {
-        this.days = constraintAnnotation.months();
+        this.days = constraintAnnotation.days();
     }
 
     @Override
