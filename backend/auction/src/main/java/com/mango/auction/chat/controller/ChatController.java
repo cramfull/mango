@@ -33,8 +33,9 @@ public class ChatController {
         Long userId = (Long) accessor.getSessionAttributes().get("userId");
         String nickname = (String) accessor.getSessionAttributes().get("nickname");
 
-        if (!chatMessageService.isAllowed(userId)) {
-            sendErrorMessage(userId, "TOO_MANY_REQUESTS", "메시지 전송이 너무 빠릅니다.");
+        long retryAfter = chatMessageService.getRetrySeconds(userId);
+        if (retryAfter > 0) {
+            sendErrorMessage(userId, "TOO_MANY_REQUESTS", "메시지 전송이 너무 빠릅니다.", (int) retryAfter);
             return;
         }
         ChatResponseDto responseDto = chatMessageService.saveAndConvert(roomId, userId, nickname,
@@ -43,11 +44,12 @@ public class ChatController {
         redisPublisherService.publish(roomId, responseDto);
     }
 
-    private void sendErrorMessage(Long userId, String errorCode, String errorMessage) {
+    private void sendErrorMessage(Long userId, String errorCode, String errorMessage, Integer retryAfter) {
         ErrorResponseDto errorDto = new ErrorResponseDto(
             errorCode,
             errorMessage,
-            LocalDateTime.now()
+            LocalDateTime.now(),
+            retryAfter
         );
         messagingTemplate.convertAndSendToUser(userId.toString(), "/queue/errors", errorDto);
     }
@@ -56,7 +58,7 @@ public class ChatController {
     public void handleValidationException(MethodArgumentNotValidException e, SimpMessageHeaderAccessor accessor) {
         Long userId = (Long) accessor.getSessionAttributes().get("userId");
         String errorMessage = e.getBindingResult().getFieldError().getDefaultMessage();
-        sendErrorMessage(userId, "INVALID_CHAT_MESSAGE", errorMessage);
+        sendErrorMessage(userId, "INVALID_CHAT_MESSAGE", errorMessage, null);
     }
 
     @MessageExceptionHandler
@@ -66,7 +68,8 @@ public class ChatController {
         ErrorResponseDto errorDto = new ErrorResponseDto(
             "CHAT_ERROR",
             e.getMessage(),
-            LocalDateTime.now()
+            LocalDateTime.now(),
+            null
         );
 
         messagingTemplate.convertAndSendToUser(userId.toString(), "/queue/errors", errorDto);

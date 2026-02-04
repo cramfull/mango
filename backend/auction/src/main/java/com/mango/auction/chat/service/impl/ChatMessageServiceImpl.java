@@ -116,13 +116,14 @@ public class ChatMessageServiceImpl implements ChatMessageService {
     }
 
     @Override
-    public boolean isAllowed(Long userId) {
+    public long getRetrySeconds(Long userId) {
         String blockKey = ChatConstants.CHAT_USER_BLOCK_PREFIX + userId;
         
         // 1. 차단 확인
         RBucket<String> blockBucket = redissonClient.getBucket(blockKey);
-        if (blockBucket.isExists()) {
-            return false;
+        long messageTtl = blockBucket.remainTimeToLive();
+        if (messageTtl > 0) {
+            return messageTtl / 1000;
         }
 
         String rateKey = ChatConstants.CHAT_USER_LIMITER_PREFIX + userId;
@@ -136,9 +137,9 @@ public class ChatMessageServiceImpl implements ChatMessageService {
         if (!rateLimiter.tryAcquire()) {
             // 실패 시 10초 차단
             blockBucket.set("BLOCKED", Duration.ofSeconds(10));
-            return false;
+            return 10;
         }
 
-        return true;
+        return 0;
     }
 }
