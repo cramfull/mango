@@ -55,7 +55,17 @@ public class RouteConfig {
                 })
                 .uri("lb://CORE"))
 
-                // Core Service Users (Optional Auth) - GET /api/v1/users/**
+            // Core Service Users (Protected) - GET /api/v1/users/balances/history
+            // Must be BEFORE public users route to ensure authentication
+            .route("core-service-users-protected", r -> r
+                .path("/core/api/v1/users/balances/history")
+                .and()
+                .method("GET")
+                .filters(f -> f.stripPrefix(1)
+                    .filter(authorizationHeaderFilter.apply(new AuthorizationHeaderFilter.Config())))
+                .uri("lb://CORE"))
+
+            // Core Service Users (Optional Auth) - GET /api/v1/users/**
                 .route("core-service-users-public", r -> r
                         .path("/core/api/v1/users/**")
                         .and()
