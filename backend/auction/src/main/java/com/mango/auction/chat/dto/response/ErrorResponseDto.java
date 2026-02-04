@@ -5,7 +5,8 @@ import java.time.LocalDateTime;
 public record ErrorResponseDto(
     String code,
     String message,
-    LocalDateTime timestamp
+    LocalDateTime timestamp,
+    Integer retryAfter
 ) {
 
 }
