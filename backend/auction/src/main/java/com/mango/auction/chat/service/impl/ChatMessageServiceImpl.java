@@ -74,7 +74,9 @@ public class ChatMessageServiceImpl implements ChatMessageService {
             nickname,
             chatMessage.getContent(),
             chatMessage.getCreatedAt(),
-            chatRoom.getAuction().getUser().getId().equals(userId)
+            chatRoom.getAuction().getUser().getId().equals(userId),
+            "TALK",
+            null
         );
     }
 

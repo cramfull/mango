@@ -37,8 +37,10 @@ import com.mango.auction.bid.service.BidService;
 import com.mango.auction.bid.service.DeliveryService;
 import com.mango.auction.category.entity.Category;
 import com.mango.auction.category.repository.CategoryRepository;
+import com.mango.auction.chat.dto.response.ChatResponseDto;
 import com.mango.auction.chat.entity.ChatRoom;
 import com.mango.auction.chat.repository.ChatRoomRepository;
+import com.mango.auction.chat.service.RedisPublisherService;
 import com.mango.auction.common.dto.CursorInfo;
 import com.mango.auction.common.dto.CursorPageResponseDto;
 import com.mango.auction.common.dto.CursorRequestDto;
@@ -97,6 +99,7 @@ public class AuctionServiceImpl implements AuctionService {
     private final MediaServiceClient mediaServiceClient;
     private final ChatRoomRepository chatRoomRepository;
     private final RecommendService recommendService;
+    private final RedisPublisherService redisPublisherService;
     private final EntityManager entityManager;
     private final AuctionBidService auctionBidService;
 
@@ -214,7 +217,7 @@ public class AuctionServiceImpl implements AuctionService {
         auctionRedisService.addRecentAuctionView(userId, auctionId);
 
         AuctionDetailResponseDto auctionDetail = auctionRepository.findAuctionDetail(
-            userId, auctionId).orElseThrow(()-> new CustomException(ErrorCode.AUCTION_NOT_FOUND));
+            userId, auctionId).orElseThrow(() -> new CustomException(ErrorCode.AUCTION_NOT_FOUND));
 
         if (auction.getMediaStatus() != MediaStatus.COMPLETED &&
             auction.getMediaStatus() != MediaStatus.FAILED) {
@@ -442,13 +445,14 @@ public class AuctionServiceImpl implements AuctionService {
     @Transactional
     public CursorPageResponseDto<AuctionSimpleResponseDto> getAuctionsWithCursor(Long userId,
         AuctionRequestDto auctionRequestDto) {
-        List<AuctionSimpleResponseDto> contents = new ArrayList<>(auctionRepository.findAllWithCursor(userId,
-            auctionRequestDto));
+        List<AuctionSimpleResponseDto> contents = new ArrayList<>(
+            auctionRepository.findAllWithCursor(userId,
+                auctionRequestDto));
 
         // Lazy Update Logic (List View)
         List<Long> checkIds = contents.stream()
             .filter(dto -> dto.mediaStatus() != MediaStatus.COMPLETED &&
-                           dto.mediaStatus() != MediaStatus.FAILED)
+                dto.mediaStatus() != MediaStatus.FAILED)
             .map(AuctionSimpleResponseDto::id)
             .toList();
 
@@ -462,7 +466,7 @@ public class AuctionServiceImpl implements AuctionService {
                 AuctionSimpleResponseDto dto = contents.get(i);
                 if (auctionMap.containsKey(dto.id())) {
                     Auction auction = auctionMap.get(dto.id());
-                    
+
                     // Reconcile Status
                     long actualCompletedCount = auction.getProductMedia().stream()
                         .filter(m -> m.getMedia().getStatus() == MediaStatus.COMPLETED)
@@ -474,24 +478,29 @@ public class AuctionServiceImpl implements AuctionService {
                     boolean updated = false;
                     if (actualCompletedCount > 0 || actualFailedCount > 0) {
                         // Logic similar to getAuction (Detail)
-                        if (actualCompletedCount != auction.getCompletedMediaCount() || actualFailedCount > 0) {
-                             auction.reconcileMediaStatus((int) actualCompletedCount, (int) actualFailedCount);
-                             auctionRepository.save(auction);
-                             updated = true;
+                        if (actualCompletedCount != auction.getCompletedMediaCount()
+                            || actualFailedCount > 0) {
+                            auction.reconcileMediaStatus((int) actualCompletedCount,
+                                (int) actualFailedCount);
+                            auctionRepository.save(auction);
+                            updated = true;
                         }
                     }
 
                     // Reflect changes to DTO if updated
                     if (updated) {
-                         contents.set(i, new AuctionSimpleResponseDto(
-                             dto.id(), dto.title(), dto.thumbnailUrl(), dto.startPrice(), dto.minPrice(),
-                             dto.viewCount(), dto.openAt(), dto.startAt(), dto.endAt(), dto.auctionStatus(),
-                             dto.category(), dto.isOwner(), dto.isLiked(), dto.isReminder(), dto.reminderCount(),
-                             dto.likeCount(),
-                             auction.getMediaStatus(), // New Status
-                             auction.getTotalMediaCount(), // New Count
-                             auction.getCompletedMediaCount() // New Count
-                         ));
+                        contents.set(i, new AuctionSimpleResponseDto(
+                            dto.id(), dto.title(), dto.thumbnailUrl(), dto.startPrice(),
+                            dto.minPrice(),
+                            dto.viewCount(), dto.openAt(), dto.startAt(), dto.endAt(),
+                            dto.auctionStatus(),
+                            dto.category(), dto.isOwner(), dto.isLiked(), dto.isReminder(),
+                            dto.reminderCount(),
+                            dto.likeCount(),
+                            auction.getMediaStatus(), // New Status
+                            auction.getTotalMediaCount(), // New Count
+                            auction.getCompletedMediaCount() // New Count
+                        ));
                     }
                 }
             }
@@ -601,20 +610,41 @@ public class AuctionServiceImpl implements AuctionService {
         log.info("auction status 업데이트 숫자 : {}", updatedTargets.size());
         if (!updatedTargets.isEmpty()) {
             chatRoomRepository.updateChatRoomStatus();
+
+            // 상태 변경 알림 전송 (채팅방)
+            for (AuctionStatusUpdateDto target : updatedTargets) {
+                try {
+                    ChatResponseDto event = new ChatResponseDto(
+                        null,
+                        target.auctionId(),
+                        null,
+                        "SYSTEM",
+                        "경매 상태가 변경되었습니다.",
+                        LocalDateTime.now(),
+                        false,
+                        "SYSTEM_EVENT",
+                        target.auctionStatus().name()
+                    );
+                    redisPublisherService.publish(target.auctionId(), event);
+                } catch (Exception e) {
+                    log.error("알림 발송 실패 : {}", e.getMessage());
+                }
+            }
         }
 
         entityManager.clear();
 
         updatedTargets.stream()
-                .filter(auctionStatusUpdateDto -> auctionStatusUpdateDto.auctionStatus() == AuctionStatus.EXPIRED)
-                    .forEach(auctionStatusUpdateDto -> {
-                        notificationService.sendBidResult(
-                            auctionStatusUpdateDto.userId(),
-                            null,
-                            auctionStatusUpdateDto.auctionId(),
-                            auctionStatusUpdateDto.auctionTitle(),
-                            auctionStatusUpdateDto.auctionStatus());
-                    });
+            .filter(auctionStatusUpdateDto -> auctionStatusUpdateDto.auctionStatus()
+                == AuctionStatus.EXPIRED)
+            .forEach(auctionStatusUpdateDto -> {
+                notificationService.sendBidResult(
+                    auctionStatusUpdateDto.userId(),
+                    null,
+                    auctionStatusUpdateDto.auctionId(),
+                    auctionStatusUpdateDto.auctionTitle(),
+                    auctionStatusUpdateDto.auctionStatus());
+            });
 
         syncFinishedAuctionsToAi();
     }
@@ -669,7 +699,8 @@ public class AuctionServiceImpl implements AuctionService {
     }
 
     @Override
-    public CursorPageResponseDto<AuctionSimpleResponseDto> getUsersAuctions(Long userId, Long loginUserId,
+    public CursorPageResponseDto<AuctionSimpleResponseDto> getUsersAuctions(Long userId,
+        Long loginUserId,
         CursorRequestDto cursorRequestDto) {
         List<AuctionSimpleResponseDto> contents = auctionRepository.findAllUsersAuctions(
             userId, loginUserId, cursorRequestDto);
@@ -711,7 +742,8 @@ public class AuctionServiceImpl implements AuctionService {
         if (auctionRedisService.isAuctionHasWinner(auctionId)) {
             throw new CustomException(ErrorCode.AUCTION_ALREADY_SOLD);
         }
-        return auctionBidService.executeBidWithLock(userId, auctionId, auctionBidRequestDto, arrivalTime);
+        return auctionBidService.executeBidWithLock(userId, auctionId, auctionBidRequestDto,
+            arrivalTime);
     }
 
     @Override

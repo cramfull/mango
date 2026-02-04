@@ -4,6 +4,7 @@ import com.mango.auction.auction.aop.DistributedLock;
 import com.mango.auction.auction.dto.request.AuctionBidRequestDto;
 import com.mango.auction.auction.dto.response.AuctionBidResponseDto;
 import com.mango.auction.auction.entity.Auction;
+import com.mango.auction.auction.entity.AuctionStatus;
 import com.mango.auction.auction.repository.AuctionLikeRepository;
 import com.mango.auction.auction.repository.AuctionReminderRepository;
 import com.mango.auction.auction.repository.AuctionRepository;
@@ -15,7 +16,9 @@ import com.mango.auction.bid.entity.Bid;
 import com.mango.auction.bid.service.BidService;
 import com.mango.auction.bid.service.DeliveryService;
 import com.mango.auction.category.repository.CategoryRepository;
+import com.mango.auction.chat.dto.response.ChatResponseDto;
 import com.mango.auction.chat.repository.ChatRoomRepository;
+import com.mango.auction.chat.service.RedisPublisherService;
 import com.mango.auction.common.exception.CustomException;
 import com.mango.auction.common.exception.ErrorCode;
 import com.mango.auction.media.client.MediaServiceClient;
@@ -29,10 +32,12 @@ import jakarta.persistence.EntityManager;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class AuctionBidService {
 
     private final UserRepository userRepository;
@@ -42,6 +47,7 @@ public class AuctionBidService {
     private final AdminBalanceHistoryRepository adminBalanceHistoryRepository;
     private final BidService bidService;
     private final NotificationService notificationService;
+    private final RedisPublisherService redisPublisherService;
 
     private static final long ALLOWED_TIME_RANGE = 4;
 
@@ -80,6 +86,25 @@ public class AuctionBidService {
             deliveryService.saveDelivery(bid, auctionBidRequestDto.addressId());
             // 경매 상태 변경
             auction.soldAuction();
+            
+            // 실시간 상태 변경 알림 (채팅방)
+            try {
+                ChatResponseDto event = new ChatResponseDto(
+                    null,
+                    auction.getId(),
+                    null,
+                    "SYSTEM",
+                    "경매가 낙찰되었습니다.",
+                    LocalDateTime.now(),
+                    false,
+                    "SYSTEM_EVENT",
+                    AuctionStatus.SOLD.name()
+                );
+                redisPublisherService.publish(auction.getId(), event);
+            } catch (Exception e) {
+                 log.error("낙찰 알림 발송 실패 : {}", e.getMessage());
+            }
+
             // 낙찰 알림 전송
             notificationService.sendBidResult(auction.getUser().getId(), bid.getId(),
                 auction.getId(), auction.getTitle(), auction.getAuctionStatus());

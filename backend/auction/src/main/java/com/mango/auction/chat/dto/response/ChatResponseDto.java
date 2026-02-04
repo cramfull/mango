@@ -10,7 +10,9 @@ public record ChatResponseDto(
     String nickname,
     String content,
     LocalDateTime createdAt,
-    boolean isSeller
+    boolean isSeller,
+    String type,
+    String status
 ) {
 
 }
