@@ -8,10 +8,11 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDateTime;
 import java.util.List;
+import lombok.Getter;
 import org.hibernate.validator.constraints.Range;
 
 @ValidAuctionPrice
-public record AuctionCreateRequestDto(
+public record AuctionCreateRequestDto (
 // 아마 Multipart로 이미지/영상도 받아야할 수 있음
     @NotNull(message = "카테고리 아이디는 필수입니다.")
     Long categoryId,
@@ -37,6 +38,6 @@ public record AuctionCreateRequestDto(
     Integer freshness,
 
     List<Long> mediaIds
-) {
+) implements AuctionPriceRequest {
 
 }

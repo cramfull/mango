@@ -1,14 +1,15 @@
 package com.mango.auction.auction.validation.validator;
 
 import com.mango.auction.auction.dto.request.AuctionCreateRequestDto;
+import com.mango.auction.auction.dto.request.AuctionPriceRequest;
 import com.mango.auction.auction.validation.ValidAuctionPrice;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 
-public class AuctionPriceValidator implements ConstraintValidator<ValidAuctionPrice, AuctionCreateRequestDto> {
+public class AuctionPriceValidator implements ConstraintValidator<ValidAuctionPrice, AuctionPriceRequest> {
 
     @Override
-    public boolean isValid(AuctionCreateRequestDto dto, ConstraintValidatorContext context) {
+    public boolean isValid(AuctionPriceRequest dto, ConstraintValidatorContext context) {
         // 둘 중 하나라도 없으면 @NotNull 이 처리
         if (dto.startPrice() == null || dto.minPrice() == null) {
             return true;
