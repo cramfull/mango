@@ -519,7 +519,6 @@ const AuctionUploadPage = () => {
                 type="datetime-local"
                 value={startDate}
                 min={getMinDateTime()}
-                step={600}
                 onChange={(e) => setStartDate(e.currentTarget.value)}
                 placeholder="날짜 및 시간 선택"
                 className="p-3 border border-grayscale-light rounded-lg outline-none font-normal accent-primary-accent"
