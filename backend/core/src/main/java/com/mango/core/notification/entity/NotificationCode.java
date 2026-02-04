@@ -13,7 +13,8 @@ public enum NotificationCode {
     AUCTION_SOLD("{회원}님이 올리신 'auctionTitle' 상품이 낙찰되었습니다!"),
     AUCTION_EXPIRED("{회원}님이 올리신 'auctionTitle' 상품이 유찰되었습니다."),
 
-    DELIVERY_OK("{회원}님이 구매하신 'auctionTitle' 상품의 배송이 시작되었습니다."),
+    DELIVERY_NEW("{회원}님이 구매하신 'auctionTitle' 운송 정보가 등록되었습니다."),
+    DELIVERY_UPDATE("{회원}님이 구매하신 'auctionTitle' 운송 정보가 수정되었습니다."),
 
     COMMENT_NEW("senderNickName 님이 'auctionTitle' 게시글에 새 댓글을 남겼습니다."),
     COMMENT_NESTED("senderNickName 님이 회원님의 댓글에 답글을 남겼습니다."),
