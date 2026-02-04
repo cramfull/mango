@@ -113,7 +113,7 @@ export default function UserPostsPage() {
                     tags: [post.category.name],
                 }}
                 variant="list"
-                onClick={() => navigate(`/board/${tab === "BUY" ? "buy" : "bye"}/${post.boardId}`)}
+                onClick={() => navigate(`/board/detail/${post.boardId}`)}
                 className="border-b border-grayscale-light last:border-b-0"
                 headerSlot={
                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-grayscale-light/40 text-gray-700">

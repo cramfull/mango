@@ -2,10 +2,12 @@ import { useState, useEffect } from "react";
 import { readNotifications, deleteNotifications } from "../../service/notification/fetchNotifications.ts";
 import useNotificationStore from "../../store/notification/useNotificationStore";
 import Header from "../../components/header/Header";
+import { useNotificationRedirect } from "../../hooks/useNotificationRedirect";
 
 export default function NotificationPage() {
   const { notifications, markAsRead, removeNotifications, fetchInitialData } = useNotificationStore();
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const { handleNotificationClick } = useNotificationRedirect();
 
   useEffect(() => {
     fetchInitialData();
@@ -110,7 +112,7 @@ export default function NotificationPage() {
 
                <img src={getIcon(noti.type)} alt="" className="h-12 w-12 shrink-0 p-1 bg-gray-50 rounded-full shadow-sm" />
                
-               <div className="flex-1 min-w-0 cursor-pointer mr-4" onClick={() => !selectedIds.includes(noti.id) && handleSelect(noti.id)}>
+               <div className="flex-1 min-w-0 cursor-pointer mr-4" onClick={() => handleNotificationClick(noti)}>
                    <div className="flex items-center gap-2">
                        {!noti.isRead && <div className="h-2 w-2 shrink-0 rounded-full bg-primary-accent"></div>}
                        <p className={`text-base font-medium leading-relaxed break-keep ${noti.isRead ? 'text-grayscale-dark/70' : 'text-grayscale-dark'}`}>

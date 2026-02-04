@@ -1,6 +1,8 @@
 import { Link } from "react-router-dom";
 import { readNotifications } from "../../service/notification/fetchNotifications";
 import useNotificationStore from "../../store/notification/useNotificationStore";
+import { useNotificationRedirect } from "../../hooks/useNotificationRedirect";
+import { useEffect, useRef } from "react";
 
 type Props = {
   onClose: () => void;
@@ -8,18 +10,22 @@ type Props = {
 
 export default function NotificationDropdown({ onClose }: Props) {
   const { notifications, markAsRead } = useNotificationStore();
+  const { handleNotificationClick } = useNotificationRedirect();
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        onClose();
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [onClose]);
 
   const displayNotifications = notifications.slice(0, 5);
-
-  const handleRead = async (id: number) => {
-      try {
-          await readNotifications([id]);
-          markAsRead([id]);
-      } catch (e) {
-          console.error(e);
-          markAsRead([id]);
-      }
-  };
 
   const handleReadAll = () => {
       const unreadIds = notifications.filter(n => !n.isRead).map(n => n.id);
@@ -51,7 +57,7 @@ export default function NotificationDropdown({ onClose }: Props) {
   };
 
   return (
-    <div className="absolute right-0 top-12 z-50 w-96 rounded-xl border border-grayscale-light bg-white shadow-xl">
+    <div ref={dropdownRef} className="absolute right-0 top-12 z-50 w-96 rounded-xl border border-grayscale-light bg-white shadow-xl">
       <div className="flex items-center justify-between border-b border-grayscale-light px-5 py-4 bg-gray-50/50 rounded-t-xl">
         <span className="font-bold text-lg text-grayscale-dark">알림</span>
         <div className="flex gap-3">
@@ -72,7 +78,7 @@ export default function NotificationDropdown({ onClose }: Props) {
           <div 
             key={noti.id} 
             className={`group relative flex gap-4 px-5 py-4 hover:bg-grayscale-light/5 cursor-pointer border-b border-grayscale-light/10 transition-colors ${noti.isRead ? 'opacity-60 bg-gray-50' : 'bg-white'}`}
-            onClick={() => handleRead(noti.id)}
+            onClick={() => handleNotificationClick(noti, onClose)}
           >
             <div className="relative shrink-0">
                 <img src={getIcon(noti.type)} alt="icon" className="h-10 w-10 p-1 bg-white rounded-full shadow-sm border border-gray-100" />

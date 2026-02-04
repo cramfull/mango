@@ -3,6 +3,7 @@ import { persist } from "zustand/middleware";
 import { getSSESubscribeUrl, getNotifications, getUnreadCount } from "../../service/notification/fetchNotifications";
 import type { NotificationItem } from "../../type/notification/notificationType";
 import { fetchEventSource } from "@microsoft/fetch-event-source";
+import { jwtDecode } from "jwt-decode";
 
 interface NotificationStore {
   // State
@@ -150,6 +151,18 @@ const useNotificationStore = create<NotificationStore>()(
                     try {
                         const data = JSON.parse(msg.data) as NotificationItem;
                         console.log("SSE Msg:", data);
+
+                        // 0. Filter Self-Notifications (e.g. I liked my own comment, or reply)
+                        // If payload.senderId === myUserId, ignore.
+                        const myUserId = token ? jwtDecode<{ userId: number }>(token).userId : null;
+                        if (myUserId && data.payload?.senderId === myUserId) {
+                             // Only strictly needed for interactions. 
+                             // System notis (delivery etc) might not have senderId or senderId might be system (-1).
+                             // Assuming senderId is user's ID. 
+                             // User requirement: "If I liked my own comment..."
+                             // This is generally safe to ignore self-triggered notis.
+                             return;
+                        }
 
                         // Filter out system messages
                         // Check if message content is related to connection
