@@ -63,13 +63,20 @@ export default function BoardListPage({ type }: Props) {
       img:
         it.thumbnailUrl && !it.thumbnailUrl.startsWith("http")
           ? `https://${it.thumbnailUrl}`
-          : it.thumbnailUrl || "/mango.svg",
+          : it.thumbnailUrl ?? undefined,
       created_at: it.createdAt,
       view_count: it.viewCount,
       popularityScore: it.popularityScore,
 
       categoryId: it.category?.id ?? null,
       categoryName: it.category?.name ?? null,
+      writer: it.writer
+        ? {
+            id: it.writer.userId,
+            nickname: it.writer.nickname,
+            profileImage: it.writer.profileImage,
+          }
+        : undefined,
     }));
     return mapped;
   }, [data]);
@@ -83,7 +90,7 @@ export default function BoardListPage({ type }: Props) {
   };
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-6 md:px-18 lg:px-24">
+    <main className="mx-auto w-full max-w-6xl px-6 md:px-12 lg:px-12">
       <div className="mt-6 mb-4 flex items-center justify-between">
         <div className="flex items-center gap-3 text-sm">
           <button
@@ -143,9 +150,9 @@ export default function BoardListPage({ type }: Props) {
         )}
 
         {!loading && !errorMsg && posts.length > 0 && (
-          <div className="grid gap-6 grid-cols-2 lg:grid-cols-3 xl:grid-cols-3">
+          <div className="grid gap-x-8 gap-y-12 grid-cols-2 lg:grid-cols-4">
             {posts.map((post: CommunityPost) => (
-              <BoardPostCard key={post.id} post={post} onClick={handleClick} />
+              <BoardPostCard key={post.id} post={post} type={type} onClick={handleClick} />
             ))}
           </div>
         )}
