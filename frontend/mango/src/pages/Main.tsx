@@ -51,6 +51,13 @@ const MainPage = () => {
     popularityScore: it.popularityScore,
     categoryId: it.category?.id ?? null,
     categoryName: it.category?.name ?? null,
+    writer: it.writer
+      ? {
+          id: it.writer.userId,
+          nickname: it.writer.nickname,
+          profileImage: it.writer.profileImage,
+        }
+      : undefined,
   });
 
   const buyPosts = (buyData || []).map(mapToCommunityPost);

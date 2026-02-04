@@ -64,6 +64,8 @@ const useAuthStore = create<AuthStore>()(
         if (error || !state) return;
 
         (async () => {
+          if (state.userType !== "User") return;
+
           try {
             const response = await refreshToken();
 
