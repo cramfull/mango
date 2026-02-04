@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState, forwardRef } from "react";
+import React, { useEffect, useMemo, useState, forwardRef, memo } from "react";
 import { useInView } from "react-intersection-observer";
 import VideoPlayer from "../carousel/VideoPlayer";
 import { normalizeUrl } from "../../utils/urlUtils";
@@ -33,8 +33,7 @@ const SnapContent = forwardRef<HTMLElement, { content: ContentItem }>(
   ({ content }, ref) => {
     const navigate = useNavigate();
     const { ref: inViewRef, inView } = useInView({
-      threshold: 0.6,
-      triggerOnce: true,
+      threshold: 0.7,
     });
 
     // Combining refs: the one from parent (for prefetching) and the internal one (for view count)
@@ -163,16 +162,18 @@ const SnapContent = forwardRef<HTMLElement, { content: ContentItem }>(
       }
     };
 
-    // 읽음 처리 (조회수 증가)
+    // 읽음 처리 (조회수 증가) - 한 번만 실행되도록 별도 상태 관리
+    const [viewTracked, setViewTracked] = useState(false);
     useEffect(() => {
       const isUser = useAuthStore.getState().userType === "User";
-      if (inView && isUser) {
+      if (inView && isUser && !viewTracked) {
         const id = isAuction ? auctionData?.id : boardData?.boardId;
         if (id) {
           postSnapView(id, content.type);
+          setViewTracked(true);
         }
       }
-    }, [inView, isAuction, auctionData?.id, boardData?.boardId, content.type]);
+    }, [inView, isAuction, auctionData?.id, boardData?.boardId, content.type, viewTracked]);
 
     const getIconState = (variant: boolean): VoteState => {
       if (!boardVoteData) return "idle";
@@ -188,7 +189,9 @@ const SnapContent = forwardRef<HTMLElement, { content: ContentItem }>(
     return (
       <section
         ref={setRefs}
-        className="relative h-screen w-full lg:max-w-110 mx-auto bg-neutral-900 flex flex-col snap-start shrink-0"
+        id={`${content.type}-${isAuction ? auctionData?.id : boardData?.boardId}`}
+        className="relative h-screen w-full lg:max-w-110 mx-auto bg-neutral-900 flex flex-col snap-start snap-stop-always shrink-0 transform-gpu overflow-hidden"
+        style={{ backfaceVisibility: "hidden", willChange: "transform" }}
       >
         {/* 미디어 영역 */}
         <div className="relative flex-1 overflow-hidden bg-neutral-900 flex items-center justify-center">
@@ -200,6 +203,8 @@ const SnapContent = forwardRef<HTMLElement, { content: ContentItem }>(
             <VideoPlayer
               src={normalizeUrl(thumbnail.mediaUrl)}
               type={thumbnail.mediaUrl.endsWith(".m3u8") ? "m3u8" : "mp4"}
+              playing={inView}
+              muted={true}
             />
           ) : (
             <img
@@ -424,4 +429,4 @@ const SnapContent = forwardRef<HTMLElement, { content: ContentItem }>(
   }
 );
 
-export default SnapContent;
+export default memo(SnapContent);

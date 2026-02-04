@@ -2,8 +2,10 @@ import { useEffect } from "react";
 import SnapContent from "../../components/snap/SnapContent";
 import { useSnap } from "../../hooks/useSnap";
 import { useInView } from "react-intersection-observer";
+import { useLocation } from "react-router-dom";
 
 const SnapPage = () => {
+  const { hash } = useLocation();
   const { ref, inView } = useInView({
     rootMargin: "0px 0px 200% 0px", // 2개 화면 높이만큼 미리 불러오기
   });
@@ -13,6 +15,7 @@ const SnapPage = () => {
     fetchNextSnapPage,
     hasMoreSnaps,
     isFetchingMoreSnaps,
+    isSnapsLoading,
   } = useSnap();
 
   useEffect(() => {
@@ -20,6 +23,20 @@ const SnapPage = () => {
       fetchNextSnapPage();
     }
   }, [inView, hasMoreSnaps, isFetchingMoreSnaps, fetchNextSnapPage]);
+
+  // Handle scrolling to hash after data loads
+  useEffect(() => {
+    if (hash && contents && contents.length > 0 && !isSnapsLoading) {
+      const targetId = hash.replace("#", "");
+      const element = document.getElementById(targetId);
+      if (element) {
+        // Use a small delay to let snap-start settle
+        setTimeout(() => {
+          element.scrollIntoView({ behavior: "auto", block: "start" });
+        }, 100);
+      }
+    }
+  }, [hash, contents, isSnapsLoading]);
 
   if (!contents || contents.length === 0)
     return (
@@ -34,22 +51,20 @@ const SnapPage = () => {
     );
 
   return (
-    <main className="w-full h-screen overflow-y-scroll overflow-x-hidden snap-y snap-mandatory bg-background-warm flex flex-col items-center scrollbar-hide">
+    <main
+      className="w-full h-screen overflow-y-scroll overflow-x-hidden snap-y snap-mandatory bg-background-warm flex flex-col items-center scrollbar-hide"
+      style={{ overscrollBehaviorY: "contain", isolation: "isolate" }}
+    >
       {contents?.map((content, index) => {
-        // 각 타입에 따라 적절한 ID 추출 (safe access)
         const itemId =
           content.type === "AUCTION"
             ? (content.content as any)?.id
             : (content.content as any)?.boardId;
 
-        // 인덱스가 전체 개수의 뒤에서 4번째(대략 17번째)일 때 ref를 할당하여 미리 불러오기 트리거
-        const isPrefetchTrigger = contents.length > 5 && index === contents.length - 4;
-
         return (
           <SnapContent
             key={`${content.type}-${itemId || index}`}
             content={content}
-            ref={isPrefetchTrigger ? ref : undefined}
           />
         );
       })}

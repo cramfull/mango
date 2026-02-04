@@ -33,7 +33,7 @@ const SnapCard = () => {
           display: flex;
           gap: 1rem;
           width: max-content;
-          animation: marquee 15s linear infinite;
+          animation: marquee 30s linear infinite;
         }
         .group:hover .marquee-content {
           animation-play-state: paused;
@@ -50,7 +50,7 @@ const SnapCard = () => {
           return (
             <Link
               key={`${snap.type}-${itemId || index}-${index}`}
-              to="/snap"
+              to={`/snap#${snap.type}-${itemId}`}
               className="flex-none w-36 md:w-44 group/item"
             >
               <div className="relative aspect-[3/4.2] overflow-hidden rounded-lg bg-neutral-100 mb-2 border border-black/5">
