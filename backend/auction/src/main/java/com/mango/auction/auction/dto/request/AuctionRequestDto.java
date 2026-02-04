@@ -27,7 +27,7 @@ public record AuctionRequestDto(
         }
 
         if (StringUtils.hasText(status)) {
-            if ("PAST".equalsIgnoreCase(status.trim())) {
+            if (!"PAST".equalsIgnoreCase(status.trim())) {
                 try {
                     AuctionStatus.valueOf(status.toUpperCase().trim());
                 } catch (IllegalArgumentException e) {
