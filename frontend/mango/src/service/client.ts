@@ -23,6 +23,7 @@ client.interceptors.response.use(
         !window.location.pathname.includes("/auth/signin") &&
         !window.location.pathname.startsWith("/auth")
       ) {
+        alert("로그인이 필요합니다.");
         window.location.href = "/auth/signin";
       }
     }
