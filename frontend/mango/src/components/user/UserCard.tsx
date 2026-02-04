@@ -6,6 +6,7 @@ type Props = {
   isMyPage?: boolean;
   actionLabel?: string;
   onActionClick?: () => void;
+  onUserClick?: () => void;
 };
 
 const UserCard: React.FC<Props> = ({
@@ -14,6 +15,7 @@ const UserCard: React.FC<Props> = ({
   isMyPage = false,
   actionLabel,
   onActionClick,
+  onUserClick,
 }) => {
   const isWeb = variant === "web";
   const hasAction = !!actionLabel;
@@ -21,7 +23,10 @@ const UserCard: React.FC<Props> = ({
   // 웹 + 타인 + action 있을 때만: 버튼 오른쪽
   if (isWeb && !isMyPage && hasAction) {
     return (
-      <div className="rounded-xl border border-grayscale-light bg-white p-6 mb-3">
+      <div
+        className={`rounded-xl border border-grayscale-light bg-white p-6 mb-3 ${onUserClick ? "cursor-pointer" : ""}`}
+        onClick={onUserClick}
+      >
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-6 min-w-0">
             <img
@@ -31,14 +36,6 @@ const UserCard: React.FC<Props> = ({
             />
             <div className="font-bold truncate text-xl">{userName} 님</div>
           </div>
-
-          {/* <button
-            type="button"
-            onClick={onActionClick}
-            className="shrink-0 rounded-lg border border-grayscale-light px-4 py-2 text-sm font-semibold text-black/60 hover:bg-black/5"
-          >
-            쪽지 보내기
-          </button> */}
         </div>
       </div>
     );
@@ -47,11 +44,12 @@ const UserCard: React.FC<Props> = ({
   // 그 외 (웹 내페이지 / 앱 프로필) : 기존 레이아웃
   return (
     <div
-      className={
+      className={`${
         isWeb
           ? "rounded-xl border border-grayscale-light bg-white p-4 mb-3"
           : "bg-white rounded-2xl border border-grayscale-light p-5 text-center"
-      }
+      } ${onUserClick ? "cursor-pointer" : ""}`}
+      onClick={onUserClick}
     >
       <div className={isWeb ? "flex items-center gap-3" : ""}>
         <img
@@ -60,7 +58,11 @@ const UserCard: React.FC<Props> = ({
           className={isWeb ? "w-12 h-12" : "w-20 h-20 mx-auto"}
         />
 
-        <div className={isWeb ? "font-bold" : "mt-3 text-xl font-extrabold"}>
+        <div
+          className={
+            isWeb ? "font-bold" : "mt-3 text-xl font-extrabold hover:underline"
+          }
+        >
           {userName} 님
         </div>
       </div>
@@ -68,8 +70,11 @@ const UserCard: React.FC<Props> = ({
       {actionLabel && (
         <button
           type="button"
-          onClick={onActionClick}
-          className={`w-full rounded-xl border bg-grayscale-light/40 border-grayscale-light py-1 text-sm font-semibold text-black/60 active:bg-grayscale-light/70 ${
+          onClick={(e) => {
+            e.stopPropagation();
+            onActionClick?.();
+          }}
+          className={`w-full rounded-xl border bg-grayscale-light/40 border-grayscale-light py-1 text-sm font-semibold text-black/60 active:bg-grayscale-light/70 cursor-pointer ${
             isWeb ? "mt-3" : "mt-4"
           }`}
         >

@@ -1,8 +1,14 @@
-import { useEffect, useState } from "react";
+import { useMemo } from "react";
 import AuctionItemCard from "../../components/auction/AuctionItemCard";
 import useIsApp from "./UserPageApp";
 import type { ContentType } from "../../type/auction/auctions/auctionListType";
 import { getAuctionHistoryList } from "../../service/auction/auctions/fetchAuctionHistory";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  deleteAuctionLike,
+  postAuctionLike,
+} from "../../service/auction/auctions/fetchAuctionLike";
+import type { AuctionHistoryRes } from "../../service/auction/auctions/fetchAuctionHistory";
 
 const OPENED_MINUTES = 10;
 
@@ -23,27 +29,48 @@ const applyOpenedRule = (item: ContentType): ContentType => {
 };
 
 export default function UserRecentAucPage() {
-  const [list, setList] = useState<ContentType[]>([]);
-  const [loading, setLoading] = useState(true);
   const isApp = useIsApp(768);
 
-  useEffect(() => {
-    const fetchHistory = async () => {
-      try {
-        setLoading(true);
-        const data = await getAuctionHistoryList(undefined, 100);
-        if (data && data.contents) {
-          setList(data.contents.map(applyOpenedRule));
-        }
-      } catch (error) {
-        console.error("Failed to fetch auction history", error);
-      } finally {
-        setLoading(false);
-      }
-    };
+  const queryClient = useQueryClient();
 
-    fetchHistory();
-  }, []);
+  const { data, isLoading } = useQuery({
+    queryKey: ["auctionHistory"],
+    queryFn: () => getAuctionHistoryList(undefined, 100),
+  });
+
+  const handleToggleLike = async (item: ContentType) => {
+    // 낙관적 업데이트
+    queryClient.setQueryData<AuctionHistoryRes>(["auctionHistory"], (old) => {
+      if (!old) return old;
+      return {
+        ...old,
+        contents: old.contents.map((c) =>
+          c.id === item.id
+            ? {
+                ...c,
+                isLiked: !c.isLiked,
+                likeCount: c.isLiked ? c.likeCount - 1 : c.likeCount + 1,
+              }
+            : c,
+        ),
+      };
+    });
+
+    try {
+      if (item.isLiked) {
+        await deleteAuctionLike(item.id);
+      } else {
+        await postAuctionLike(item.id);
+      }
+    } catch (error) {
+      console.error(error);
+      queryClient.invalidateQueries({ queryKey: ["auctionHistory"] });
+    }
+  };
+
+  const list = useMemo(() => {
+    return (data?.contents || []).map(applyOpenedRule);
+  }, [data]);
 
   return (
     <div className="w-full">
@@ -53,22 +80,29 @@ export default function UserRecentAucPage() {
         </h1>
       )}
 
-      {loading ? (
+      {isLoading ? (
         <div className="py-24 text-center text-gray-400">Loading...</div>
       ) : list.length === 0 ? (
         <div className="py-24 text-center text-gray-400">
           최근 본 경매가 없습니다.
         </div>
       ) : (
-        <div className="flex flex-col rounded-lg border border-grayscale-light bg-white overflow-hidden">
-          {list.map((item) => (
-            <div
-              key={item.id}
-              className="border-b border-grayscale-light last:border-b-0"
-            >
-              <AuctionItemCard item={item} variant="list" hideStatus hideLike />
-            </div>
-          ))}
+        <div className="md:px-4 lg:px-0">
+          <div className="flex flex-col rounded-lg border border-grayscale-light bg-white overflow-hidden">
+            {list.map((item) => (
+              <div
+                key={item.id}
+                className="border-b border-grayscale-light last:border-b-0"
+              >
+                <AuctionItemCard
+                  item={item}
+                  variant="list"
+                  hideStatus
+                  onToggleLike={() => handleToggleLike(item)}
+                />
+              </div>
+            ))}
+          </div>
         </div>
       )}
     </div>
