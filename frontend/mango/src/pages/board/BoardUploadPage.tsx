@@ -45,7 +45,7 @@ const BoardUploadPage = () => {
   const [titleError, setTitleError] = useState("");
   const [contentError, setContentError] = useState("");
   const [categoryError, setCategoryError] = useState("");
-  const [typeError, setTypeError] = useState("");
+  const [typeError] = useState("");
 
   // 모달 상태
   const [modalOpen, setModalOpen] = useState(false);
