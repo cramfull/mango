@@ -1,7 +1,7 @@
 import { useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import Button from "../components/buttons/Button";
-import PostButton from "../components/buttons/PostButton";
+
 import Header from "../components/header/Header";
 import BottomNav from "../components/nav/BottomNav";
 import buyPromo from "../assets/buy.svg";
@@ -56,8 +56,8 @@ const MainPage = () => {
   const buyPosts = (buyData || []).map(mapToCommunityPost);
   const byePosts = (byeData || []).map(mapToCommunityPost);
 
-  const handlePostClick = (type: "buy" | "bye", id: number) => {
-    navigate(`/board/${type}/${id}`);
+  const handlePostClick = (_type: "buy" | "bye", id: number) => {
+    navigate(`/board/detail/${id}`);
   };
 
   return (
@@ -75,15 +75,16 @@ const MainPage = () => {
       </section>
 
       {/* 오늘의 Snap */}
-      <SectionTitle title="오늘의 Snap" className="mt-8 md:mt-12 lg:mt-16 xl:mt-20" />
+      <SectionTitle
+        title="오늘의 Snap"
+        className="mt-8 md:mt-12 lg:mt-16 xl:mt-20"
+      />
       <section className="max-w-6xl mx-auto mt-4 px-4 md:px-8 md:mt-8 lg:px-12 xl:px-16">
         <SnapCard />
       </section>
 
       <main className="flex flex-col gap-20 mx-auto max-w-5xl px-4 md:px-12">
-
         <div>
-
           {/* 오늘의 살까말까 */}
           <SectionTitle title="오늘의 살까말까" className="mt-20" />
 
@@ -102,11 +103,9 @@ const MainPage = () => {
               />
             </div>
           </section>
-
         </div>
 
         <div>
-
           {/* 오늘의 버릴까말까 */}
           <SectionTitle title="오늘의 버릴까말까" className="mt-10" />
 
@@ -125,13 +124,6 @@ const MainPage = () => {
               />
             </div>
           </section>
-
-        </div>
-
-
-        {/* 플로팅 Post 버튼 (있다고 해서 배치만) */}
-        <div className="fixed right-6 bottom-24 z-40">
-          <PostButton defaultActive={false} className="lg:hidden" />
         </div>
       </main>
 

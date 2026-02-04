@@ -4,7 +4,7 @@ import BottomNav from "../../components/nav/BottomNav";
 import { Outlet, useParams } from "react-router-dom";
 import SideMenu from "../../components/user/SideMenu";
 import useIsApp from "../../pages/user/UserPageApp";
-import PostButton from "../../components/buttons/PostButton";
+
 import useAuthStore from "../../store/auth/useAuthStore";
 import { useEffect, useMemo } from "react";
 import { jwtDecode } from "jwt-decode";
@@ -64,11 +64,11 @@ const UserLayout = () => {
           </div>
         </div>
       ) : (
-        <Outlet />
+        <div className="pb-20 lg:pb-0">
+          <Outlet />
+        </div>
       )}
-      <div className="fixed right-6 bottom-24 z-40">
-        <PostButton defaultActive={false} className="lg:hidden" />
-      </div>
+
       <BottomNav />
     </div>
   );
