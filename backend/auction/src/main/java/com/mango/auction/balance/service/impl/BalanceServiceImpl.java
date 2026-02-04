@@ -177,7 +177,7 @@ public class BalanceServiceImpl implements BalanceService {
                 if (adminMap.containsKey(refId)) {
                     AdminBalanceHistory history = adminMap.get(refId);
                     if (history.getAdminBalanceType() == AdminBalanceType.CASH) {
-                        amount = -history.getAmount(); // 출금 (-)
+                        amount = history.getAmount(); // 이미 음수(-)로 저장된 값을 그대로 사용
                     }
                 }
                 break;
