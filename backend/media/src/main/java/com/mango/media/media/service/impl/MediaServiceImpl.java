@@ -68,8 +68,7 @@ public class MediaServiceImpl implements MediaService {
     @Value("${spring.cloud.aws.cloudfront.domain}")
     private String cloudfrontDomain;
 
-    private static final Set<String> ALLOWED_EXTENSIONS_IMG = Set.of("jpg", "jpeg", "png", "webp",
-        "gif");
+    private static final Set<String> ALLOWED_EXTENSIONS_IMG = Set.of("jpg", "jpeg", "png");
     private static final Set<String> ALLOWED_EXTENSIONS_VIDEO = Set.of("mp4", "mov", "avi", "webm");
 
     private static final long MAX_IMAGE_SIZE = 10 * 1024 * 1024; // 10MB
@@ -284,9 +283,7 @@ public class MediaServiceImpl implements MediaService {
             case "png":
                 return "image/png";
             case "webp":
-                return "image/webp";
             case "gif":
-                return "image/gif";
             default:
                 return "application/octet-stream";
         }
