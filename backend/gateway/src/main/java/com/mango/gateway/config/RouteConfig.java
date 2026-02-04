@@ -55,18 +55,31 @@ public class RouteConfig {
                 })
                 .uri("lb://CORE"))
 
-            // Core Service Users (Optional Auth) - GET /api/v1/users/**
-            .route("core-service-users-public", r -> r
-                .path("/core/api/v1/users/**")
-                .and()
-                .method("GET")
-                .filters(f -> {
-                    AuthorizationHeaderFilter.Config config = new AuthorizationHeaderFilter.Config();
-                    config.setRequired(false);
-                    return f.stripPrefix(1)
-                        .filter(authorizationHeaderFilter.apply(config));
-                })
-                .uri("lb://CORE"))
+                // Core Service Users (Optional Auth) - GET /api/v1/users/**
+                .route("core-service-users-public", r -> r
+                        .path("/core/api/v1/users/**")
+                        .and()
+                        .method("GET")
+                        .filters(f -> {
+                            AuthorizationHeaderFilter.Config config = new AuthorizationHeaderFilter.Config();
+                            config.setRequired(false);
+                            return f.stripPrefix(1)
+                                    .filter(authorizationHeaderFilter.apply(config));
+                        })
+                        .uri("lb://CORE"))
+
+                // Core Service Shorts (Optional Auth)
+                .route("core-service-shorts-public", r -> r
+                        .path("/core/api/v1/shorts")
+                        .and()
+                        .method("GET")
+                        .filters(f -> {
+                            AuthorizationHeaderFilter.Config config = new AuthorizationHeaderFilter.Config();
+                            config.setRequired(false);
+                            return f.stripPrefix(1)
+                                    .filter(authorizationHeaderFilter.apply(config));
+                        })
+                        .uri("lb://CORE"))
 
             // Path: /core/api/v1/notifications/subscribe 자체 (With AUTH)
             // Core Service SSE 연결
