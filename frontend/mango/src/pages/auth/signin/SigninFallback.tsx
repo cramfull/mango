@@ -11,7 +11,10 @@ const SigninFallback = () => {
       .then(() => {
         return navigate("/");
       })
-      .catch((err) => console.log(err));
+      .catch((err) => {
+        console.log(err);
+        navigate("/auth/signin", { replace: true });
+      });
   }, [login, navigate]);
 
   return null;
