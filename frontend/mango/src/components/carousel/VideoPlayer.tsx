@@ -5,6 +5,7 @@ export interface VideoPlayerProps {
   src: string;
   type: "m3u8" | "mp4" | "webm" | string;
   muted?: boolean;
+  playing?: boolean;
   hideControls?: boolean;
   className?: string;
 }
@@ -12,7 +13,8 @@ export interface VideoPlayerProps {
 const VideoPlayer = ({
   src,
   type,
-  muted = false,
+  muted = true, // Default to true for autoplay compatibility
+  playing = false,
   hideControls = false,
   className = "w-full h-full",
 }: VideoPlayerProps) => {
@@ -41,6 +43,18 @@ const VideoPlayer = ({
     }
   }, [src, type]);
 
+  useEffect(() => {
+    if (!videoRef.current) return;
+
+    if (playing) {
+      videoRef.current.play().catch((err) => {
+        console.warn("Video playback failed:", err);
+      });
+    } else {
+      videoRef.current.pause();
+    }
+  }, [playing]);
+
   return (
     <video
       ref={videoRef}
@@ -48,8 +62,8 @@ const VideoPlayer = ({
       playsInline
       preload="metadata"
       className={className}
-      autoPlay
       muted={muted}
+      loop
     />
   );
 };
