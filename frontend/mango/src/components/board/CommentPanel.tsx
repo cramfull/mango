@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useRef, useEffect } from "react";
 import LikeButton from "../buttons/LikeButton";
 import FilterIcon from "/icons/board/filter.svg";
 import SendIcon from "/icons/board/send.svg";
@@ -16,6 +16,7 @@ export type Comment = {
 
 type Props = {
   comments: Comment[];
+  totalCount?: number;
   me: { id: string | number; nickname: string };
   postAuthorId: string | number;
 
@@ -33,6 +34,9 @@ type Props = {
   onLoadReplies?: (commentId: Comment["id"]) => Promise<void>;
   onSortChange?: (sort: SortKey) => void;
 
+  onLoadMore?: () => void;
+  hasNext?: boolean;
+
   className?: string;
 };
 
@@ -40,6 +44,7 @@ type SortKey = "latest" | "popular";
 
 export default function CommentPanel({
   comments,
+  totalCount,
   me,
   postAuthorId,
   onCreate,
@@ -48,6 +53,8 @@ export default function CommentPanel({
   onDelete,
   onLoadReplies,
   onSortChange,
+  onLoadMore,
+  hasNext,
   className,
 }: Props) {
   const [sort, setSort] = useState<SortKey>("latest");
@@ -55,6 +62,19 @@ export default function CommentPanel({
 
   const [value, setValue] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [showLimitPopup, setShowLimitPopup] = useState(false);
+
+  const handleValueChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const next = e.target.value;
+    if (next.length > 200) {
+      if (!showLimitPopup) {
+        setShowLimitPopup(true);
+        setTimeout(() => setShowLimitPopup(false), 2000);
+      }
+      return;
+    }
+    setValue(next);
+  };
 
   // reply loading 상태 관리
   const [loadingReplies, setLoadingReplies] = useState<
@@ -66,6 +86,18 @@ export default function CommentPanel({
 
   const [editingId, setEditingId] = useState<Comment["id"] | null>(null);
   const [editingValue, setEditingValue] = useState("");
+
+  const handleEditChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const next = e.target.value;
+    if (next.length > 200) {
+      if (!showLimitPopup) {
+        setShowLimitPopup(true);
+        setTimeout(() => setShowLimitPopup(false), 2000);
+      }
+      return;
+    }
+    setEditingValue(next);
+  };
 
   const topLevel = useMemo(
     () => comments.filter((c) => c.parentId === null),
@@ -91,6 +123,7 @@ export default function CommentPanel({
     setSort(newSort);
     setSortOpen(false);
     onSortChange?.(newSort);
+    setExpandedReplies({});
   };
 
   const toggleReplies = async (parentId: Comment["id"]) => {
@@ -115,11 +148,25 @@ export default function CommentPanel({
     const content = value.trim();
     if (!content || submitting) return;
     setSubmitting(true);
+
+    const targetParentId = replyTo?.id;
+
     try {
       await onCreate({ content, parentId: replyTo?.id ?? null });
 
       setValue("");
       setReplyTo(null);
+
+      if (targetParentId) {
+        // 답글: 부모 댓글 위치로 스크롤
+        setTimeout(() => {
+          const el = document.getElementById(`comment-${targetParentId}`);
+          el?.scrollIntoView({ behavior: "smooth", block: "center" });
+        }, 100);
+      } else {
+        // 새 댓글: 맨 위로 스크롤
+        listRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+      }
     } finally {
       setSubmitting(false);
     }
@@ -154,17 +201,50 @@ export default function CommentPanel({
 
   const cancelReply = () => setReplyTo(null);
 
+  // Infinite Scroll Observer
+  const observerRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!onLoadMore || !hasNext) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) {
+          onLoadMore();
+        }
+      },
+      { threshold: 0.5 }
+    );
+
+    if (observerRef.current) observer.observe(observerRef.current);
+
+    return () => observer.disconnect();
+  }, [onLoadMore, hasNext]);
+
   return (
     <div
       className={[
-        "flex h-full min-h-0 flex-col overflow-hidden rounded-lg border border-grayscale-light bg-white",
+        "relative flex h-full min-h-0 flex-col overflow-hidden rounded-lg border border-grayscale-light bg-white",
         className ?? "",
       ].join(" ")}
     >
+      {/* 글자수 제한 팝업 */}
+      <div
+        className={[
+          "pointer-events-none absolute left-1/2 bottom-24 z-50 -translate-x-1/2 transition-opacity duration-300",
+          showLimitPopup ? "opacity-100" : "opacity-0",
+        ].join(" ")}
+      >
+        <div className="rounded-lg bg-black/70 px-4 py-2 text-sm font-bold text-white shadow-lg backdrop-blur-sm">
+          최대 글자수를 초과했습니다.
+        </div>
+      </div>
+
       {/* 헤더 */}
       <div className="relative flex items-center justify-between border-b border-grayscale-light px-5 py-4">
         <div className="text-sm font-extrabold text-grayscale-dark">
-          댓글 <span className="ml-1">{topLevelCount}</span>
+          댓글 <span className="ml-1">{totalCount ?? topLevelCount}</span>
         </div>
 
         <div className="relative">
@@ -209,8 +289,11 @@ export default function CommentPanel({
       </div>
 
       {/* 리스트 */}
-      <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4">
-        <div className="space-y-4 pb-24">
+      <div 
+        ref={listRef}
+        className="flex-1 min-h-0 overflow-y-auto px-5 py-4 [&::-webkit-scrollbar]:hidden"
+      >
+        <div className="space-y-4">
           {topLevel.map((c) => {
             const replies = childrenByParent.get(c.id) ?? []; // 이미 정렬되어 있다고 가정
             // const replies = sortReplies(repliesRaw);
@@ -221,9 +304,17 @@ export default function CommentPanel({
 
             const isMine = String(c.user.id) === String(me.id);
             const isAuthor = String(c.user.id) === String(postAuthorId);
+            const isReplying = replyTo?.id === c.id;
 
             return (
-              <div key={c.id} className="flex flex-col">
+              <div
+                key={c.id}
+                id={`comment-${c.id}`}
+                className={[
+                  "flex flex-col rounded-lg p-2 transition-all duration-200",
+                  isReplying ? "bg-primary-accent/10" : "",
+                ].join(" ")}
+              >
                 {/* ===== 1줄 ===== */}
                 <div className="flex items-center justify-between gap-3">
                   {/* 왼쪽: 닉네임 + 댓글 */}
@@ -241,7 +332,7 @@ export default function CommentPanel({
                       <span className="inline-flex min-w-0 flex-1 items-center gap-2">
                         <input
                           value={editingValue}
-                          onChange={(e) => setEditingValue(e.target.value)}
+                          onChange={handleEditChange}
                           className="w-full rounded-md border border-grayscale-light bg-white px-2 py-1 text-[14px] outline-none"
                           autoFocus
                         />
@@ -320,17 +411,23 @@ export default function CommentPanel({
                       >
                         {isLoading
                           ? "답글 불러오는 중..."
-                          : hasReplies
-                            ? `답글 ${replies.length}개 더 보기`
-                            : "답글 보기"}
+                          : `답글 ${c.replyCount ?? 0}개 더 보기`}
                       </button>
                     ) : (
-                      <div className="space-y-2">
+                      <div className="space-y-4">
                         {replies.map((r) => {
                           const isReplyMine = String(r.user.id) === String(me.id);
+                          const isReplying = replyTo?.id === r.id;
 
                           return (
-                            <div key={r.id} className="flex flex-col pl-4">
+                            <div
+                              key={r.id}
+                              id={`comment-${r.id}`}
+                              className={[
+                                "flex flex-col ml-4 rounded-lg p-2 transition-all duration-200",
+                                isReplying ? "bg-primary-accent/10" : "",
+                              ].join(" ")}
+                            >
                               {/* 1줄: 닉네임+내용 + 수정/삭제 + 좋아요(원하면) */}
                               <div className="flex items-center justify-between gap-3">
                                 <div className="flex min-w-0 items-center gap-2 text-[14px] leading-5 text-grayscale-dark">
@@ -392,6 +489,14 @@ export default function CommentPanel({
                                       </button>
                                     </>
                                   )}
+
+                                  <LikeButton
+                                    active={r.likedByMe}
+                                    count={r.likesTotalCount}
+                                    showCount
+                                    onToggle={(next) => onToggleLike(r.id, next)}
+                                    className="self-center leading-none"
+                                  />
                                 </div>
                               </div>
                             </div>
@@ -412,11 +517,13 @@ export default function CommentPanel({
               </div>
             );
           })}
+          {/* Scroll Observer Target */}
+          <div ref={observerRef} className="h-1" />
         </div>
       </div>
 
       {/* 입력바 */}
-      <div className="sticky bottom-0 z-10 border-t border-grayscale-light bg-white px-5 py-4">
+      <div className="border-t border-grayscale-light bg-white px-5 py-4 shrink-0">
         {replyTo && (
           <div className="mb-2 flex items-center justify-between rounded-xl bg-primary-accent/10 px-3 py-2">
             <div className="min-w-0 text-[12px] font-extrabold text-primary-accent">
@@ -435,7 +542,7 @@ export default function CommentPanel({
         <div className="flex items-center rounded-full bg-grayscale-light/30 px-2">
           <input
             value={value}
-            onChange={(e) => setValue(e.target.value)}
+            onChange={handleValueChange}
             onKeyDown={(e) => {
               if (e.key === "Enter") submit();
             }}

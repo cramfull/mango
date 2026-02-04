@@ -33,14 +33,17 @@ export const getBoardComments = async (
   sort: "latest" | "popular" = "latest",
   cursorId?: number | null,
   cursorValue?: number | string | null,
+  size: number = 20,
 ) => {
+  const by = sort === "popular" ? "LIKE" : "LATEST";
+  
   const params: any = {
-    sort: sort === "popular" ? "likeCount,DESC" : "createdAt,DESC",
-    size: 20,
+    by,
+    size,
   };
 
-  if (cursorId) params.cursorId = cursorId;
-  if (cursorValue) params.cursorValue = cursorValue;
+  if (cursorId != null) params.cursorId = cursorId;
+  if (cursorValue != null) params.cursorValue = cursorValue;
 
   const res = await authClient.get<Response<BoardCommentsRes>>(
     `/core/api/v1/boards/${boardId}/comments`,
