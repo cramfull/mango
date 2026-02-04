@@ -47,5 +47,9 @@ public record AuctionUpdateRequestDto(
     java.util.List<Long> mediaIds
 
 ) implements AuctionPriceRequest{
-
+    public AuctionUpdateRequestDto{
+        if (startAt != null) {
+            startAt = startAt.withSecond(0).withNano(0);
+        }
+    }
 }

@@ -444,7 +444,7 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
 
     @Override
     public List<AuctionStatusUpdateDto> updateAndGetAuctionStatus() {
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now().plusSeconds(2);
 
         List<AuctionStatusUpdateDto> updateTargets = jpaQueryFactory
             .select(Projections.constructor(AuctionStatusUpdateDto.class,
