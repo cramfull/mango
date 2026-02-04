@@ -7,6 +7,6 @@ public enum NotificationCode {
     AUCTION_SOLD, AUCTION_EXPIRED,
     // bidId, auctionId, auctionTitle, auctionStatus
 
-    DELIVERY_OK
+    DELIVERY_NEW, DELIVERY_UPDATE
     // bidId, auctionTitle
 }
