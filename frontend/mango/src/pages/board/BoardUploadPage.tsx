@@ -383,9 +383,13 @@ const BoardUploadPage = () => {
           <section className="flex flex-col gap-4 py-3 font-bold border border-transparent border-b-grayscale-border">
             <div className="flex items-end justify-between">
               <h1 className="text-xl text-left">게시글 정보</h1>
-              <p className="text-xs font-normal text-grayscale-default">
-                *최소 1개 파일을 필수로 업로드해야합니다.
-              </p>
+                {items.length === 0 && (
+                  <div className="flex items-center gap-1">
+                    <span className="text-xs font-medium text-red-500">
+                      * 사진을 1장 이상 등록해주세요
+                    </span>
+                  </div>
+                )}
             </div>
 
             {/** 이미지 업로드 영역 */}

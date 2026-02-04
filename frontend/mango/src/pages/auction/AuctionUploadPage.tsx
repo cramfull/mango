@@ -306,7 +306,7 @@ const AuctionUploadPage = () => {
           <section className="flex flex-col gap-4 py-3 font-bold border border-transparent border-b-grayscale-border">
             <div className="flex items-center justify-between">
               <h1 className="text-xl text-left">상품정보</h1>
-              {items.length > 0 && items[0].preview.FileType === "IMAGE" && (
+              {items.length > 0 && items[0].preview.FileType === "IMAGE" ? (
                 <button
                   type="button"
                   onClick={handleAiDraft}
@@ -317,11 +317,22 @@ const AuctionUploadPage = () => {
                     <span className="animate-pulse">AI 분석 중...</span>
                   ) : (
                     <>
-                      <img src="/icons/auction/upload/aiIcon.svg" alt="ai" className="size-4" onError={(e) => (e.currentTarget.style.display = 'none')} />
+                      <img
+                        src="/icons/auction/upload/aiIcon.svg"
+                        alt="ai"
+                        className="size-4"
+                        onError={(e) => (e.currentTarget.style.display = "none")}
+                      />
                       <span>AI 초안 작성</span>
                     </>
                   )}
                 </button>
+              ) : (
+                <div className="flex items-center gap-1">
+                  <span className="text-xs font-medium text-red-500">
+                    * 사진을 1장 이상 등록해주세요
+                  </span>
+                </div>
               )}
             </div>
 
