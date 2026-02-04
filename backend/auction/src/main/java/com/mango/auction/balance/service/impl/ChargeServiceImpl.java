@@ -17,6 +17,8 @@ import com.mango.auction.balance.repository.AdminBalanceHistoryRepository;
 import com.mango.auction.balance.repository.BalanceRepository;
 import com.mango.auction.balance.repository.ChargeRepository;
 import com.mango.auction.balance.service.ChargeService;
+import com.mango.auction.common.aop.lock.DistributedLock;
+import com.mango.auction.common.aop.lock.LockType;
 import com.mango.auction.common.exception.CustomException;
 import com.mango.auction.common.exception.ErrorCode;
 import com.mango.auction.user.entity.User;
@@ -63,6 +65,7 @@ public class ChargeServiceImpl implements ChargeService {
     }
 
     @Override
+    @DistributedLock(type = LockType.CHARGE, key = "#chargeConfirmRequestDto.orderId")
     public ChargeConfirmResponseDto confirmCharges(Long userId,
         ChargeConfirmRequestDto chargeConfirmRequestDto) {
         User user = userRepository.findById(userId)
@@ -70,6 +73,10 @@ public class ChargeServiceImpl implements ChargeService {
 
         Charge charge = chargeRepository.findByOrderId(chargeConfirmRequestDto.orderId())
             .orElseThrow(() -> new CustomException(ErrorCode.CHARGE_PREPARE_NOT_FOUND));
+
+        if (charge.getPaymentStatus() == PaymentStatus.DONE) {
+            throw new CustomException(ErrorCode.PAYMENT_ALREADY_PROCESSED);
+        }
 
         if (!chargeConfirmRequestDto.amount().equals(charge.getTotalAmount())) {
             throw new CustomException(ErrorCode.CHARGE_AMOUNT_MISMATCH);

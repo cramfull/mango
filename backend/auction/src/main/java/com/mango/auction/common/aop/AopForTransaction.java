@@ -1,4 +1,4 @@
-package com.mango.auction.auction.aop;
+package com.mango.auction.common.aop;
 
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.springframework.stereotype.Component;
