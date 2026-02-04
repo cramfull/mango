@@ -4,6 +4,7 @@ import static com.mango.auction.auction.entity.QAuction.auction;
 import static com.mango.auction.auction.entity.QAuctionLike.auctionLike;
 import static com.mango.auction.auction.entity.QAuctionReminder.auctionReminder;
 import static com.mango.auction.auction.entity.QRecentAuction.recentAuction;
+import static com.mango.auction.bid.entity.QBid.bid;
 import static com.mango.auction.category.entity.QCategory.category;
 import static com.mango.auction.media.entity.QMedia.media;
 import static com.mango.auction.media.entity.QProductMedia.productMedia;
@@ -22,13 +23,14 @@ import com.mango.auction.auction.entity.Auction;
 import com.mango.auction.auction.entity.AuctionStatus;
 import com.mango.auction.auction.entity.ReminderStatus;
 import com.mango.auction.auction.repository.query.AuctionQueryRepository;
+import com.mango.auction.bid.dto.response.BidSimpleResponseDto;
+import com.mango.auction.bid.entity.EscrowStatus;
 import com.mango.auction.category.dto.response.CategoryResponseDto;
 import com.mango.auction.common.dto.CursorRequestDto;
 import com.mango.auction.media.dto.response.BoardMediaResponseDto;
 import com.mango.auction.media.entity.QMedia;
 import com.mango.auction.media.entity.QProductMedia;
 import com.mango.auction.user.dto.response.WriterResponseDto;
-import com.querydsl.core.Tuple;
 import com.querydsl.core.types.Expression;
 import com.querydsl.core.types.ExpressionUtils;
 import com.querydsl.core.types.Projections;
@@ -36,9 +38,7 @@ import com.querydsl.core.types.dsl.BooleanExpression;
 import com.querydsl.core.types.dsl.CaseBuilder;
 import com.querydsl.core.types.dsl.Expressions;
 import com.querydsl.jpa.JPAExpressions;
-import com.querydsl.jpa.impl.JPAQuery;
 import com.querydsl.jpa.impl.JPAQueryFactory;
-import java.security.PrivateKey;
 import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
@@ -90,7 +90,14 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
                         countAuctionLikes(),
                         auction.mediaStatus,
                         auction.totalMediaCount,
-                        auction.completedMediaCount
+                        auction.completedMediaCount,
+                        Projections.constructor(
+                            BidSimpleResponseDto.class,
+                            bid.id,
+                            bid.price,
+                            getEscrowStatusIfBidOwner(userId),
+                            bid.createdAt
+                        )
                     ),
                     auction.description,
                     auction.freshness.intValue(),
@@ -105,6 +112,9 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
                 .from(auction)
                 .join(auction.category, category)
                 .join(auction.user, user)
+                .leftJoin(bid).on(bid.auction.eq(auction)
+                    .and(auction.auctionStatus.eq(AuctionStatus.SOLD))
+                )
                 .where(auction.id.eq(auctionId))
                 .fetchOne()
         );
@@ -161,10 +171,20 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
                 countAuctionLikes(),
                 auction.mediaStatus,
                 auction.totalMediaCount,
-                auction.completedMediaCount
+                auction.completedMediaCount,
+                Projections.constructor(
+                    BidSimpleResponseDto.class,
+                    bid.id,
+                    bid.price,
+                    getEscrowStatusIfBidOwner(userId),
+                    bid.createdAt
+                )
             ))
             .from(auction)
             .join(auction.category, category)
+            .leftJoin(bid).on(bid.auction.eq(auction)
+                .and(auction.auctionStatus.eq(AuctionStatus.SOLD))
+            )
             .where(
                 inCategories(auctionRequestDto.categoryIds()),
                 eqAuctionStatus(auctionRequestDto.status()),
@@ -257,12 +277,22 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
                         countAuctionLikes(),
                         auction.mediaStatus,
                         auction.totalMediaCount,
-                        auction.completedMediaCount
+                        auction.completedMediaCount,
+                        Projections.constructor(
+                            BidSimpleResponseDto.class,
+                            bid.id,
+                            bid.price,
+                            getEscrowStatusIfBidOwner(userId),
+                            bid.createdAt
+                        )
                     ))
             )
             .from(auctionLike)
             .join(auctionLike.auction, auction)
             .join(auction.category, category)
+            .leftJoin(bid).on(bid.auction.eq(auction)
+                .and(auction.auctionStatus.eq(AuctionStatus.SOLD))
+            )
             .where(
                 auctionLike.user.id.eq(userId),
                 ltAuctionLikeId(cursorRequestDto.cursorId()))
@@ -390,7 +420,8 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
                         countAuctionLikes(),
                         auction.mediaStatus,
                         auction.totalMediaCount,
-                        auction.completedMediaCount
+                        auction.completedMediaCount,
+                        Expressions.nullExpression(BidSimpleResponseDto.class)
                     ))
             )
             .from(auctionReminder)
@@ -413,7 +444,7 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
 
     @Override
     public List<AuctionStatusUpdateDto> updateAndGetAuctionStatus() {
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now().plusSeconds(2);
 
         List<AuctionStatusUpdateDto> updateTargets = jpaQueryFactory
             .select(Projections.constructor(AuctionStatusUpdateDto.class,
@@ -504,10 +535,20 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
                 countAuctionLikes(),
                 auction.mediaStatus,
                 auction.totalMediaCount,
-                auction.completedMediaCount
+                auction.completedMediaCount,
+                Projections.constructor(
+                    BidSimpleResponseDto.class,
+                    bid.id,
+                    bid.price,
+                    getEscrowStatusIfBidOwner(userId),
+                    bid.createdAt
+                )
             ))
             .from(auction)
             .join(auction.category, category)
+            .leftJoin(bid).on(bid.auction.eq(auction)
+                .and(auction.auctionStatus.eq(AuctionStatus.SOLD))
+            )
             .where(
                 auction.user.id.eq(userId),
                 ltAuctionId(cursorRequestDto.cursorId())
@@ -559,10 +600,20 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
                     countAuctionLikes(),
                     auction.mediaStatus,
                     auction.totalMediaCount,
-                    auction.completedMediaCount
+                    auction.completedMediaCount,
+                    Projections.constructor(
+                        BidSimpleResponseDto.class,
+                        bid.id,
+                        bid.price,
+                        getEscrowStatusIfBidOwner(userId),
+                        bid.createdAt
+                    )
                 ))
             .from(auction)
             .join(auction.category, category)
+            .leftJoin(bid).on(bid.auction.eq(auction)
+                .and(auction.auctionStatus.eq(AuctionStatus.SOLD))
+            )
             .where(auction.id.in(auctionIds))
             .fetch();
     }
@@ -649,5 +700,16 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
                 .where(auctionLike.auction.eq(auction)),
             "likeCount"
         );
+    }
+
+    private Expression<EscrowStatus> getEscrowStatusIfBidOwner(Long userId) {
+        if (userId == null) {
+            return Expressions.nullExpression(EscrowStatus.class);
+        }
+
+        return new CaseBuilder()
+            .when(bid.user.id.eq(userId))
+            .then(bid.escrowStatus)
+            .otherwise((EscrowStatus) null);
     }
 }

@@ -24,8 +24,8 @@ public class DistributedLockAspect {
         RLock lock = redissonClient.getLock("auction_lock:" + auctionId);
 
         try{
-            // 사용자는 1초 점유, 최대 4초 대기
-            boolean isLocked = lock.tryLock(4, 10, TimeUnit.SECONDS);
+            // 사용자는 4초 점유, watchdog -> lock 수명 = thread 수명
+            boolean isLocked = lock.tryLock(4, -1, TimeUnit.SECONDS);
             if(!isLocked){
                 throw new CustomException(ErrorCode.BID_PROCESS_BUSY);
             }

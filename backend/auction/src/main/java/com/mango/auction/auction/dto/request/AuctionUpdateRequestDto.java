@@ -38,7 +38,7 @@ public record AuctionUpdateRequestDto(
     Long minPrice,
 
     @NotNull(message = "경매 시작 시간은 필수입니다.")
-    @FutureMinutes(min = 10, message = "경매 시작 시간은 현재 시간 10분 후부터 가능합니다.")
+    @FutureMinutes(min = 3, message = "경매 시작 시간은 현재 시간 3분 후부터 가능합니다.")
     LocalDateTime startAt,
 
     @NotNull(message = "신선도는 0~100 사이여야 합니다.")
@@ -47,5 +47,9 @@ public record AuctionUpdateRequestDto(
     java.util.List<Long> mediaIds
 
 ) implements AuctionPriceRequest{
-
+    public AuctionUpdateRequestDto{
+        if (startAt != null) {
+            startAt = startAt.withSecond(0).withNano(0);
+        }
+    }
 }

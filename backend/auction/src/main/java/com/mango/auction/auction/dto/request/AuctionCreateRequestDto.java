@@ -31,7 +31,7 @@ public record AuctionCreateRequestDto (
     @Range(min = 0, max = 9000000, message = "종료가는 0원 ~ 900만원 사이여야 합니다.")
     Long minPrice,
     @NotNull(message = "경매 시작 시간은 필수입니다.")
-    @FutureMinutes(min = 10, message = "경매 시작 시간은 현재 시간 10분 후부터 가능합니다.")
+    @FutureMinutes(min = 3, message = "경매 시작 시간은 현재 시간 3분 후부터 가능합니다.")
     LocalDateTime startAt,
     @NotNull(message = "신선도는 0~100 사이여야 합니다.")
     @Range(min = 0, max = 100)
@@ -39,5 +39,9 @@ public record AuctionCreateRequestDto (
 
     List<Long> mediaIds
 ) implements AuctionPriceRequest {
-
+    public AuctionCreateRequestDto{
+        if (startAt != null) {
+            startAt = startAt.withSecond(0).withNano(0);
+        }
+    }
 }
