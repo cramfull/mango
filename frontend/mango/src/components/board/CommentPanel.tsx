@@ -356,7 +356,9 @@ export default function CommentPanel({
                             className="inline-block w-3 h-3 opacity-50 ml-1 mb-1 align-middle"
                           />
                         )}
-                        <span className="font-medium ml-2">{c.content}</span>
+                        <span className="font-medium ml-2">
+                          {c.content}
+                        </span>
                       </div>
                     )}
                   </div>
@@ -418,7 +420,7 @@ export default function CommentPanel({
                               key={r.id}
                               id={`comment-${r.id}`}
                               className={[
-                                "flex flex-col ml-4 rounded-lg p-2 transition-all duration-200",
+                                "flex flex-col ml-2 pt-2 transition-all duration-200",
                                 isReplying ? "bg-primary-accent/10" : "",
                               ].join(" ")}
                             >
@@ -454,8 +456,15 @@ export default function CommentPanel({
                                     <div className="break-all whitespace-pre-wrap">
                                       <span className="font-extrabold mr-2">
                                         {r.user.nickname}
+                                        {String(r.user.id) === String(postAuthorId) && (
+                                          <img
+                                            src="/icons/user/edit.svg"
+                                            alt="writer"
+                                            className="inline-block w-3 h-3 opacity-50 ml-1 mb-1 align-middle"
+                                          />
+                                        )}
                                       </span>
-                                      <span className="font-medium">{r.content}</span>
+                                      <span className="font-medium mr-1">{r.content}</span>
                                     </div>
                                   )}
                                 </div>
@@ -491,7 +500,7 @@ export default function CommentPanel({
                         <button
                           type="button"
                           onClick={() => toggleReplies(c.id)}
-                          className="mt-1 text-[12px] font-bold text-grayscale-dark/50 hover:text-grayscale-dark/70"
+                          className="text-[12px]  font-bold text-grayscale-dark/50 hover:text-grayscale-dark/70"
                         >
                           답글 접기
                         </button>
