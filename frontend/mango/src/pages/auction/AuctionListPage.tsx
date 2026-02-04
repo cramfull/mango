@@ -21,13 +21,13 @@ import {
 import { useNavigate } from "react-router-dom";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 
-type AuctionStatus = "ready" | "opened" | "progress" | "expired";
+type AuctionStatus = "ready" | "opened" | "progress" | "past";
 
 const TABS: { key: AuctionStatus; label: string }[] = [
   { key: "ready", label: "경매 예정" },
   { key: "opened", label: "경매 임박" },
   { key: "progress", label: "경매 중" },
-  { key: "expired", label: "지난 경매" },
+  { key: "past", label: "지난 경매" },
 ];
 
 const formatScheduledText = (iso: string) => {

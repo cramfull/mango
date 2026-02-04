@@ -7,7 +7,7 @@ interface AuctionListProps {
   cursorId?: number;
   size?: number;
   categoryIds?: number[];
-  status?: "ready" | "opened" | "progress" | "expired";
+  status?: "ready" | "opened" | "progress" | "past";
 
   isUser: boolean;
 }
