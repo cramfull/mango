@@ -8,8 +8,7 @@ import lombok.Builder;
 
 @Builder
 public record UpdateUserRequestDto(
-    @NotBlank(message = "닉네임은 필수입니다.")
-    @Pattern(regexp = "^[a-zA-Z0-9가-힣 ]*$", message = "닉네임에는 특수문자를 사용할 수 없습니다.")
+    @Pattern(regexp = "^[a-zA-Z0-9가-힣 ]+$", message = "닉네임에는 특수문자를 사용할 수 없습니다.")
     @Size(max = 20, message = "닉네임은 20자 이하여야 합니다.")
     String nickname,
 
