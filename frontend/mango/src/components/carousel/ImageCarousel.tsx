@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { AuctionType } from "../../type/auction/auctions/auctionType";
 import type { MediaResType } from "../../type/media/mediaType";
+import BuyIcon from "../../assets/buy.svg";
 
 // import ReactPlayer from "react-player";
 // import Hls from "hls.js";
@@ -10,14 +11,27 @@ import { normalizeUrl } from "../../utils/urlUtils";
 type ImageCarouselProps = {
   media: MediaResType[];
   auctionStatus: AuctionType;
+  enableAutoPlay?: boolean;
 };
 
-const ImageCarousel = ({ media, auctionStatus }: ImageCarouselProps) => {
+const ImageCarousel = ({
+  media,
+  auctionStatus,
+  enableAutoPlay = false,
+}: ImageCarouselProps) => {
   const [currentIndex, setCurrentIndex] = useState(0);
 
   // 데이터가 없을 경우를 대비한 방어 코드
   if (!media || media.length === 0)
-    return <div className="w-full aspect-square bg-gray-200" />;
+    return (
+      <div className="w-full aspect-square flex items-center justify-center bg-grayscale-light/10 overflow-hidden">
+        <img
+          src={BuyIcon}
+          alt="No Image"
+          className="w-full h-full object-cover opacity-50 grayscale"
+        />
+      </div>
+    );
 
   const handleIndicator = (index: number) => {
     setCurrentIndex(index);
@@ -38,7 +52,7 @@ const ImageCarousel = ({ media, auctionStatus }: ImageCarouselProps) => {
         className="h-full w-full flex transition-transform duration-300 ease-out"
         style={{ transform: `translateX(-${currentIndex * 100}%)` }}
       >
-        {media.map((item) => {
+        {media.map((item, index) => {
           // 비디오인데 mediaUrl이 없거나 썸네일이 없는 경우 (처리 중)
           // 이미지는 데이터 구조상 thumbnailUrl이 항상 null이므로 mediaUrl 존재 여부로 판단
           const isProcessing = !item.mediaUrl || (item.type === "VIDEO" && !item.thumbnailUrl);
@@ -62,7 +76,11 @@ const ImageCarousel = ({ media, auctionStatus }: ImageCarouselProps) => {
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <VideoPlayer src={normalizeUrl(item.mediaUrl)} type="m3u8" />
+                <VideoPlayer
+                  src={normalizeUrl(item.mediaUrl)}
+                  type="m3u8"
+                  playing={enableAutoPlay ? index === currentIndex : undefined}
+                />
               )}
             </div>
           );

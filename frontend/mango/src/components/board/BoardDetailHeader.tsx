@@ -4,6 +4,7 @@ type Props = {
   title: string;
   categoryName?: string;
   authorNickname: string;
+  authorId: string | number;
   avatarUrl?: string;
   createdAt: string;
   isOwner: boolean;
@@ -15,6 +16,7 @@ export default function BoardDetailHeader({
   title,
   categoryName,
   authorNickname,
+  authorId,
   avatarUrl,
   createdAt,
   isOwner,
@@ -34,76 +36,80 @@ export default function BoardDetailHeader({
   }, []);
 
   return (
-    <div className="w-full">
-      {/* 상단: 제목 + 메뉴 */}
-      <div className="flex items-start justify-between gap-3 mt-5">
-        <div className="text-xl font-extrabold text-grayscale-dark wrap-break-words">
-          {title}
+
+    <div className="w-full px-6 lg:px-3">
+      {/* 상단: 카테고리 + 제목 + 메뉴 */}
+      <div className="flex flex-col text-left gap-1 mt-5">
+        <p className="font-light text-sm text-grayscale-default">
+          {categoryName || "카테고리"} &gt;
+        </p>
+        <div className="flex items-start justify-between gap-3">
+          <h1 className="text-xl font-bold break-all">{title}</h1>
+
+          {isOwner && (
+            <div className="relative shrink-0" ref={boxRef}>
+              <button
+                type="button"
+                onClick={() => setOpen((v) => !v)}
+                className="p-2 rounded-md hover:bg-grayscale-light/40"
+                aria-label="게시글 메뉴"
+              >
+                <span className="text-xl leading-none">⋯</span>
+              </button>
+
+              {open && (
+                <div className="absolute right-0 mt-2 w-28 overflow-hidden rounded-md border border-grayscale-light bg-white shadow-lg z-10">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpen(false);
+                      onEdit();
+                    }}
+                    className="w-full px-3 py-2 text-left text-sm hover:bg-grayscale-light/30"
+                  >
+                    수정
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOpen(false);
+                      onDelete();
+                    }}
+                    className="w-full px-3 py-2 text-left text-sm text-red-500 hover:bg-grayscale-light/30"
+                  >
+                    삭제
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
         </div>
+      </div>
 
-        {isOwner && (
-          <div className="relative shrink-0" ref={boxRef}>
-            <button
-              type="button"
-              onClick={() => setOpen((v) => !v)}
-              className="p-2 rounded-md hover:bg-grayscale-light/40"
-              aria-label="게시글 메뉴"
-            >
-              {/* 점점점 아이콘 */}
-              <span className="text-xl leading-none">⋯</span>
-            </button>
-
-            {open && (
-              <div className="absolute right-0 mt-2 w-28 overflow-hidden rounded-md border border-grayscale-light bg-white shadow-lg z-10">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setOpen(false);
-                    onEdit();
-                  }}
-                  className="w-full px-3 py-2 text-left text-sm hover:bg-grayscale-light/30"
-                >
-                  수정
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setOpen(false);
-                    onDelete();
-                  }}
-                  className="w-full px-3 py-2 text-left text-sm text-red-500 hover:bg-grayscale-light/30"
-                >
-                  삭제
-                </button>
-              </div>
-            )}
+      {/* 작성자 라인 (Auction Style) */}
+      <a 
+        href={`/user/${authorId}`}
+        className="mt-4 pb-4 flex items-center justify-between border-b border-grayscale-border group"
+      >
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-full overflow-hidden bg-grayscale-light">
+            <img
+              src={avatarUrl}
+              alt="author"
+              className="w-full h-full object-cover"
+            />
           </div>
-        )}
-      </div>
-
-      {/* 태그(카테고리) */}
-      {categoryName && (
-        <div className="mt-3 flex flex-wrap gap-2">
-          <span className="inline-flex items-center rounded-full bg-grayscale-light/40 px-3 py-1 text-xs font-extrabold text-grayscale-dark/70">
-            {categoryName}
-          </span>
+          <div className="text-left">
+            <p className="text-sm font-bold text-grayscale-dark group-hover:underline">
+              {authorNickname}
+            </p>
+            <div className="text-xs text-grayscale-default flex gap-1">
+              <span>{new Date(createdAt).toLocaleString()}</span>
+            </div>
+          </div>
         </div>
-      )}
-
-      {/* 작성자 라인 */}
-      <div className="mt-2 flex items-center gap-2 text-sm font-medium text-grayscale-dark/60">
-        <img
-          src={avatarUrl}
-          alt=""
-          className="h-6 w-6 rounded-full object-cover"
-          draggable={false}
-        />
-        <span className="font-bold text-grayscale-dark/80">
-          {authorNickname}
-        </span>
-        <span className="text-grayscale-dark/30">·</span>
-        <span>{new Date(createdAt).toLocaleString()}</span>
-      </div>
+      </a>
     </div>
   );
+
 }

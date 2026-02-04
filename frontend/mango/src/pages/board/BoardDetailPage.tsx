@@ -1,6 +1,8 @@
 // src/pages/board/BoardDetailPage.tsx
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import useAuthStore from "../../store/auth/useAuthStore";
+import { jwtDecode } from "jwt-decode";
 import { getBoardDetail } from "../../service/core/boards/getBoardDetail";
 import deleteBoard from "../../service/core/boards/deleteBoard";
 import BoardDetailHeader from "../../components/board/BoardDetailHeader";
@@ -15,6 +17,7 @@ import {
 import {
   getBoardComments,
 } from "../../service/core/comments/fetchBoardComments";
+import { getBoardCommentCount } from "../../service/core/comments/fetchCommentCount";
 import { getCommentReplies } from "../../service/core/comments/fetchCommentReplies";
 import { createComment } from "../../service/core/comments/createComment";
 import { updateComment } from "../../service/core/comments/updateComment";
@@ -24,21 +27,17 @@ import { likeComment, unlikeComment } from "../../service/core/comments/likeComm
 import CommentPanel, {
   type Comment as CommentType,
 } from "../../components/board/CommentPanel";
-import ArrowButton from "../../components/buttons/ArrowButton";
+import ImageCarousel from "../../components/carousel/ImageCarousel";
+import type { MediaResType } from "../../type/media/mediaType";
+import { normalizeUrl } from "../../utils/urlUtils";
 
 type BoardType = "BUY" | "BYE";
-
-type PostMedia = {
-  mediaId: number;
-  url: string;
-  type: "IMAGE" | "VIDEO";
-};
 
 type PostDetail = {
   id: string | number;
   authorId: string | number;
   title: string;
-  media: PostMedia[];
+  media: MediaResType[];
   category?: { id: number; name: string } | null;
   author: { nickname: string; avatarUrl: string }; // ✅ string으로 고정
   createdAt: string;
@@ -58,17 +57,28 @@ const toVoteVariant = (choice: BackendChoice): VoteVariant | null => {
 
 const asset = (p: string) => `${import.meta.env.BASE_URL}${p}`;
 
-const normalizeUrl = (u?: string | null) => {
-  if (!u) return "";
-  return /^https?:\/\//i.test(u) ? u : `https://${u}`;
-};
-
 export default function BoardDetailPage() {
   const navigate = useNavigate();
   const { boardId } = useParams();
 
-  // TODO: 실제 로그인 유저로 교체
-  const me = { id: 1, nickname: "서영" };
+  const { accessToken } = useAuthStore();
+  
+  const userId = useMemo(() => {
+    if (!accessToken) return null;
+    try {
+      // 토큰 payload 확인용 로그 (디버깅 후 제거 권장)
+      // const decoded = jwtDecode<any>(accessToken);
+      // console.log("Flux: decoded token", decoded);
+      return jwtDecode<{ userId: number }>(accessToken).userId;
+    } catch {
+      return null;
+    }
+  }, [accessToken]);
+
+  const me = useMemo(() => ({ 
+      id: userId ?? -1, 
+      nickname: "나" 
+  }), [userId]);
 
   const [post, setPost] = useState<PostDetail | null>(null);
   const [loading, setLoading] = useState(false);
@@ -79,9 +89,6 @@ export default function BoardDetailPage() {
     pros: 0,
     cons: 0,
   });
-
-  // 더미 댓글 제거됨 -> 빈 배열 초기화는 위에서 함
-  // const [comments, setComments] = useState<CommentType[]>(...);
 
   useEffect(() => {
     if (!boardId) return;
@@ -104,31 +111,33 @@ export default function BoardDetailPage() {
           title: d.title,
           media: (d.media?.contents ?? [])
             .map((m: any) => {
-              // VIDEO 타입이면 mediaUrl 우선, 아니면(IMAGE) thumbnailUrl(또는 mediaUrl) 우선
-              // (backend가 이미지를 thumbnailUrl에 줄 수도 있고 mediaUrl에 줄 수도 있다고 가정)
+              // ImageCarousel에 맞게 매핑
+              // 원본 로직 유지하되 필드명 변경 (url -> mediaUrl)
               const rawUrl =
                 m.type === "VIDEO"
                   ? m.mediaUrl || m.thumbnailUrl
                   : m.thumbnailUrl || m.mediaUrl;
 
-              const url = normalizeUrl(rawUrl);
-              if (!m.mediaId || !url) return null;
-
+              // mediaId가 없으면 스킵 (최소 조건)
+              if (!m.mediaId) return null;
+              
+              // url이 없으면 null 대신 빈 문자열 -> ImageCarousel에서 Processing 처리 인식
               return {
                 mediaId: m.mediaId,
-                url,
+                mediaUrl: rawUrl || "",
+                thumbnailUrl: m.thumbnailUrl || "",
                 type: m.type === "VIDEO" ? "VIDEO" : "IMAGE",
-              } as PostMedia;
+              } as MediaResType;
             })
-            .filter(Boolean) as PostMedia[],
+            .filter((m: MediaResType | null): m is MediaResType => !!m),
           category: d.category
             ? { id: d.category.id, name: d.category.name }
             : null,
           author: {
             nickname: d.writer?.nickname ?? "알 수 없음",
-            avatarUrl:
-              normalizeUrl(d.writer?.profileImage) ||
-              asset("icons/user/defaultProfile.svg"),
+            avatarUrl: d.writer?.profileImage
+              ? normalizeUrl(d.writer.profileImage)
+              : asset("icons/user/defaultProfile.svg"),
           },
           createdAt: d.createdAt,
           body: d.content ?? "",
@@ -207,14 +216,39 @@ export default function BoardDetailPage() {
 
   // ===== 댓글 로직 =====
   const [comments, setComments] = useState<CommentType[]>([]);
+  const [totalCommentCount, setTotalCommentCount] = useState(0);
   const [commentSort, setCommentSort] = useState<"latest" | "popular">("latest");
 
-  const fetchComments = async (sort = commentSort) => {
+  const [cursor, setCursor] = useState<{
+    nextId: number | null;
+    nextValue: string | number | null;
+    hasNext: boolean;
+  }>({ nextId: null, nextValue: null, hasNext: false });
+  const [loadingComments, setLoadingComments] = useState(false);
+
+  const fetchCount = async () => {
     if (!boardId) return;
     try {
-      const res = await getBoardComments(boardId, sort);
-      console.log("Flux: fetchComments res (Check isLiked & repCount)", res);
-      // API 응답 매핑
+      const res = await getBoardCommentCount(boardId);
+      setTotalCommentCount(res.count);
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const loadComments = async (init = false) => {
+    if (!boardId) return;
+    if (!init && !cursor.hasNext) return;
+    if (loadingComments) return;
+
+    setLoadingComments(true);
+    try {
+      // 초기화(init)면 null, 아니면 현재 커서 사용
+      const curId = init ? null : cursor.nextId;
+      const curVal = init ? null : cursor.nextValue;
+
+      const res = await getBoardComments(boardId, commentSort, curId, curVal);
+      
       const mapped: CommentType[] = res.contents.map((c) => ({
         id: c.commentId,
         user: { id: c.writer.userId, nickname: c.writer.nickname },
@@ -225,14 +259,30 @@ export default function BoardDetailPage() {
         parentId: null, // 1차 댓글
         replyCount: c.replyCount,
       }));
-      setComments(mapped);
+
+      if (init) {
+        setComments(mapped);
+      } else {
+        // 기존 목록에 추가 (중복 방지 로직이 필요하다면 추가, 여기선 단순 concat)
+        setComments((prev) => [...prev, ...mapped]);
+      }
+
+      setCursor({
+        nextId: res.cursor.nextCursorId,
+        nextValue: res.cursor.nextCursorValue,
+        hasNext: res.cursor.hasNext,
+      });
     } catch (e) {
       console.error(e);
+    } finally {
+      setLoadingComments(false);
     }
   };
 
   useEffect(() => {
-    fetchComments();
+    // 정렬이나 게시글 ID 바뀌면 초기화 로드
+    loadComments(true);
+    fetchCount();
   }, [boardId, commentSort]);
 
   const handleSortChange = (sort: "latest" | "popular") => {
@@ -256,8 +306,9 @@ export default function BoardDetailPage() {
       // 대댓글 작성 시: 답글만 다시 불러오기 (화면 깜빡임 방지)
       await handleLoadReplies(parentId);
     } else {
-      // 1차 댓글 작성 시: 전체 다시 불러오기
-      await fetchComments();
+      // 1차 댓글 작성 시: 전체 다시 불러오기 (초기화)
+      await loadComments(true);
+      await fetchCount();
     }
   };
 
@@ -308,6 +359,7 @@ export default function BoardDetailPage() {
     if (!window.confirm("댓글을 삭제하시겠습니까?")) return;
     await deleteComment(commentId);
     setComments((prev) => prev.filter((c) => c.id !== commentId));
+    await fetchCount();
   };
 
   const handleLoadReplies = async (parentId: CommentType["id"]) => {
@@ -342,6 +394,7 @@ export default function BoardDetailPage() {
   const renderCommentPanel = () => (
     <CommentPanel
       comments={comments}
+      totalCount={totalCommentCount}
       me={me}
       postAuthorId={post?.authorId ?? -1}
       onCreate={handleCreateComment}
@@ -350,6 +403,8 @@ export default function BoardDetailPage() {
       onDelete={handleDeleteComment}
       onLoadReplies={handleLoadReplies}
       onSortChange={handleSortChange}
+      onLoadMore={() => loadComments(false)}
+      hasNext={cursor.hasNext}
     />
   );
 
@@ -378,45 +433,45 @@ export default function BoardDetailPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 md:px-8 lg:px-10">
+    <main className="flex flex-col pb-24 items-center">
       {/* Desktop */}
-      <div className="hidden md:grid grid-cols-[6fr_5fr] gap-8 py-10">
+      <div className="w-full lg:gap-10 lg:flex lg:max-w-250">
         {/* LEFT */}
-        <section className="min-w-0 space-y-6">
-          <div className="bg-white">
-            <div className="relative w-full aspect-square bg-black">
-              <MediaCarousel media={post.media} className="absolute inset-0" />
-              <div className="pointer-events-none absolute inset-0 ring-1 ring-black/5" />
-            </div>
-          </div>
-
-          <div className="bg-white rounded-lg text-left p-6">
-            <BoardDetailHeader
-              title={post.title}
-              categoryName={post.category?.name}
-              authorNickname={post.author.nickname}
-              avatarUrl={post.author.avatarUrl}
-              createdAt={post.createdAt}
-              isOwner={post.isOwner}
-              onEdit={() =>
-                navigate(`/board/upload?mode=edit&boardId=${post.id}`)
-              }
-              onDelete={handleDelete}
+        <div className="hidden lg:block lg:flex-3/5">
+          <section className="w-full">
+            <ImageCarousel
+              media={post.media}
+              auctionStatus="OPENED"
+              enableAutoPlay
             />
+          </section>
 
-            <div className="mt-6 space-y-3">
-              <div className="text-sm font-extrabold text-grayscale-dark">
-                내용
-              </div>
-              <pre className="whitespace-pre-wrap text-sm font-medium leading-6 text-grayscale-dark/80">
+          <section>
+              <BoardDetailHeader
+                title={post.title}
+                categoryName={post.category?.name}
+                authorNickname={post.author.nickname}
+                authorId={post.authorId}
+                avatarUrl={post.author.avatarUrl}
+                createdAt={post.createdAt}
+                isOwner={post.isOwner}
+                onEdit={() =>
+                  navigate(`/board/upload?mode=edit&boardId=${post.id}`)
+                }
+                onDelete={handleDelete}
+              />
+
+            <div className="px-6 py-5">
+              <div className="min-h-40 whitespace-pre-wrap break-all text-left text-grayscale-dark">
                 {post.body}
-              </pre>
+              </div>
             </div>
-          </div>
-        </section>
+          </section>
+        </div>
 
         {/* RIGHT */}
-        <aside className="sticky top-24 h-[calc(100vh-96px)]">
+        {/* RIGHT */}
+        <section className="hidden flex-2/5 lg:flex lg:flex-col lg:gap-4 lg:pr-10 lg:sticky lg:top-10 lg:self-start h-fit">
           <div className="flex h-full min-h-0 flex-col gap-5">
             <div className="bg-white rounded-lg">
               <VotePanel
@@ -426,24 +481,21 @@ export default function BoardDetailPage() {
                 allowUnvote
               />
             </div>
-            <div className="bg-white flex-1 min-h-0 rounded-lg">
+            <div className="bg-white rounded-lg h-[400px] flex flex-col overflow-hidden">
               {renderCommentPanel()}
             </div>
           </div>
-        </aside>
+        </section>
       </div>
 
       {/* Mobile */}
-      <div className="md:hidden py-6 space-y-5">
+      <div className="lg:hidden w-full px-4 py-6 space-y-5">
         <div className="bg-white rounded-lg overflow-hidden">
-          <div className="relative w-full aspect-square bg-black">
-            <MediaCarousel
-              media={post.media}
-              className="absolute inset-0"
-              rounded
-            />
-            <div className="pointer-events-none absolute inset-0 ring-1 ring-black/5" />
-          </div>
+          <ImageCarousel
+            media={post.media}
+            auctionStatus="OPENED"
+            enableAutoPlay
+          />
         </div>
 
         <div className="bg-white rounded-lg">
@@ -459,14 +511,14 @@ export default function BoardDetailPage() {
 
         <MobileTabs
           post={post}
-          comments={comments}
+          totalCount={totalCommentCount}
           cardBase="bg-white"
           renderCommentPanel={renderCommentPanel}
           onEdit={() => navigate(`/board/upload?mode=edit&boardId=${post.id}`)}
           onDelete={handleDelete}
         />
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -474,14 +526,14 @@ export default function BoardDetailPage() {
 
 function MobileTabs({
   post,
-  comments,
+  totalCount,
   cardBase,
   renderCommentPanel,
   onEdit,
   onDelete,
 }: {
   post: PostDetail;
-  comments: CommentType[];
+  totalCount: number;
   cardBase: string;
   renderCommentPanel: () => React.ReactNode;
   onEdit: () => void;
@@ -489,10 +541,7 @@ function MobileTabs({
 }) {
   const [tab, setTab] = useState<"detail" | "comment">("detail");
 
-  const topLevelCount = useMemo(
-    () => comments.filter((c) => c.parentId === null).length,
-    [comments],
-  );
+  // totalCount prop 사용
 
   const tabBase = "flex-1 py-3 text-sm font-extrabold transition";
   const active = "bg-white text-grayscale-dark";
@@ -513,16 +562,17 @@ function MobileTabs({
           onClick={() => setTab("comment")}
           className={[tabBase, tab === "comment" ? active : inactive].join(" ")}
         >
-          댓글 {topLevelCount}개
+          댓글 {totalCount}개
         </button>
       </div>
 
       {tab === "detail" ? (
-        <div className="p-6 text-left">
+        <div className="text-left">
           <BoardDetailHeader
             title={post.title}
             categoryName={post.category?.name}
             authorNickname={post.author.nickname}
+            authorId={post.authorId}
             avatarUrl={post.author.avatarUrl}
             createdAt={post.createdAt}
             isOwner={post.isOwner}
@@ -530,145 +580,12 @@ function MobileTabs({
             onDelete={onDelete}
           />
 
-          <div className="mt-5 text-sm font-extrabold text-grayscale-dark">
-            내용
-          </div>
-          <pre className="mt-2 whitespace-pre-wrap text-sm font-medium leading-6 text-grayscale-dark/80">
+          <div className="px-6 pb-6 mt-5 min-h-40 whitespace-pre-wrap break-all text-grayscale-dark">
             {post.body}
-          </pre>
+          </div>
         </div>
       ) : (
-        <div className="max-h-[70vh] overflow-auto">{renderCommentPanel()}</div>
-      )}
-    </div>
-  );
-}
-
-/* ================== MediaCarousel ================== */
-
-function MediaCarousel({
-  media,
-  className = "",
-  rounded = false,
-}: {
-  media: { url: string; type: "IMAGE" | "VIDEO" }[];
-  className?: string;
-  rounded?: boolean;
-}) {
-  const [index, setIndex] = useState(0);
-  const [items, setItems] = useState(media);
-
-  useEffect(() => {
-    setItems(media);
-    setIndex(0);
-  }, [media]);
-
-  if (!items.length) {
-    return (
-      <div
-        className={[
-          "aspect-square w-full flex items-center justify-center bg-gray-100",
-          rounded ? "rounded-lg" : "",
-          className,
-        ].join(" ")}
-      >
-        <img
-          src="/mango.svg"
-          alt="기본 이미지"
-          className="h-1/2 w-1/2 opacity-50 object-contain grayscale"
-        />
-      </div>
-    );
-  }
-
-  const safeIndex = Math.min(index, items.length - 1);
-
-  return (
-    <div className={["relative", className].join(" ")}>
-      <div
-        className={[
-          "aspect-square w-full overflow-hidden bg-black",
-          rounded ? "rounded-lg" : "",
-        ].join(" ")}
-      >
-        <div
-          className="flex h-full w-full transition-transform duration-300 ease-out"
-          style={{ transform: `translateX(-${safeIndex * 100}%)` }}
-        >
-          {items.map((m, i) => (
-            <div
-              key={`${m.url}-${i}`}
-              className="h-full w-full shrink-0 bg-black"
-            >
-              {m.type === "VIDEO" ? (
-                <video
-                  src={m.url}
-                  className="h-full w-full object-contain"
-                  controls
-                  playsInline
-                  autoPlay
-                  loop
-                  ref={(v) => {
-                    if (v && !v.dataset.initialized) {
-                      v.muted = true;
-                      v.dataset.initialized = "true";
-                      v.play().catch(() => {});
-                    }
-                  }}
-                  preload="metadata"
-                />
-              ) : (
-                <img
-                  src={m.url}
-                  alt={`media-${i}`}
-                  className="h-full w-full object-contain"
-                  draggable={false}
-                  onError={() => {
-                    setItems((prev) => prev.filter((x) => x.url !== m.url));
-                    setIndex((cur) =>
-                      Math.max(0, Math.min(cur, items.length - 2)),
-                    );
-                  }}
-                />
-              )}
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {items.length > 1 && (
-        <>
-          <ArrowButton
-            dir="left"
-            onClick={() =>
-              setIndex((i) => (i - 1 + items.length) % items.length)
-            }
-            variant="floating"
-            ariaLabel="이전 미디어"
-            inset
-          />
-          <ArrowButton
-            dir="right"
-            onClick={() => setIndex((i) => (i + 1) % items.length)}
-            variant="floating"
-            ariaLabel="다음 미디어"
-            inset
-          />
-        </>
-      )}
-
-      {items.length > 1 && (
-        <div className="pointer-events-none absolute bottom-2 left-0 right-0 flex justify-center gap-1.5">
-          {items.map((_, i) => (
-            <span
-              key={i}
-              className={[
-                "h-1.5 w-1.5 rounded-full",
-                i === safeIndex ? "bg-white" : "bg-white/40",
-              ].join(" ")}
-            />
-          ))}
-        </div>
+        <div className="h-[70vh]">{renderCommentPanel()}</div>
       )}
     </div>
   );
