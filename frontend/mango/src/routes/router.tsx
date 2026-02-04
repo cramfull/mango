@@ -31,8 +31,7 @@ import UserLayout from "../pages/layout/UserLayout";
 import BuyBoardListPage from "../pages/board/BuyBoardListPage";
 import ByeBoardListPage from "../pages/board/ByeBoardListPage";
 import BoardUploadPage from "../pages/board/BoardUploadPage";
-import BuyBoardDetailPage from "../pages/board/BuyBoardDetailPage";
-import ByeBoardDetailPage from "../pages/board/ByeBoardDetailPage";
+import BoardDetailPage from "../pages/board/BoardDetailPage";
 import BoardLayout from "../pages/layout/BoardLayout";
 import AuctionDetailPage from "../pages/auction/AuctionDetailPage";
 import BidLayout from "../pages/layout/BidLayout";
@@ -111,8 +110,7 @@ const router = createBrowserRouter([
 
       { path: "upload", element: <BoardUploadPage /> },
 
-      { path: "buy/:boardId", element: <BuyBoardDetailPage /> },
-      { path: "bye/:boardId", element: <ByeBoardDetailPage /> },
+      { path: "detail/:boardId", element: <BoardDetailPage /> },
     ],
   },
   {

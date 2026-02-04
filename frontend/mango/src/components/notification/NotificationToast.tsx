@@ -1,11 +1,19 @@
 import { useEffect, useState } from "react";
 import useNotificationStore from "../../store/notification/useNotificationStore";
-import { useNavigate } from "react-router-dom";
+import { useLocation } from "react-router-dom";
+import { useNotificationRedirect } from "../../hooks/useNotificationRedirect";
 
 export default function NotificationToast() {
   const { lastNotification, clearLastNotification } = useNotificationStore();
-  const navigate = useNavigate();
+  const { handleNotificationClick } = useNotificationRedirect();
   const [visible, setVisible] = useState(false);
+  const location = useLocation();
+
+  useEffect(() => {
+    // Clear toast when location changes
+    clearLastNotification();
+    setVisible(false);
+  }, [location.pathname, clearLastNotification]);
 
   useEffect(() => {
     if (lastNotification) {
@@ -41,9 +49,10 @@ export default function NotificationToast() {
         visible ? "translate-x-0 opacity-100" : "translate-x-full opacity-0"
       }`}
       onClick={() => {
-        setVisible(false);
-        clearLastNotification();
-        navigate("/notifications");
+        handleNotificationClick(lastNotification, () => {
+             setVisible(false);
+             clearLastNotification();
+        });
       }}
     >
       <div className="flex-shrink-0 pt-1">

@@ -75,7 +75,7 @@ export default function BoardListPage({ type }: Props) {
   }, [data]);
 
   const handleClick = (post: CommunityPost) => {
-    navigate(`/board/${type}/${post.id}`);
+    navigate(`/board/detail/${post.id}`);
   };
 
   const goUpload = () => {

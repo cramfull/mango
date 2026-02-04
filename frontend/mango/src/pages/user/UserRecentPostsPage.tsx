@@ -47,7 +47,7 @@ export default function UserRecentPostsPage() {
                 // Add other mappings if BoardPostCard supports them
               }}
               variant="list"
-              onClick={() => navigate(`/board/${post.category.name === "살까말까" ? "buy" : "bye"}/${post.boardId}`)} 
+              onClick={() => navigate(`/board/detail/${post.boardId}`)} 
               // Routing: category.name might be Korean "살까말까", need mapping if so. 
               // Or use `category.id`?
               // Existing code used `/community/posts/${id}` but user req says `board/buy` or `board/bye` in search previously.
