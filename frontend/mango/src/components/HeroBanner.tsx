@@ -130,7 +130,9 @@ export default function HeroBanner() {
                   width: `${SLIDE_W}%`,
                 }}
               >
-                <div className="aspect-21/8 w-full">
+                <div
+                  className="w-full aspect-4/3 md:aspect-4/2 lg:aspect-auto lg:h-[360px]"
+                >
                   <img
                     src={slide.img}
                     alt="hero"
