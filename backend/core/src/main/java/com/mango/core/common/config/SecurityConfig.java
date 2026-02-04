@@ -54,6 +54,8 @@ public class SecurityConfig {
                 .permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/boards")
                 .permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/v1/users/balances/history")
+                .authenticated()
                 .requestMatchers(HttpMethod.GET, "/api/v1/users/**")
                 .permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/search/**")
