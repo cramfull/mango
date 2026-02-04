@@ -10,9 +10,11 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDateTime;
+import lombok.Getter;
 import org.hibernate.validator.constraints.Range;
 
-//@ValidAuctionPrice
+@ValidAuctionPrice
+@Getter
 public record AuctionUpdateRequestDto(
 
     @NotNull(message = "카테고리 아이디는 필수입니다.")
@@ -45,6 +47,6 @@ public record AuctionUpdateRequestDto(
     Integer freshness,
     java.util.List<Long> mediaIds
 
-) {
+) implements AuctionPriceRequest{
 
 }
