@@ -97,6 +97,7 @@ export default function AuctionItemCard({
   const isOpened = item.auctionStatus === "OPENED";
   const isProgress = item.auctionStatus === "PROGRESS";
   const isExpired = item.auctionStatus === "EXPIRED";
+  const isSold = item.auctionStatus === "SOLD";
 
   // Use isOwner to control visibility -> Now clickable but restricted action
   const showLike = isReady || isProgress || isOpened;
@@ -201,13 +202,13 @@ export default function AuctionItemCard({
           <div className="flex-1 p-2 text-lg min-w-0 flex flex-col justify-between self-stretch">
             <div>
               {/* 카테고리 */}
-              <div className="text-left text-sm text-grayscale-default mb-1 truncate">
+              <div className="text-left text-sm text-grayscale-default mb-1 truncate break-all">
                 {item.category?.name || "카테고리"}
               </div>
 
-              <div className="flex justify-between">
+              <div className="flex flex-col md:flex-row text-left justify-between">
                 {/* 제목 */}
-                <h3 className="font-bold text-grayscale-dark line-clamp-2 leading-tight mb-1 truncate">
+                <h3 className="font-bold text-grayscale-dark line-clamp-1 leading-tight mb-1 truncate break-all">
                   {item.title}
                 </h3>
                 {isReady && (
@@ -222,7 +223,7 @@ export default function AuctionItemCard({
             {/* 가격 및 시간 정보 (카드 타입과 동기화) */}
             <div className="mt-1">
               {/* 3. 종료됨 */}
-              {isExpired && (
+              {(isExpired || isSold)&& (
                 <div className="flex items-center justify-between">
                   <span className="text-base font-bold text-grayscale-default">
                     판매 종료
@@ -245,7 +246,7 @@ export default function AuctionItemCard({
                   <div>
                     <div className="flex flex-col text-left">
                       <p className="font-bold text-primary-accent">
-                        <span className="text-sm font-medium mr-1">
+                        <span className="text-sm font-medium mr-1 hidden md:inline">
                           시작가격
                         </span>
                         {formatKrw(item.startPrice)}
@@ -298,7 +299,7 @@ export default function AuctionItemCard({
                         e.stopPropagation();
                         navigate(`/auction/detail/${item.id}`);
                       }}
-                      className="w-auto! px-4 h-9!"
+                      className="w-auto! px-4 h-9! whitespace-nowrap"
                     >
                       참여
                     </Button>
@@ -371,7 +372,7 @@ export default function AuctionItemCard({
           </div>
 
           {/* 제목 */}
-          <h3 className="text-lg font-bold text-grayscale-dark line-clamp-2 leading-snug">
+          <h3 className="text-lg font-bold text-grayscale-dark line-clamp-1 leading-snug break-all">
             {item.title}
           </h3>
 

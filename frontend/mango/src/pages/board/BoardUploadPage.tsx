@@ -575,7 +575,7 @@ const BoardUploadPage = () => {
         </form>
       </main>
 
-      <div className="sticky inset-x-0 bottom-0 p-4 bg-white border border-transparent border-t-grayscale-border lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 p-4 bg-white border border-transparent border-t-grayscale-border z-100 lg:hidden">
         <Button formId="post-board" disabled={isDisabled}>
           게시글 등록하기
         </Button>

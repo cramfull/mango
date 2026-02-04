@@ -19,16 +19,17 @@ const BidBottomSheet = ({
   auctionDetail,
   currentPrice,
   onClose,
-}: BidBottomSheetProps) => {
+  className = "",
+}: BidBottomSheetProps & { className?: string }) => {
   const navigate = useNavigate();
 
-  const { userInfo, setUserInfo } = useAuthStore();
+  const { userInfo } = useAuthStore();
   const { categories } = useCategories();
   const [address, setAddress] = useState<Address | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const balance = userInfo?.balance || 0;
-  const isBalanceLow = balance < currentPrice;
+  const [currentBalance, setCurrentBalance] = useState(0);
+  const isBalanceLow = currentBalance < currentPrice;
 
   const categoryName =
     categories?.find((c) => c.id === auctionDetail.category.id)?.name ||
@@ -48,14 +49,18 @@ const BidBottomSheet = ({
       if (!userInfo?.id) return;
       try {
         const res = await getUsers(String(userInfo.id), true);
-        setUserInfo(res);
+        if (res) {
+          setCurrentBalance(res.balance ?? 0);
+        }
       } catch (err) {
         console.error("사용자 정보를 가져오는데 실패했습니다.", err);
       }
     };
 
-    fetchAddress();
-    fetchUser();
+    if (userInfo?.id) {
+       fetchAddress();
+       fetchUser();
+    }
   }, []);
 
   const handleCharge = () => {
@@ -83,7 +88,7 @@ const BidBottomSheet = ({
 
   return (
     <section
-      className="fixed flex flex-col inset-x-0 bottom-0 bg-white max-h-[80vh] rounded-t-2xl transition-all z-50 lg:inset-auto lg:top-1/2 lg:left-1/2 lg:-translate-x-1/2 lg:-translate-y-1/2 lg:w-120 lg:max-h-[90vh] lg:rounded-2xl lg:shadow-xl"
+      className={`fixed flex flex-col inset-x-0 bottom-0 bg-white max-h-[80vh] rounded-t-2xl transition-all z-50 lg:inset-auto lg:top-1/2 lg:left-1/2 lg:-translate-x-1/2 lg:-translate-y-1/2 lg:w-120 lg:max-h-[90vh] lg:rounded-2xl lg:shadow-xl ${className}`}
       role="dialog"
       onClick={(e) => e.stopPropagation()}
     >
@@ -116,7 +121,7 @@ const BidBottomSheet = ({
                 MANGO MONEY
               </h1>
               <p className="font-light text-sm">잔여 금액</p>
-              <p className="font-bold text-md">{balance.toLocaleString()}원</p>
+              <p className="font-bold text-md">{currentBalance.toLocaleString()}원</p>
             </div>
           </div>
           <div className="flex flex-col justify-between items-end">

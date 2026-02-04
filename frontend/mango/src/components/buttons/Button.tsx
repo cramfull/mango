@@ -8,11 +8,11 @@ const getVariantStyle = (variant: ButtonVariant) => {
     primary: `bg-primary-accent text-white
               hover:bg-primary-hover hover:text-grayscale-light 
               active:bg-primary-press active:text-grayscale-warm 
-              disabled:bg-grayscale-light disabled:text-white disabled:cursor-not-allowed`,
+              disabled:bg-grayscale-light disabled:text-white`,
     default: `bg-white text-primary-accent border border-primary-accent
               hover:bg-background-warm
               active:bg-primary-light
-              disabled:bg-white disabled:text-grayscale-light disabled:border-grayscale-light disabled:cursor-not-allowed`,
+              disabled:bg-white disabled:text-grayscale-light disabled:border-grayscale-light`,
   };
 
   return variantStyles[variant];
