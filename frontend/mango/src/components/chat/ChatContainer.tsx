@@ -14,6 +14,7 @@ interface ChatContentProps {
   hasNextPage?: boolean;
   isFetchingNextPage: boolean;
   auctionStatus: AuctionType;
+  blockedUntil?: Date | null;
 }
 
 const ChatContainer = ({
@@ -24,9 +25,10 @@ const ChatContainer = ({
   hasNextPage,
   isFetchingNextPage,
   auctionStatus,
+  blockedUntil,
 }: ChatContentProps) => {
   return (
-    <section className="flex flex-col h-full border border-grayscale-light rounded-xl overflow-hidden">
+    <section className="flex flex-col h-full border border-grayscale-light rounded-xl overflow-hidden min-h-0">
       <ChatContent
         connected={connected}
         messages={messages}
@@ -35,7 +37,7 @@ const ChatContainer = ({
         isFetchingNextPage={isFetchingNextPage}
         auctionStatus={auctionStatus}
       />
-      <ChatInput sendMessage={sendMessage} />
+      <ChatInput sendMessage={sendMessage} blockedUntil={blockedUntil} />
     </section>
   );
 };
