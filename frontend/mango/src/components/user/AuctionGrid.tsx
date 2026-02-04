@@ -16,7 +16,7 @@ type Props = {
   onItemClick?: (item: AuctionItem) => void;
 };
 
-const AuctionGrid = ({ title, items, columns = 4, onItemClick }: Props) => {
+const AuctionGrid = ({ title, items, onItemClick }: Props) => {
   const navigate = useNavigate();
 
   // Columns prop is ignored in favor of auto-fill responsive behavior
