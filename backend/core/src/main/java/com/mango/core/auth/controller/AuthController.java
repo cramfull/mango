@@ -40,7 +40,10 @@ public class AuthController {
     @PostMapping("/send-code")
     public ResponseEntity<BaseResponse<Void>> sendCode(
         @RequestBody @Valid SendCodeRequestDto request,
-        @CookieValue("temp_social_id") String tempSocialId) {
+        @CookieValue(value = "temp_social_id", required = false) String tempSocialId) {
+        if (tempSocialId == null) {
+            throw new CustomException(ErrorCode.INVALID_TEMP_ID);
+        }
         authService.sendCode(request.phone(), tempSocialId);
         return ResponseEntity.ok(BaseResponse.success("인증번호가 발송되었습니다. 3분 안에 입력해주세요."));
     }
@@ -48,7 +51,10 @@ public class AuthController {
     @PostMapping("/check-code")
     public ResponseEntity<BaseResponse<CheckCodeResponseDto>> checkCode(
         @RequestBody @Valid CheckCodeRequestDto request,
-        @CookieValue("temp_social_id") String tempSocialId) {
+        @CookieValue(value = "temp_social_id", required = false) String tempSocialId) {
+        if (tempSocialId == null) {
+            throw new CustomException(ErrorCode.INVALID_TEMP_ID);
+        }
         CheckCodeResponseDto response = authService.checkCode(request.phone(), request.code(),
             tempSocialId);
         return ResponseEntity.ok(BaseResponse.success("휴대폰 인증이 완료되었습니다.", response));
@@ -56,17 +62,23 @@ public class AuthController {
 
     @GetMapping("/social-info")
     public ResponseEntity<BaseResponse<SocialInfoResponseDto>> getSocialInfo(
-        @CookieValue("temp_social_id") String tempSocialId) {
+        @CookieValue(value = "temp_social_id", required = false) String tempSocialId) {
+        if (tempSocialId == null) {
+            throw new CustomException(ErrorCode.INVALID_TEMP_ID);
+        }
         SocialInfoResponseDto socialInfo = authService.getSocialInfo(tempSocialId);
         return ResponseEntity.ok(BaseResponse.success("소셜 정보를 조회했습니다.", socialInfo));
     }
 
     @PostMapping("/social-completion")
     public ResponseEntity<BaseResponse<SocialCompletionResponseDto>> socialCompletion(
-        @CookieValue("temp_social_id") String tempSocialId,
+        @CookieValue(value = "temp_social_id", required = false) String tempSocialId,
         @RequestBody @Valid SocialCompletionRequestDto request,
         HttpServletRequest httpRequest,
         HttpServletResponse httpResponse) {
+        if (tempSocialId == null) {
+            throw new CustomException(ErrorCode.INVALID_TEMP_ID);
+        }
         SocialCompletionServiceResponseDto result = authService.socialCompletion(tempSocialId,
             request);
 
