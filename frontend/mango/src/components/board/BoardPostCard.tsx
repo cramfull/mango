@@ -12,7 +12,7 @@ export type CommunityPost = {
   categoryName?: string | null;
   popularityScore?: number;
   tags?: string[];
-  writer?: { 
+  writer?: {
     id: number;
     nickname: string;
     profileImage?: string;
@@ -61,7 +61,7 @@ export default function BoardPostCard({
         className={[
           "w-full flex items-center gap-4",
           "bg-white",
-          "py-4 px-4 md:px-6",
+          "py-4 px-4 md:px-6 group",
           clickable ? "cursor-pointer" : "",
           className,
         ].join(" ")}
@@ -73,7 +73,7 @@ export default function BoardPostCard({
           <img
             src={post.img || defaultImg}
             alt={post.title}
-            className="h-full w-full object-cover"
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
           />
         </div>
 
@@ -89,7 +89,7 @@ export default function BoardPostCard({
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <div className="text-xs text-grayscale-default/70 mb-0.5">
-                  {post.writer?.nickname || "알 수 없음"}
+                {post.writer?.nickname || "알 수 없음"}
               </div>
               <div className="text-base md:text-sm font-semibold truncate">
                 {post.title}
@@ -121,18 +121,18 @@ export default function BoardPostCard({
   return (
     <article
       className={[
-        "overflow-hidden bg-white h-full flex flex-col",
+        "overflow-hidden bg-white h-full flex flex-col group",
         clickable ? "cursor-pointer" : "",
         className,
       ].join(" ")}
       onClick={() => onClick?.(post)}
       role={clickable ? "button" : undefined}
     >
-      <div className="aspect-square bg-black shrink-0 rounded-md overflow-hidden">
+      <div className="aspect-square bg-black shrink-0 rounded-xl overflow-hidden">
         <img
           src={post.img || defaultImg}
           alt={post.title}
-          className="h-full w-full object-cover"
+          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
         />
       </div>
 
