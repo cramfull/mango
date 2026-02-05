@@ -16,6 +16,8 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Getter
 @Builder
@@ -34,6 +36,7 @@ public class Charge {
     private Long userId;
 
     @NotNull
+    @JdbcTypeCode(SqlTypes.BINARY)
     @Column(name = "order_id", columnDefinition = "BINARY(16)", unique = true, nullable = false)
     private UUID orderId;
 
