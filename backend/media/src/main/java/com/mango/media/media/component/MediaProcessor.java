@@ -73,9 +73,10 @@ public class MediaProcessor {
                 .overrideOutputFiles(true)
                 .addOutput(playlistOutput.getAbsolutePath())
                 .setFormat("hls")
-                .addExtraArgs("-hls_time", "10")
+                .addExtraArgs("-hls_time", "2")
                 .addExtraArgs("-hls_list_size", "0")
                 .addExtraArgs("-hls_segment_filename", segmentPattern)
+                .addExtraArgs("-g", "60") // GOP size: 2 seconds at 30fps
                 .setVideoCodec("libx264")
                 .setPreset("fast")
                 .setConstantRateFactor(23)
