@@ -64,6 +64,13 @@ export default function CommentPanel({
   const [value, setValue] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [showLimitPopup, setShowLimitPopup] = useState(false);
+  const [limitMessage, setLimitMessage] = useState<string | null>(null);
+
+  const showRateLimitMessage = (msg: string) => {
+    if (limitMessage) return;
+    setLimitMessage(msg);
+    setTimeout(() => setLimitMessage(null), 2000);
+  };
 
   const handleValueChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const next = e.target.value;
@@ -168,12 +175,16 @@ export default function CommentPanel({
         // 새 댓글: 맨 위로 스크롤
         listRef.current?.scrollTo({ top: 0, behavior: "smooth" });
       }
+    } catch (e: any) {
+      const msg = e.response?.data?.message || "오류가 발생했습니다.";
+      showRateLimitMessage(msg);
     } finally {
       setSubmitting(false);
     }
   };
 
   const startEdit = (c: Comment) => {
+    cancelReply(); // 답글 작성 중이면 취소
     setEditingId(c.id);
     setEditingValue(c.content);
   };
@@ -185,14 +196,24 @@ export default function CommentPanel({
 
   const saveEdit = async (c: Comment) => {
     const next = editingValue.trim();
-    if (!next || !onUpdate) return;
-    await onUpdate({ commentId: c.id, content: next });
-    cancelEdit();
+    if (!onUpdate) return;
+    if (!next) {
+      showRateLimitMessage("내용을 입력해주세요.");
+      return;
+    }
+    try {
+      await onUpdate({ commentId: c.id, content: next });
+      cancelEdit();
+    } catch (e: any) {
+      const msg = e.response?.data?.message || "수정에 실패했습니다.";
+      showRateLimitMessage(msg);
+    }
   };
 
   const [replyTo, setReplyTo] = useState<Comment | null>(null);
 
   const startReply = (parent: Comment) => {
+    cancelEdit(); // 수정 중이면 취소
     setReplyTo(parent);
     // 답글 달기 누르면 답글 목록 자동 펼치고, 없으면 불러오기
     if (!expandedReplies[parent.id]) {
@@ -205,6 +226,16 @@ export default function CommentPanel({
   // Infinite Scroll Observer
   const observerRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // 답글 모드 진입 시 입력창 포커스 (약간의 지연 추가로 확실히 포커스 이동)
+  useEffect(() => {
+    if (replyTo) {
+      setTimeout(() => {
+        inputRef.current?.focus();
+      }, 50);
+    }
+  }, [replyTo]);
 
   useEffect(() => {
     if (!onLoadMore || !hasNext) return;
@@ -239,6 +270,17 @@ export default function CommentPanel({
       >
         <div className="rounded-lg bg-black/70 px-4 py-2 text-sm font-bold text-white shadow-lg backdrop-blur-sm">
           최대 글자수를 초과했습니다.
+        </div>
+      </div>
+      {/* 도배 방지 팝업 (Rate Limit) */}
+      <div
+        className={[
+          "pointer-events-none absolute left-1/2 bottom-24 z-50 -translate-x-1/2 transition-opacity duration-300",
+          limitMessage ? "opacity-100" : "opacity-0",
+        ].join(" ")}
+      >
+        <div className="rounded-lg bg-black/70 px-4 py-2 text-sm font-bold text-white shadow-lg backdrop-blur-sm">
+          {limitMessage}
         </div>
       </div>
 
@@ -290,7 +332,7 @@ export default function CommentPanel({
       </div>
 
       {/* 리스트 */}
-      <div 
+      <div
         ref={listRef}
         className="flex-1 min-h-0 overflow-y-auto px-3 py-4 [&::-webkit-scrollbar]:hidden"
       >
@@ -325,21 +367,40 @@ export default function CommentPanel({
                       <div className="flex items-center gap-2">
                         <input
                           value={editingValue}
-                          onChange={handleEditChange}
-                          className="w-full rounded-md border border-grayscale-light bg-white px-2 py-1 text-[14px] outline-none"
+                          onChange={(e) =>
+                            setEditingValue(e.target.value)
+                          }
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" && editingValue.trim()) {
+                              saveEdit(c);
+                            }
+                          }}
+                          placeholder="내용을 입력해주세요"
+                          className={[
+                            "w-full rounded-md border bg-white px-2 py-1 text-[14px] outline-none transition-colors",
+                            !editingValue.trim()
+                              ? "border-red-500 ring-1 ring-red-500 focus:border-red-500"
+                              : "border-grayscale-light focus:border-primary-accent",
+                          ].join(" ")}
                           autoFocus
                         />
                         <button
                           type="button"
                           onClick={() => saveEdit(c)}
-                          className="whitespace-nowrap text-xs font-bold text-primary-accent"
+                          disabled={!editingValue.trim()}
+                          className={[
+                            "whitespace-nowrap text-xs font-bold transition-colors",
+                            !editingValue.trim()
+                              ? "cursor-not-allowed text-grayscale-dark/30"
+                              : "text-primary-accent hover:text-primary-accent/80",
+                          ].join(" ")}
                         >
                           저장
                         </button>
                         <button
                           type="button"
                           onClick={cancelEdit}
-                          className="whitespace-nowrap text-xs font-bold text-grayscale-dark/50"
+                          className="whitespace-nowrap text-xs font-bold text-grayscale-dark/50 hover:text-grayscale-dark/80"
                         >
                           취소
                         </button>
@@ -431,9 +492,7 @@ export default function CommentPanel({
                                     <div className="flex items-center gap-2">
                                       <input
                                         value={editingValue}
-                                        onChange={(e) =>
-                                          setEditingValue(e.target.value)
-                                        }
+                                        onChange={handleEditChange}
                                         className="w-full rounded-md border border-grayscale-light bg-white px-2 py-1 text-[14px] outline-none"
                                         autoFocus
                                       />
@@ -480,7 +539,7 @@ export default function CommentPanel({
                                   />
                                 </div>
                               </div>
-                              
+
                               {/* 답글 하단: 수정/삭제 */}
                               {isReplyMine && editingId !== r.id && (
                                 <div className="mt-0.5 flex justify-end">
@@ -535,10 +594,15 @@ export default function CommentPanel({
 
         <div className="flex items-center rounded-full bg-grayscale-light/30 px-2">
           <input
+            ref={inputRef}
             value={value}
             onChange={handleValueChange}
             onKeyDown={(e) => {
-              if (e.key === "Enter") submit();
+              if (e.nativeEvent.isComposing) return;
+              if (e.key === "Enter") {
+                e.preventDefault();
+                submit();
+              }
             }}
             placeholder={
               replyTo
