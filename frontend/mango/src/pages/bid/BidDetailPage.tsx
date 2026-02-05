@@ -28,63 +28,63 @@ const BidDetailPage = () => {
 
   // Auto-register delivery address if fetch fails (likely due to missing address NPE)
   const [isRecovering, setIsRecovering] = useState(false);
-  
+
   useEffect(() => {
     // If I am the Seller, I should NOT auto-register my address as delivery address.
     if (state?.isSeller) return;
 
     if (isBidError && !isRecovering) {
-       const recover = async () => {
-          setIsRecovering(true);
-          try {
-             // 1. Get Default Address
-             const defaultAddr = await getDefaultAddress();
-             if (defaultAddr && defaultAddr.address && defaultAddr.name && defaultAddr.phoneNumber) {
-                // 2. Register it to the bid ONLY if valid
-                await registerDeliveryAddress(bidIdNum, {
-                    name: defaultAddr.name,
-                    phoneNumber: defaultAddr.phoneNumber,
-                    address: defaultAddr.address,
-                    addressDetail: defaultAddr.addressDetail || "", // Handle null detail
-                    zipCode: defaultAddr.zipcode || "", // Handle null zipcode
-                });
-                // 3. Retry fetch
-                queryClient.invalidateQueries({ queryKey: ['bid', bidIdNum] });
-             } else {
-                 console.warn("Auto-recover skipped: No valid default address found.");
-             }
-          } catch(e) {
-             console.error("Auto-recover failed", e);
-          } finally {
-             // Stop recovering after one attempt
+      const recover = async () => {
+        setIsRecovering(true);
+        try {
+          // 1. Get Default Address
+          const defaultAddr = await getDefaultAddress();
+          if (defaultAddr && defaultAddr.address && defaultAddr.name && defaultAddr.phoneNumber) {
+            // 2. Register it to the bid ONLY if valid
+            await registerDeliveryAddress(bidIdNum, {
+              name: defaultAddr.name,
+              phoneNumber: defaultAddr.phoneNumber,
+              address: defaultAddr.address,
+              addressDetail: defaultAddr.addressDetail || "", // Handle null detail
+              zipCode: defaultAddr.zipcode || "", // Handle null zipcode
+            });
+            // 3. Retry fetch
+            queryClient.invalidateQueries({ queryKey: ['bid', bidIdNum] });
+          } else {
+            console.warn("Auto-recover skipped: No valid default address found.");
           }
-       };
-       recover();
+        } catch (e) {
+          console.error("Auto-recover failed", e);
+        } finally {
+          // Stop recovering after one attempt
+        }
+      };
+      recover();
     }
   }, [isBidError, bidIdNum, queryClient, state]);
 
   // Handle API Errors
   useEffect(() => {
     if (isBidError && bidError) {
-        const err = bidError as any;
-        const code = err.response?.data?.code;
-        const status = err.response?.status;
+      const err = bidError as any;
+      const code = err.response?.data?.code;
+      const status = err.response?.status;
 
-        // Ignore if currently recovering (unless it's a fatal error like 403/404 explicitly to be shown)
-        // But Usually recovery fixes 404 on delivery.
-        // The requested codes are: BID_NOT_FOUND, DELIVERY_NOT_FOUND (if critical), FORBIDDEN, BID_SELLER_NOT_FOUND
-        
-        let message = "";
-        
-        if (code === "BID_NOT_FOUND") message = "낙찰 정보를 찾을 수 없습니다.";
-        else if (code === "DELIVERY_NOT_FOUND") message = "배송 정보를 찾을 수 없습니다.";
-        else if (code === "FORBIDDEN" || status === 403) message = "접근 권한이 없습니다.";
-        else if (code === "BID_SELLER_NOT_FOUND") message = "판매자 정보를 찾을 수 없습니다.";
-        
-        if (message) {
-            alert(message);
-            navigate(-1);
-        }
+      // Ignore if currently recovering (unless it's a fatal error like 403/404 explicitly to be shown)
+      // But Usually recovery fixes 404 on delivery.
+      // The requested codes are: BID_NOT_FOUND, DELIVERY_NOT_FOUND (if critical), FORBIDDEN, BID_SELLER_NOT_FOUND
+
+      let message = "";
+
+      if (code === "BID_NOT_FOUND") message = "낙찰 정보를 찾을 수 없습니다.";
+      else if (code === "DELIVERY_NOT_FOUND") message = "배송 정보를 찾을 수 없습니다.";
+      else if (code === "FORBIDDEN" || status === 403) message = "접근 권한이 없습니다.";
+      else if (code === "BID_SELLER_NOT_FOUND") message = "판매자 정보를 찾을 수 없습니다.";
+
+      if (message) {
+        alert(message);
+        navigate(-1);
+      }
     }
   }, [isBidError, bidError, navigate]);
 
@@ -170,10 +170,10 @@ const BidDetailPage = () => {
   const onCopyTracking = async () => {
     if (!bidData.delivery.trackingNumber) return;
     try {
-        await navigator.clipboard.writeText(bidData.delivery.trackingNumber);
-        alert("운송장 번호가 복사되었습니다.");
-    } catch(e) {
-        console.error(e);
+      await navigator.clipboard.writeText(bidData.delivery.trackingNumber);
+      alert("운송장 번호가 복사되었습니다.");
+    } catch (e) {
+      console.error(e);
     }
   };
 
@@ -185,13 +185,13 @@ const BidDetailPage = () => {
 
       <AuctionSummary
         thumbnailUrl={
-            (auctionData?.media && auctionData.media.length > 0) 
-            ? auctionData.media[0].thumbnailUrl 
+          (auctionData?.media && auctionData.media.length > 0)
+            ? auctionData.media[0].thumbnailUrl
             : auctionData?.thumbnailUrl
         }
         title={bidData.title}
         bidPrice={bidData.price}
-        bidAt={new Date(bidData.createdAt).toLocaleString()} 
+        bidAt={new Date(bidData.createdAt).toLocaleString()}
       />
 
       {/* 배송지 정보 */}
@@ -240,24 +240,24 @@ export default BidDetailPage;
 const Title = ({ onBack }: { onBack: () => void }) => {
   return (
     <div className="flex items-center gap-3">
-      <button 
+      <button
         onClick={onBack}
         className="p-1 -ml-1 hover:bg-grayscale-light/20 rounded-full transition-colors flex items-center justify-center"
         aria-label="뒤로 가기"
       >
-        <svg 
-          width="24" 
-          height="24" 
-          viewBox="0 0 24 24" 
-          fill="none" 
+        <svg
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="none"
           xmlns="http://www.w3.org/2000/svg"
           className="text-grayscale-dark"
         >
-          <path 
-            d="M15 18L9 12L15 6" 
-            stroke="currentColor" 
-            strokeWidth="2" 
-            strokeLinecap="round" 
+          <path
+            d="M15 18L9 12L15 6"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
             strokeLinejoin="round"
           />
         </svg>
@@ -396,7 +396,7 @@ const SellerShippingSection = ({
   currentTrackingNumber?: string | null;
   escrowStatus: string;
 }) => {
-  
+
   // 수정 모드 상태 (이미 등록된 경우 수정을 위해)
   const [isEditing, setIsEditing] = useState(false);
 
@@ -408,27 +408,27 @@ const SellerShippingSection = ({
       {!showInput ? (
         <div className="text-left">
           <div className="flex justify-between items-center">
-             <div>
-                <div className="text-sm text-gray-600 md:text-base">운송장 번호</div>
-                <div className="mt-2 text-base font-semibold text-gray-900 md:text-lg">
-                    {currentTrackingNumber}
+            <div>
+              <div className="text-sm text-gray-600 md:text-base">운송장 번호</div>
+              <div className="mt-2 text-base font-semibold text-gray-900 md:text-lg">
+                {currentTrackingNumber}
+              </div>
+              {currentCourier ? (
+                <div className="mt-1 text-sm text-gray-600 md:text-base">
+                  {currentCourier}
                 </div>
-                {currentCourier ? (
-                    <div className="mt-1 text-sm text-gray-600 md:text-base">
-                    {currentCourier}
-                    </div>
-                ) : null}
-             </div>
-             {escrowStatus !== "SETTLED" && (
-                 <Button
-                    variant="default"
-                    size="sm"
-                    className="w-fit px-2 py-1 text-xs h-8"
-                    onClick={() => setIsEditing(true)}
-                 >
-                    수정
-                 </Button>
-             )}
+              ) : null}
+            </div>
+            {escrowStatus !== "SETTLED" && (
+              <Button
+                variant="default"
+                size="sm"
+                className="!w-fit px-4"
+                onClick={() => setIsEditing(true)}
+              >
+                수정
+              </Button>
+            )}
           </div>
         </div>
       ) : (
@@ -457,28 +457,28 @@ const SellerShippingSection = ({
               focus:ring-primary-accent"
             />
             <div className="flex gap-2">
-                {isEditing && (
-                    <Button
-                        variant="default"
-                        size="md"
-                        onClick={() => setIsEditing(false)}
-                        className="w-24 md:w-28"
-                    >
-                        취소
-                    </Button>
-                )}
+              {isEditing && (
                 <Button
+                  variant="default"
+                  size="md"
+                  onClick={() => setIsEditing(false)}
+                  className="w-24 md:w-28"
+                >
+                  취소
+                </Button>
+              )}
+              <Button
                 variant="primary"
                 size="md"
                 disabled={!courier.trim() || !trackingNumber.trim()}
                 onClick={() => {
-                    onUpdate();
-                    setIsEditing(false);
+                  onUpdate();
+                  setIsEditing(false);
                 }}
                 className="w-24 md:w-28"
-                >
+              >
                 등록
-                </Button>
+              </Button>
             </div>
           </div>
         </div>
