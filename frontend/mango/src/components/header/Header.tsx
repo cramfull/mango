@@ -288,8 +288,8 @@ const Header = ({ title }: { title?: string }) => {
       {!isAuthPage && (
         <div className="hidden md:block sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-grayscale-light">
           <div className="mx-auto max-w-6xl px-4 py-3 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="flex items-center">
+            <div className="flex flex-1 items-center gap-6 mr-4">
+              <div className="flex items-center shrink-0">
                 <img
                   src="/icons/logo/orangeLogo.svg"
                   alt="MANGO"
@@ -297,10 +297,10 @@ const Header = ({ title }: { title?: string }) => {
                   onClick={() => navigate("/")}
                 />
               </div>
-              <div className="flex items-center gap-2 relative">
+              <div className="flex items-center gap-2 relative w-full max-w-[420px]">
                 <form
                   onSubmit={handleSearchSubmit}
-                  className="relative z-50 w-105 h-10 rounded-full border border-grayscale-light px-4 flex items-center justify-between text-sm text-grayscale-warm focus-within:border-primary-main focus-within:ring-1 focus-within:ring-primary-main bg-white"
+                  className="relative z-50 w-full h-10 rounded-full border border-grayscale-light px-4 flex items-center justify-between text-sm text-grayscale-warm focus-within:border-primary-main focus-within:ring-1 focus-within:ring-primary-main bg-white"
                 >
                   <input
                     type="text"
@@ -359,7 +359,7 @@ const Header = ({ title }: { title?: string }) => {
             <div className="flex items-center gap-4 text-sm text-grayscale-warm relative">
               <Link
                 to={"/auction/upload"}
-                className="cursor-pointer hover:text-black"
+                className="cursor-pointer whitespace-nowrap hover:text-black"
               >
                 경매 물품 등록
               </Link>
@@ -368,7 +368,7 @@ const Header = ({ title }: { title?: string }) => {
                 userType === "User" && (
                   <>
                     <span
-                      className="cursor-pointer hover:text-black"
+                      className="cursor-pointer whitespace-nowrap hover:text-black"
                       onClick={() => {
                         logout();
                         navigate("/");
