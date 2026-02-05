@@ -7,6 +7,7 @@ import { getAuctionDetail } from "../../service/auction/auctions/fetchAuctionByI
 import { getDefaultAddress } from "../../service/core/address/fetchDefaultAddress";
 import type { DeliveryUpdateRequest } from "../../type/bid/bidType";
 import { normalizeUrl } from "../../utils/urlUtils";
+import useAuthStore from "../../store/auth/useAuthStore";
 
 // Local UI Types (can be kept or refactored)
 type Role = "BUYER" | "SELLER";
@@ -17,6 +18,7 @@ const BidDetailPage = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const bidIdNum = Number(bidId);
+  const { userInfo } = useAuthStore();
 
   // 1. Fetch Bid Detail
   const { data: bidResponse, isLoading: isBidLoading, isError: isBidError, error: bidError } = useQuery({
@@ -169,7 +171,7 @@ const BidDetailPage = () => {
 
   return (
     <div className="space-y-6">
-      <Title onBack={() => navigate(-1)} />
+      <Title onBack={() => navigate(`/user/${userInfo?.id}`)} />
 
       <AuctionSummary
         thumbnailUrl={
@@ -388,8 +390,54 @@ const SellerShippingSection = ({
   // 수정 모드 상태 (이미 등록된 경우 수정을 위해)
   const [isEditing, setIsEditing] = useState(false);
 
+  // Validation errors
+  const [courierError, setCourierError] = useState<string | null>(null);
+  const [trackingError, setTrackingError] = useState<string | null>(null);
+
   // shipped 상태이고 수정 모드가 아니면 조회 모드, 아니면 입력 모드
   const showInput = !shipped || isEditing;
+
+  // Validation logic
+  const validateCourier = (value: string): string | null => {
+    const hasSpecialChars = /[^a-zA-Z0-9가-힣\s]/.test(value);
+    if (hasSpecialChars) {
+      return "특수문자는 입력할 수 없습니다";
+    }
+    return null;
+  };
+
+  const validateTrackingNumber = (value: string): string | null => {
+    const isNumeric = /^\d*$/.test(value);
+    if (!isNumeric && value.length > 0) {
+      return "숫자만 입력 가능합니다";
+    }
+    return null;
+  };
+
+  // Handle courier input
+  const handleCourierChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    // Enforce max length
+    if (value.length > 20) return;
+    
+    setCourier(value);
+    setCourierError(validateCourier(value));
+  };
+
+  // Handle tracking number input
+  const handleTrackingChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    // Enforce max length
+    if (value.length > 20) return;
+    
+    setTrackingNumber(value);
+    setTrackingError(validateTrackingNumber(value));
+  };
+
+  // Check if submit should be disabled
+  const hasErrors = courierError !== null || trackingError !== null;
+  const isEmpty = !courier.trim() || !trackingNumber.trim();
+  const isSubmitDisabled = hasErrors || isEmpty;
 
   return (
     <SectionShell title="배송 상태">
@@ -421,52 +469,77 @@ const SellerShippingSection = ({
         </div>
       ) : (
         <div className="grid gap-3">
-          <input
-            value={courier}
-            onChange={(e) => setCourier(e.target.value)}
-            placeholder="택배사 입력 (예: CJ대한통운)"
-            className="h-11 rounded-lg px-3 md:h-12
-            border border-grayscale-light  
-            focus:outline-none
-          focus:border-primary-accent
-            focus:ring-1
-            focus:ring-primary-accent"
-          />
-          <div className="flex gap-3">
+          {/* Courier Input */}
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <label className="text-sm text-gray-600">택배사</label>
+              <span className={`text-xs ${courier.length === 20 ? 'text-red-500 font-semibold' : 'text-gray-400'}`}>
+                ({courier.length}/20)
+              </span>
+            </div>
             <input
-              value={trackingNumber}
-              onChange={(e) => setTrackingNumber(e.target.value)}
-              placeholder="운송장 번호 입력"
-              className="h-11 flex-1 rounded-lg px-3 md:h-12
-              border border-grayscale-light 
+              value={courier}
+              onChange={handleCourierChange}
+              placeholder="택배사 입력 (예: CJ대한통운)"
+              className={`h-11 w-full rounded-lg px-3 md:h-12
+              border ${courierError ? 'border-red-500' : 'border-grayscale-light'}
               focus:outline-none
-            focus:border-primary-accent
-              focus:ring-1
-              focus:ring-primary-accent"
+              ${courierError ? 'focus:border-red-500 focus:ring-red-500' : 'focus:border-primary-accent focus:ring-primary-accent'}
+              focus:ring-1`}
             />
-            <div className="flex gap-2">
-              {isEditing && (
+            {courierError && (
+              <p className="mt-1 text-xs text-red-500">{courierError}</p>
+            )}
+          </div>
+
+          {/* Tracking Number Input */}
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <label className="text-sm text-gray-600">운송장 번호</label>
+              <span className={`text-xs ${trackingNumber.length === 20 ? 'text-red-500 font-semibold' : 'text-gray-400'}`}>
+                ({trackingNumber.length}/20)
+              </span>
+            </div>
+            <div className="flex gap-3">
+              <div className="flex-1">
+                <input
+                  value={trackingNumber}
+                  onChange={handleTrackingChange}
+                  placeholder="운송장 번호 입력"
+                  className={`h-11 w-full rounded-lg px-3 md:h-12
+                  border ${trackingError ? 'border-red-500' : 'border-grayscale-light'}
+                  focus:outline-none
+                  ${trackingError ? 'focus:border-red-500 focus:ring-red-500' : 'focus:border-primary-accent focus:ring-primary-accent'}
+                  focus:ring-1`}
+                />
+                {trackingError && (
+                  <p className="mt-1 text-xs text-red-500">{trackingError}</p>
+                )}
+              </div>
+              <div className="flex gap-2">
+                {isEditing && (
+                  <Button
+                    variant="default"
+                    size="md"
+                    onClick={() => setIsEditing(false)}
+                    className="w-24 md:w-28"
+                  >
+                    취소
+                  </Button>
+                )}
                 <Button
-                  variant="default"
+                  variant="primary"
                   size="md"
-                  onClick={() => setIsEditing(false)}
+                  disabled={isSubmitDisabled}
+                  onClick={() => {
+                    onUpdate();
+                    setIsEditing(false);
+                  }}
                   className="w-24 md:w-28"
                 >
-                  취소
+                  등록
                 </Button>
-              )}
-              <Button
-                variant="primary"
-                size="md"
-                disabled={!courier.trim() || !trackingNumber.trim()}
-                onClick={() => {
-                  onUpdate();
-                  setIsEditing(false);
-                }}
-                className="w-24 md:w-28"
-              >
-                등록
-              </Button>
+              </div>
             </div>
           </div>
         </div>
