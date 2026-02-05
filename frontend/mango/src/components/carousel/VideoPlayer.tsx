@@ -16,7 +16,7 @@ const VideoPlayer = ({
   muted = true, // Default to true for autoplay compatibility
   playing = false,
   hideControls = false,
-  className = "w-full h-full",
+  className = "w-full h-full bg-grayscale-dark",
 }: VideoPlayerProps) => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
