@@ -1,4 +1,5 @@
 import { useNavigate, useParams } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import ImageCarousel from "../../components/carousel/ImageCarousel";
 import Button from "../../components/buttons/Button";
 import BottomSheet from "../../components/bottomSheet/BottomSheet";
@@ -66,6 +67,7 @@ const CountingPrice = ({ price }: { price: number }) => {
 const AuctionDetailPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   // 결과 모달 상태
   const [resultModalOpen, setResultModalOpen] = useState(false);
@@ -291,6 +293,21 @@ const AuctionDetailPage = () => {
             }
           : null,
       );
+      queryClient.setQueryData(["snapList", useAuthStore.getState().userType], (old: any) => {
+        if (!old) return old;
+        return {
+          ...old,
+          pages: old.pages.map((page: any) => ({
+            ...page,
+            contents: page.contents.map((c: any) => {
+              if (c.type === "AUCTION" && String(c.content.id) === String(id)) {
+                return { ...c, content: { ...c.content, isLiked: !auctionDetail.isLiked } };
+              }
+              return c;
+            })
+          }))
+        };
+      });
     } catch (err) {
       console.error("찜하기 토글 실패", err);
     }
@@ -321,6 +338,21 @@ const AuctionDetailPage = () => {
           }
           : null,
       );
+      queryClient.setQueryData(["snapList", useAuthStore.getState().userType], (old: any) => {
+        if (!old) return old;
+        return {
+          ...old,
+          pages: old.pages.map((page: any) => ({
+            ...page,
+            contents: page.contents.map((c: any) => {
+              if (c.type === "AUCTION" && String(c.content.id) === String(id)) {
+                return { ...c, content: { ...c.content, isReminder: !auctionDetail.isReminder } };
+              }
+              return c;
+            })
+          }))
+        };
+      });
     } catch (err) {
       console.error("알림 토글 실패", err);
     }
@@ -624,7 +656,7 @@ const AuctionDetailPage = () => {
                 </>
               ) : (
                 <>
-                  <LinkButton title={shareData.title} text={shareData.text} />
+                  <LinkButton title={shareData.title} />
                   <Button
                     onClick={handleToggleReminder}
                     variant={auctionDetail.isReminder ? "default" : "primary"}

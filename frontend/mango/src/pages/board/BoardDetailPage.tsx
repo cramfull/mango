@@ -1,5 +1,6 @@
 // src/pages/board/BoardDetailPage.tsx
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import Button from "../../components/buttons/Button";
 import { useNavigate, useParams } from "react-router-dom";
 import useAuthStore from "../../store/auth/useAuthStore";
@@ -60,6 +61,7 @@ const asset = (p: string) => `${import.meta.env.BASE_URL}${p}`;
 
 export default function BoardDetailPage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { boardId } = useParams();
 
   const { accessToken } = useAuthStore();
@@ -211,8 +213,37 @@ export default function BoardDetailPage() {
 
       const nextCounts = toVoteCounts(data);
       setVoteCounts(nextCounts);
+
+      // 캐시 동기화
+      queryClient.setQueryData(["snapList", useAuthStore.getState().userType], (old: any) => {
+        if (!old) return old;
+        return {
+          ...old,
+          pages: old.pages.map((page: any) => ({
+            ...page,
+            contents: page.contents.map((c: any) => {
+              if (c.type === "BOARD" && String(c.content.boardId) === String(boardId)) {
+                return {
+                  ...c,
+                  content: {
+                    ...c.content,
+                    vote: {
+                      ...c.content.vote,
+                      agreeCount: data?.agreeCount ?? nextCounts.pros,
+                      disagreeCount: data?.disagreeCount ?? nextCounts.cons,
+                      totalCount: data?.totalCount ?? (nextCounts.pros + nextCounts.cons),
+                      myChoice: meta.to === null ? null : (meta.to === "pros")
+                    }
+                  }
+                };
+              }
+              return c;
+            })
+          }))
+        };
+      });
     },
-    [boardId],
+    [boardId, queryClient],
   );
 
   // ===== 댓글 로직 =====
@@ -422,7 +453,7 @@ export default function BoardDetailPage() {
         <Button
           onClick={() => navigate("/board/buy")}
           variant="primary"
-          className="!w-fit px-6"
+          className="w-fit! px-6"
         >
           목록으로 돌아가기
         </Button>
