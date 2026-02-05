@@ -54,6 +54,9 @@ public class CommentRateLimitService {
             // 차단 키 생성 (TTL 설정)
             blockBucket.set("BLOCKED", BLOCK_DURATION);
             
+            // RateLimiter 리셋 (차단 풀리면 다시 카운트 시작하기 위해)
+            rateLimiter.delete();
+            
             throw new CustomException(ErrorCode.TOO_MANY_REQUESTS, 
                 "도배가 감지되어 " + BLOCK_DURATION.getSeconds() + "초간 댓글 작성이 제한됩니다.");
         }
