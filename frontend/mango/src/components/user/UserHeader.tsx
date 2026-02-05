@@ -27,7 +27,7 @@ const UserHeader: React.FC<Props> = ({ isMyPage, userName, money }) => {
     if (isApp) {
       navigate("/money/withdraw");
     } else {
-      navigate("/money", { state: { openWithdraw: true } });
+      navigate("/money?withdraw=1");
     }
   };
 

@@ -119,12 +119,11 @@ export default function MoneyDetailPage() {
     return allLogs.filter((l) => l.type === tab);
   }, [allLogs, tab]);
 
-  // ✅ 웹: URL에 withdraw=1이면 모달 오픈
+  // ✅ URL에 withdraw=1이면 모달 오픈
   useEffect(() => {
-    if (isApp) return;
     const shouldOpen = searchParams.get("withdraw") === "1";
     setWithdrawOpen(shouldOpen);
-  }, [isApp, searchParams]);
+  }, [searchParams]);
 
   const closeWithdraw = () => {
     setWithdrawOpen(false);

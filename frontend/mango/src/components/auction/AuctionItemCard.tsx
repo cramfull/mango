@@ -13,8 +13,8 @@ type Props = {
   item: ContentType;
 
   onToggleLike?:
-    | ((next: boolean, item: ContentType) => void)
-    | ((item: ContentType) => void);
+  | ((next: boolean, item: ContentType) => void)
+  | ((item: ContentType) => void);
 
   onSetAlarm?: (item: ContentType) => void;
   onJoin?: (item: ContentType) => void;
@@ -31,17 +31,6 @@ type Props = {
 };
 
 const formatKrw = (n: number) => `${n.toLocaleString()}원`;
-
-function calcCountdownHHMMSS(targetIso?: string) {
-  if (!targetIso) return "";
-  const diff = new Date(targetIso).getTime() - Date.now();
-  if (diff <= 0) return "00:00:00";
-  const totalSec = Math.floor(diff / 1000);
-  const h = String(Math.floor(totalSec / 3600)).padStart(2, "0");
-  const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, "0");
-  const s = String(totalSec % 60).padStart(2, "0");
-  return `${h}:${m}:${s}`;
-}
 
 // function statusLabel(status: AuctionStatus) {
 function statusLabel(status: string) {
@@ -136,12 +125,37 @@ export default function AuctionItemCard({
     };
   }, [item.auctionStatus]);
 
+  const [now, setNow] = useState(Date.now());
+
+  useEffect(() => {
+    if (!isProgress) return;
+
+    const timer = setInterval(() => {
+      const diff = new Date(item.endAt).getTime() - Date.now();
+      if (diff <= 0) {
+        clearInterval(timer);
+        setNow(new Date(item.endAt).getTime());
+      } else {
+        setNow(Date.now());
+      }
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [isProgress, item.endAt]);
+
   const progressEndsIn = useMemo(() => {
     if (!isProgress) return "";
     if (progressCountdownText) return progressCountdownText;
-    const c = calcCountdownHHMMSS(item.endAt);
-    return c ? `종료까지 ${c}` : "";
-  }, [isProgress, progressCountdownText, item.endAt]);
+    const diff = new Date(item.endAt).getTime() - now;
+    if (diff <= 0) return "종료까지 00:00:00";
+
+    const totalSec = Math.floor(diff / 1000);
+    const h = String(Math.floor(totalSec / 3600)).padStart(2, "0");
+    const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, "0");
+    const s = String(totalSec % 60).padStart(2, "0");
+
+    return `종료까지 ${h}:${m}:${s}`;
+  }, [isProgress, progressCountdownText, item.endAt, now]);
 
   const callToggleLike = (next: boolean) => {
     setLikedInner(next);
@@ -172,9 +186,8 @@ export default function AuctionItemCard({
     return (
       <>
         <div
-          className={`w-full flex items-center gap-4 p-4 bg-white border-b border-grayscale-light hover:bg-grayscale-light/5 transition-colors cursor-pointer ${
-            isExpired ? "opacity-60 grayscale" : ""
-          }`}
+          className={`w-full flex items-center gap-4 p-4 bg-white border-b border-grayscale-light hover:bg-grayscale-light/5 transition-colors cursor-pointer ${isExpired ? "opacity-60 grayscale" : ""
+            }`}
           onClick={() =>
             onClick ? onClick(item) : navigate(`/auction/detail/${item.id}`)
           }
@@ -342,9 +355,8 @@ export default function AuctionItemCard({
     <>
       {/* Container */}
       <div
-        className={`w-full flex flex-col text-left shrink-0 bg-white overflow-hidden cursor-pointer group ${
-          isExpired ? "opacity-60 grayscale" : ""
-        }`}
+        className={`w-full flex flex-col text-left shrink-0 bg-white overflow-hidden cursor-pointer group ${isExpired ? "opacity-60 grayscale" : ""
+          }`}
         onClick={() =>
           onClick ? onClick(item) : navigate(`/auction/detail/${item.id}`)
         }
