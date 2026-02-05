@@ -591,8 +591,8 @@ public class AuctionServiceImpl implements AuctionService {
     }
 
     @Override
-    public void updateAuctionStatus() {
-        List<AuctionStatusUpdateDto> updatedTargets = auctionRepository.updateAndGetAuctionStatus();
+    public void updateAuctionStatus(LocalDateTime now) {
+        List<AuctionStatusUpdateDto> updatedTargets = auctionRepository.updateAndGetAuctionStatus(now);
 
         // TODO: updatedTargets 에서 데이터 뽑아서 사용하시면 됩니다!
 
@@ -657,7 +657,7 @@ public class AuctionServiceImpl implements AuctionService {
             AuctionReminder.builder()
                 .user(userRepository.getReferenceById(userId))
                 .auction(auction)
-                .notifyAt(auction.getOpenAt().minusMinutes(1))
+                .notifyAt(auction.getOpenAt())
                 .reminderType(ReminderType.OPEN)
                 .build()
         );
@@ -666,7 +666,7 @@ public class AuctionServiceImpl implements AuctionService {
             AuctionReminder.builder()
                 .user(userRepository.getReferenceById(userId))
                 .auction(auction)
-                .notifyAt(auction.getStartAt().minusMinutes(1))
+                .notifyAt(auction.getStartAt())
                 .reminderType(ReminderType.PROGRESS)
                 .build()
         );
