@@ -58,11 +58,11 @@ export default function AuctionDetailHeader({
           {categoryName || "카테고리"} &gt;
         </p>
         <div className="flex items-start justify-between gap-3">
-            <h1 className="text-xl font-bold">
-                {title}
-            </h1>
+          <h1 className="text-xl font-bold flex-1 min-w-0 break-all">
+            {title}
+          </h1>
 
-          <div className="flex gap-1 items-center">
+          <div className="flex gap-1 items-center shrink-0">
             {isOwner && isReady && (
               <div className="relative shrink-0" ref={boxRef}>
                 <button
@@ -100,12 +100,15 @@ export default function AuctionDetailHeader({
                 )}
               </div>
             )}
-            <div className="flex items-center">
-                <p className="text-2xl font-bold text-secondary-accent">{`${freshness}%`}</p>
-                <LikeButton
+            <div className="flex items-center gap-1">
+              <p className="text-2xl font-bold text-secondary-accent">
+                {`${freshness}%`}
+              </p>
+              <LikeButton
                 active={isLiked}
                 onToggle={onToggleLike}
-                />
+                size={36}
+              />
             </div>
           </div>
         </div>

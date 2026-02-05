@@ -236,11 +236,12 @@ export default function AuctionItemCard({
                 {item.category?.name || "카테고리"}
               </div>
 
-              <div className="flex flex-col md:flex-row text-left justify-between items-start md:items-center">
+              <div className="w-full min-w-0 flex flex-col md:flex-row text-left justify-between items-start md:items-center">
                 {/* 제목 */}
-                <h3 className="font-semibold text-grayscale-dark line-clamp-1 leading-tight truncate break-all text-base md:text-sm">
+                <h3 className="font-semibold text-grayscale-dark line-clamp-1 leading-tight truncate break-all text-base md:text-sm w-full min-w-0">
                   {item.title}
                 </h3>
+
               </div>
             </div>
             {/* 가격 및 시간 정보 (카드 타입과 동기화) */}
