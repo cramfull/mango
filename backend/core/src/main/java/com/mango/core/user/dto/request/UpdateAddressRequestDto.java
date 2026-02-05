@@ -6,7 +6,7 @@ import lombok.Builder;
 
 @Builder
 public record UpdateAddressRequestDto(
-    @Pattern(regexp = "^[a-zA-Z0-9가-힣 ]*$", message = "이름에는 특수문자를 사용할 수 없습니다.")
+    @Pattern(regexp = "^[a-zA-Z가-힣 ]*$", message = "이름에는 숫자나 특수문자를 사용할 수 없습니다.")
     @Size(max = 20, message = "이름은 20자 이하여야 합니다.")
     String name,
 
