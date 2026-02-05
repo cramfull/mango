@@ -285,21 +285,25 @@ const AuctionDetailPage = () => {
   const handleToggleLike = async () => {
     if (!id || !auctionDetail) return;
 
+    // 1. 낙관적 업데이트 (Optimistic Update)
+    setAuctionDetail((prev) =>
+      prev
+        ? {
+            ...prev,
+            isLiked: !prev.isLiked,
+            likeCount: prev.isLiked ? prev.likeCount - 1 : prev.likeCount + 1,
+          }
+        : null,
+    );
+
     try {
       if (auctionDetail.isLiked) {
         await deleteAuctionLike(id);
       } else {
         await postAuctionLike(id);
       }
-      setAuctionDetail((prev) =>
-        prev
-          ? {
-            ...prev,
-            isLiked: !prev.isLiked,
-            likeCount: prev.isLiked ? prev.likeCount - 1 : prev.likeCount + 1,
-          }
-          : null,
-      );
+
+      // Query Cache Update (성공 시 동기화 유지)
       queryClient.setQueryData(["snapList", useAuthStore.getState().userType], (old: any) => {
         if (!old) return old;
         return {
@@ -317,6 +321,17 @@ const AuctionDetailPage = () => {
       });
     } catch (err) {
       console.error("찜하기 토글 실패", err);
+      // 실패 시 롤백 (Revert)
+      setAuctionDetail((prev) =>
+        prev
+          ? {
+              ...prev,
+              isLiked: !prev.isLiked, // 다시 원래대로
+              likeCount: prev.isLiked ? prev.likeCount + 1 : prev.likeCount - 1,
+            }
+          : null,
+      );
+      alert("찜하기 처리에 실패했습니다.");
     }
   };
 
@@ -328,23 +343,26 @@ const AuctionDetailPage = () => {
       return;
     }
 
-    try {
-      if (auctionDetail.isReminder) {
-        await deleteAuctionReminder(id);
-      } else {
-        await postAuctionReminder(id);
-      }
-      setAuctionDetail((prev) =>
-        prev
-          ? {
+    // 1. 낙관적 업데이트
+    setAuctionDetail((prev) =>
+      prev
+        ? {
             ...prev,
             isReminder: !prev.isReminder,
             reminderCount: prev.isReminder
               ? prev.reminderCount - 1
               : prev.reminderCount + 1,
           }
-          : null,
-      );
+        : null,
+    );
+
+    try {
+      if (auctionDetail.isReminder) {
+        await deleteAuctionReminder(id);
+      } else {
+        await postAuctionReminder(id);
+      }
+
       queryClient.setQueryData(["snapList", useAuthStore.getState().userType], (old: any) => {
         if (!old) return old;
         return {
@@ -362,6 +380,19 @@ const AuctionDetailPage = () => {
       });
     } catch (err) {
       console.error("알림 토글 실패", err);
+       // 실패 시 롤백
+       setAuctionDetail((prev) =>
+        prev
+          ? {
+              ...prev,
+              isReminder: !prev.isReminder,
+              reminderCount: prev.isReminder
+                ? prev.reminderCount + 1
+                : prev.reminderCount - 1,
+            }
+          : null,
+      );
+      alert("알림 설정에 실패했습니다.");
     }
   };
 
