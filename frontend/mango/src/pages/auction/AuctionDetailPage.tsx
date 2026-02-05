@@ -702,11 +702,11 @@ const AuctionDetailPage = () => {
                 <button onClick={handleLinkButton} className="shrink-0">
                   <img src="/icons/common/linkIcon.svg" alt="share link" />
                 </button>
-                {auctionDetail.isOwner && auctionDetail.auctionStatus === "OPENED" && (
+                {/* {auctionDetail.isOwner && auctionDetail.auctionStatus === "OPENED" && (
                   <div className="flex-1 bg-grayscale-light/30 rounded-lg py-2 text-sm font-medium text-grayscale-default text-center">
                     경매 임박 상태에서는 수정할 수 없습니다.
                   </div>
-                )}
+                )} */}
                 {!auctionDetail.isOwner && (
                   <Button onClick={handleBidClick} disabled={auctionDetail.auctionStatus === "OPENED"}>입찰하기</Button>
                 )}
