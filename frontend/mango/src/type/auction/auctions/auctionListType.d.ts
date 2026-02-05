@@ -32,6 +32,12 @@ export interface ContentType {
   mediaStatus: MediaStatusType;
   totalMediaCount: number;
   completedMediaCount: number;
+  bid?: {
+    id: number;
+    price: number;
+    escrowStatus?: string | null;
+    createdAt: string;
+  };
 }
 
 export interface AuctionListType {

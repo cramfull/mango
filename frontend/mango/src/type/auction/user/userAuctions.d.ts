@@ -24,6 +24,12 @@ interface UserAuctionItemType {
   mediaStatus: MediaStatusType;
   totalMediaCount: number;
   completedMediaCount: number;
+  bid?: {
+    id: number;
+    price: number;
+    escrowStatus?: string | null;
+    createdAt: string;
+  };
 }
 
 interface UserAuctionCursorType {
