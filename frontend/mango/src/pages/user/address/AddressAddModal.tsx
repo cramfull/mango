@@ -16,10 +16,6 @@ type Props = {
     setAsDefault: boolean;
   }) => void;
   forceDefault?: boolean;
-
-  // "계정정보와 동일" 자동 입력에 사용할 값
-  accountName?: string;
-  accountPhoneNumber?: string;
 };
 
 const AddressAddModal = ({
@@ -27,8 +23,6 @@ const AddressAddModal = ({
   onClose,
   onSubmit,
   forceDefault,
-  accountName,
-  accountPhoneNumber,
 }: Props) => {
   const [alias, setAlias] = useState("");
   const [name, setName] = useState("");
@@ -40,13 +34,33 @@ const AddressAddModal = ({
 
   const [setAsDefault, setSetAsDefault] = useState(false);
 
-  // 계정정보 동일 체크
-  const [useAccountInfo, setUseAccountInfo] = useState(false);
+  // Validation States
+  const [nameError, setNameError] = useState(false);
+  const [phoneError, setPhoneError] = useState(false);
+
+  // Regex for name: Only letters, numbers, korean, and whitespace
+  const nameRegex = /^[a-zA-Z0-9가-힣\s]*$/;
 
   // 휴대폰 번호 검증(숫자 외 입력 경고)
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const digits = e.currentTarget.value.replace(/\D/g, "");
     setPhoneNumber(digits.slice(0, 11));
+
+    if (digits.length >= 3 && !digits.startsWith("010")) {
+      setPhoneError(true);
+    } else {
+      setPhoneError(false);
+    }
+  };
+
+  const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const val = e.currentTarget.value;
+    setName(val);
+    if (!nameRegex.test(val)) {
+      setNameError(true);
+    } else {
+      setNameError(false);
+    }
   };
 
   const detailRef = useRef<HTMLInputElement | null>(null);
@@ -61,31 +75,23 @@ const AddressAddModal = ({
     setAddress("");
     setAddressDetail("");
     setSetAsDefault(!!forceDefault);
-
-    // 모달 열 때 기본은 체크 해제
-    setUseAccountInfo(false);
+    setNameError(false); // Reset error
+    setPhoneError(false); // Reset error
   }, [isOpen, forceDefault]);
-
-  // 계정정보와 동일 체크 시 자동 불러오기 + 회색 처리(disabled)
-  useEffect(() => {
-    if (!isOpen) return;
-    if (!useAccountInfo) return;
-
-    if (accountName) setName(accountName);
-    if (accountPhoneNumber) {
-      setPhoneNumber(accountPhoneNumber.replace(/\D/g, "").slice(0, 11));
-    }
-  }, [useAccountInfo, accountPhoneNumber]);
 
   const canSubmit = useMemo(() => {
     if (!alias.trim()) return false;
     if (!name.trim()) return false;
+    if (nameError) return false; // Block if name error
     if (phoneNumber.length !== 11) return false;
+    if (phoneError) return false; // Block if phone error
     if (!zipcode.trim()) return false;
     if (!address.trim()) return false;
-    if (!addressDetail.trim()) return false;
+    // addressDetail is optional in some contexts, but user requirement says max 100. 
+    // If it's required by backend, keep the check. Assuming required based on previous logic.
+    if (!addressDetail.trim()) return false; 
     return true;
-  }, [alias, name, phoneNumber, zipcode, address, addressDetail]);
+  }, [alias, name, nameError, phoneNumber, phoneError, zipcode, address, addressDetail]);
 
   const handleFullAdress = (full: string) => {
     setAddress(full);
@@ -112,10 +118,11 @@ const AddressAddModal = ({
 
   if (!isOpen) return null;
 
-  const disabledInputClass =
-    "bg-grayscale-border text-grayscale-warm cursor-not-allowed";
   const enabledInputClass =
     "border border-grayscale-border rounded-md outline-none";
+  
+  // Error input class
+  const errorInputClass = "border border-alert-error ring-1 ring-alert-error rounded-md outline-none";
 
   return (
     <div className="fixed inset-0 z-50">
@@ -141,15 +148,20 @@ const AddressAddModal = ({
         <div className="px-5 py-5 flex flex-col gap-4">
           {/* 배송지 별칭 */}
           <div className="flex flex-col gap-2">
-            <label className="text-sm text-left font-medium">
-              배송지 이름(별칭)
-            </label>
+            <div className="flex justify-between items-center">
+                <label className="text-sm text-left font-medium">
+                배송지 이름(별칭)
+                </label>
+                <span className="text-xs text-grayscale-muted">
+                    ({alias.length}/10)
+                </span>
+            </div>
             <input
               className={`h-12 px-3 ${enabledInputClass}`}
               placeholder="예) 집, 회사"
               value={alias}
               onChange={(e) => setAlias(e.currentTarget.value)}
-              maxLength={50}
+              maxLength={10}
             />
           </div>
 
@@ -158,43 +170,37 @@ const AddressAddModal = ({
             <label className="text-sm text-left font-medium">받으실 분</label>
             <input
               className={`h-12 px-3 rounded-md ${
-                useAccountInfo ? disabledInputClass : enabledInputClass
+                 nameError 
+                        ? errorInputClass 
+                        : enabledInputClass
               }`}
               placeholder="이름"
               value={name}
-              onChange={(e) => setName(e.currentTarget.value)}
-              disabled={useAccountInfo}
+              onChange={handleNameChange}
               maxLength={20}
             />
+            {nameError && (
+                <span className="text-xs text-alert-error text-left">
+                    이름에는 특수문자를 사용할 수 없습니다.
+                </span>
+            )}
           </div>
 
           {/* 휴대폰 번호 */}
-          <input
-            className={`h-12 px-3 rounded-md ${
-              useAccountInfo ? disabledInputClass : enabledInputClass
-            }`}
-            placeholder="'-' 없이 번호 입력"
-            inputMode="numeric"
-            value={phoneNumber}
-            onChange={handlePhoneChange}
-            disabled={useAccountInfo}
-          />
-
-          {/* 계정정보 동일 체크 */}
-          <div className="flex items-center gap-2">
+          <div className="flex flex-col gap-2">
+            <label className="text-sm text-left font-medium">휴대폰 번호</label>
             <input
-              id="sameAsAccount"
-              type="checkbox"
-              checked={useAccountInfo}
-              onChange={(e) => setUseAccountInfo(e.currentTarget.checked)}
-              disabled={!accountName && !accountPhoneNumber}
+                className={`h-12 px-3 rounded-md ${
+                    phoneError ? errorInputClass : enabledInputClass
+                }`}
+                placeholder="'-' 없이 번호 입력"
+                inputMode="numeric"
+                value={phoneNumber}
+                onChange={handlePhoneChange}
             />
-            <label htmlFor="sameAsAccount" className="text-sm">
-              계정정보와 동일
-            </label>
-            {!accountName && !accountPhoneNumber && (
-              <span className="text-xs text-alert-error">
-                *계정정보를 불러올 수 없습니다.
+            {phoneError && (
+              <span className="text-xs text-alert-error text-left">
+                휴대폰 번호는 010으로 시작해야 합니다.
               </span>
             )}
           </div>
@@ -223,14 +229,20 @@ const AddressAddModal = ({
               disabled
             />
 
-            <input
-              ref={detailRef}
-              type="text"
-              className={`h-12 px-3 ${enabledInputClass}`}
-              placeholder="상세 주소"
-              value={addressDetail}
-              onChange={(e) => setAddressDetail(e.currentTarget.value)}
-            />
+            <div className="relative">
+                <input
+                ref={detailRef}
+                type="text"
+                className={`h-12 w-full px-3 ${enabledInputClass}`}
+                placeholder="상세 주소"
+                value={addressDetail}
+                onChange={(e) => setAddressDetail(e.currentTarget.value)}
+                maxLength={100}
+                />
+                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-grayscale-muted">
+                    ({addressDetail.length}/100)
+                </span>
+            </div>
           </div>
 
           {/* 기본배송지 설정 */}
