@@ -2,6 +2,8 @@ package com.mango.auction.auction.controller;
 
 import com.mango.auction.auction.dto.request.AuctionBidRequestDto;
 import com.mango.auction.auction.dto.request.AuctionCreateRequestDto;
+import com.mango.auction.auction.dto.request.AuctionLikeRequestDto;
+import com.mango.auction.auction.dto.request.AuctionReminderRequestDto;
 import com.mango.auction.auction.dto.request.AuctionRequestDto;
 import com.mango.auction.auction.dto.request.AuctionUpdateRequestDto;
 import com.mango.auction.auction.dto.response.AuctionActivityResponseDto;
@@ -135,11 +137,11 @@ public class AuctionController {
     @GetMapping("/likes")
     public ResponseEntity<BaseResponse<CursorPageResponseDto<AuctionLikeResponseDto>>> getAuctionLikes(
         @RequestHeader("X-USER-ID") Long userId,
-        @ModelAttribute CursorRequestDto cursorRequestDto
+        @ModelAttribute AuctionLikeRequestDto auctionLikeRequestDto
     ) {
         CursorPageResponseDto<AuctionLikeResponseDto> auctionsWithCursor = auctionService.getAuctionLikesWithCursor(
             userId,
-            cursorRequestDto);
+            auctionLikeRequestDto);
         return ResponseEntity.ok(BaseResponse.success("찜한 경매 리스트 조회 성공", auctionsWithCursor));
     }
 
@@ -155,10 +157,10 @@ public class AuctionController {
     @GetMapping("/reminders")
     public ResponseEntity<BaseResponse<CursorPageResponseDto<AuctionReminderResponseDto>>> getAuctionReminders(
         @RequestHeader("X-USER-ID") Long userId,
-        @ModelAttribute CursorRequestDto cursorRequestDto
+        @ModelAttribute AuctionReminderRequestDto auctionReminderRequestDto
     ) {
         CursorPageResponseDto<AuctionReminderResponseDto> auctionReminderWithCursor = auctionService.getAuctionReminderWithCursor(
-            userId, cursorRequestDto);
+            userId, auctionReminderRequestDto);
 
         return ResponseEntity.ok(
             BaseResponse.success("예약 알림 경매 리스트 조회 성공", auctionReminderWithCursor));

@@ -179,6 +179,7 @@ public class Auction extends BaseTime {
 
     public void soldAuction() {
         this.auctionStatus = AuctionStatus.SOLD;
+        this.endAt = LocalDateTime.now();
     }
 
     public void initMedia(int count) {

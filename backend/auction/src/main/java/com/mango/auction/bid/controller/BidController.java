@@ -1,5 +1,6 @@
 package com.mango.auction.bid.controller;
 
+import com.mango.auction.auction.dto.request.AuctionRequestDto;
 import com.mango.auction.auction.dto.response.AuctionSimpleResponseDto;
 import com.mango.auction.bid.dto.request.DeliveryUpdateRequestDto;
 import com.mango.auction.bid.dto.response.BidResponseDto;
@@ -64,10 +65,10 @@ public class BidController {
     @GetMapping("/users")
     public ResponseEntity<BaseResponse<CursorPageResponseDto<AuctionSimpleResponseDto>>> getUsersBids(
         @RequestHeader("X-USER-ID") Long userId,
-        @ModelAttribute CursorRequestDto cursorRequestDto
+        @ModelAttribute AuctionRequestDto auctionRequestDto
     ) {
         CursorPageResponseDto<AuctionSimpleResponseDto> bids =
-            bidService.getUsersBids(userId, cursorRequestDto);
+            bidService.getUsersBids(userId, auctionRequestDto);
 
         return ResponseEntity.ok(BaseResponse.success("낙찰 내역 조회 성공", bids));
     }

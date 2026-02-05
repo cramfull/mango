@@ -10,7 +10,12 @@ import static com.mango.auction.media.entity.QMedia.media;
 import static com.mango.auction.media.entity.QProductMedia.productMedia;
 import static com.mango.auction.user.entity.QUser.user;
 
+import com.mango.auction.auction.constant.AuctionLikeSortType;
+import com.mango.auction.auction.constant.AuctionReminderSortType;
+import com.mango.auction.auction.constant.AuctionSortType;
 import com.mango.auction.auction.dto.query.AuctionStatusUpdateDto;
+import com.mango.auction.auction.dto.request.AuctionLikeRequestDto;
+import com.mango.auction.auction.dto.request.AuctionReminderRequestDto;
 import com.mango.auction.auction.dto.request.AuctionRequestDto;
 import com.mango.auction.auction.dto.response.AuctionDetailResponseDto;
 import com.mango.auction.auction.dto.response.AuctionLikeResponseDto;
@@ -137,6 +142,7 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
     @Override
     public List<AuctionSimpleResponseDto> findAllWithCursor(Long userId,
         AuctionRequestDto auctionRequestDto) {
+        AuctionSortType sortType = auctionRequestDto.by();
         QProductMedia subProductMedia = new QProductMedia("subProductMedia");
         QMedia subMedia = new QMedia("subMedia");
 
@@ -188,9 +194,9 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
             .where(
                 inCategories(auctionRequestDto.categoryIds()),
                 eqAuctionStatus(auctionRequestDto.status()),
-                ltAuctionId(auctionRequestDto.cursorId())
+                sortType.getCursorFilter().apply(auctionRequestDto)
             )
-            .orderBy(auction.id.desc())
+            .orderBy(sortType.getOrderSpecifier().get())
             .limit(auctionRequestDto.size() + 1)
             .fetch();
     }
@@ -236,7 +242,8 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
 
     @Override
     public List<AuctionLikeResponseDto> findAllLikesWithCursor(Long userId,
-        CursorRequestDto cursorRequestDto) {
+        AuctionLikeRequestDto auctionLikeRequestDto) {
+        AuctionLikeSortType sortType = auctionLikeRequestDto.by();
         QProductMedia subProductMedia = new QProductMedia("subProductMedia");
         QMedia subMedia = new QMedia("subMedia");
 
@@ -295,9 +302,10 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
             )
             .where(
                 auctionLike.user.id.eq(userId),
-                ltAuctionLikeId(cursorRequestDto.cursorId()))
-            .orderBy(auctionLike.id.desc())
-            .limit(cursorRequestDto.size() + 1)
+                sortType.getCursorFilter().apply(auctionLikeRequestDto)
+            )
+            .orderBy(sortType.getOrderSpecifier().get())
+            .limit(auctionLikeRequestDto.size() + 1)
             .fetch();
     }
 
@@ -378,7 +386,8 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
 
     @Override
     public List<AuctionReminderResponseDto> findAllReminderWithCursor(Long userId,
-        CursorRequestDto cursorRequestDto) {
+        AuctionReminderRequestDto auctionReminderRequestDto) {
+        AuctionReminderSortType sortType = auctionReminderRequestDto.by();
         QProductMedia subProductMedia = new QProductMedia("subProductMedia");
         QMedia subMedia = new QMedia("subMedia");
 
@@ -430,11 +439,11 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
             .where(
                 auctionReminder.user.id.eq(userId),
                 auctionReminder.reminderStatus.eq(ReminderStatus.PENDING),
-                ltAuctionReminderId(cursorRequestDto.cursorId())
+                sortType.getCursorFilter().apply(auctionReminderRequestDto)
             )
             .groupBy(auction.id)
-            .orderBy(auctionReminder.id.max().desc())
-            .limit(cursorRequestDto.size() + 1)
+            .orderBy(sortType.getOrderSpecifier().get())
+            .limit(auctionReminderRequestDto.size() + 1)
             .fetch();
     }
 

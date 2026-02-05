@@ -1,9 +1,14 @@
 package com.mango.auction.auction.service.impl;
 
+import com.mango.auction.auction.constant.AuctionLikeSortType;
+import com.mango.auction.auction.constant.AuctionReminderSortType;
+import com.mango.auction.auction.constant.AuctionSortType;
 import com.mango.auction.auction.dto.query.AuctionReminderTarget;
 import com.mango.auction.auction.dto.query.AuctionStatusUpdateDto;
 import com.mango.auction.auction.dto.request.AuctionBidRequestDto;
 import com.mango.auction.auction.dto.request.AuctionCreateRequestDto;
+import com.mango.auction.auction.dto.request.AuctionLikeRequestDto;
+import com.mango.auction.auction.dto.request.AuctionReminderRequestDto;
 import com.mango.auction.auction.dto.request.AuctionRequestDto;
 import com.mango.auction.auction.dto.request.AuctionUpdateRequestDto;
 import com.mango.auction.auction.dto.request.ItemRecommendRequestDto;
@@ -433,12 +438,12 @@ public class AuctionServiceImpl implements AuctionService {
     @Transactional
     public CursorPageResponseDto<AuctionSimpleResponseDto> getAuctionsWithCursor(Long userId,
         AuctionRequestDto auctionRequestDto) {
-        List<AuctionSimpleResponseDto> contents = new ArrayList<>(
+        List<AuctionSimpleResponseDto> auctions = new ArrayList<>(
             auctionRepository.findAllWithCursor(userId,
                 auctionRequestDto));
 
         // Lazy Update Logic (List View)
-        List<Long> checkIds = contents.stream()
+        List<Long> checkIds = auctions.stream()
             .filter(dto -> dto.mediaStatus() != MediaStatus.COMPLETED &&
                 dto.mediaStatus() != MediaStatus.FAILED)
             .map(AuctionSimpleResponseDto::id)
@@ -450,8 +455,8 @@ public class AuctionServiceImpl implements AuctionService {
                 .collect(Collectors.toMap(Auction::getId, Function.identity()));
 
             // Update DTOs in place
-            for (int i = 0; i < contents.size(); i++) {
-                AuctionSimpleResponseDto dto = contents.get(i);
+            for (int i = 0; i < auctions.size(); i++) {
+                AuctionSimpleResponseDto dto = auctions.get(i);
                 if (auctionMap.containsKey(dto.id())) {
                     Auction auction = auctionMap.get(dto.id());
 
@@ -477,7 +482,7 @@ public class AuctionServiceImpl implements AuctionService {
 
                     // Reflect changes to DTO if updated
                     if (updated) {
-                        contents.set(i, new AuctionSimpleResponseDto(
+                        auctions.set(i, new AuctionSimpleResponseDto(
                             dto.id(), dto.title(), dto.thumbnailUrl(), dto.startPrice(),
                             dto.minPrice(),
                             dto.viewCount(), dto.openAt(), dto.startAt(), dto.endAt(),
@@ -495,42 +500,60 @@ public class AuctionServiceImpl implements AuctionService {
             }
         }
 
-        boolean hasNext = contents.size() > auctionRequestDto.size();
-        if (hasNext) {
-            contents.remove(auctionRequestDto.size().intValue());
+        boolean hasNext = auctions.size() > auctionRequestDto.size();
+        List<AuctionSimpleResponseDto> contents = hasNext ? auctions.subList(0, auctionRequestDto.size()) : auctions;
+
+        if (contents.isEmpty()) {
+            return new CursorPageResponseDto<>(
+                new CursorInfo(false, null, null),
+                new SortInfo(auctionRequestDto.by().name(), "SERVER_DEFAULT"),
+                List.of()
+            );
         }
 
-        Long nextCursorId = null;
-        if (hasNext && !contents.isEmpty()) {
-            AuctionSimpleResponseDto lastItem = contents.get(contents.size() - 1);
-            nextCursorId = lastItem.id();
-        }
+        AuctionSimpleResponseDto lastItem = contents.get(contents.size() - 1);
+        AuctionSortType sortType = auctionRequestDto.by();
 
-        return CursorPageResponseDto.of(
-            CursorInfo.of(hasNext, nextCursorId, null),
-            new SortInfo("createdAt", "desc"),
-            contents);
+        return new CursorPageResponseDto<>(
+            new CursorInfo(
+                hasNext,
+                lastItem.id(), // cursorId
+                sortType.getValueExtractor().apply(lastItem) // cursorValue
+            ),
+            new SortInfo(sortType.name(), "SERVER_DEFAULT"),
+            contents
+        );
     }
 
     @Override
     @Transactional(readOnly = true)
     public CursorPageResponseDto<AuctionLikeResponseDto> getAuctionLikesWithCursor(Long userId,
-        CursorRequestDto cursorRequestDto) {
+        AuctionLikeRequestDto auctionLikeRequestDto) {
         List<AuctionLikeResponseDto> contents = auctionRepository.findAllLikesWithCursor(
-            userId, cursorRequestDto);
-        boolean hasNext = contents.size() > cursorRequestDto.size();
+            userId, auctionLikeRequestDto);
+        boolean hasNext = contents.size() > auctionLikeRequestDto.size();
         if (hasNext) {
-            contents.remove(cursorRequestDto.size().intValue());
+            contents.remove(auctionLikeRequestDto.size().intValue());
         }
 
-        Long nextCursorId = null;
-        if (hasNext && !contents.isEmpty()) {
-            AuctionLikeResponseDto lastItem = contents.get(contents.size() - 1);
-            nextCursorId = lastItem.auctionLikeId();
+        if (contents.isEmpty()) {
+            return new CursorPageResponseDto<>(
+                new CursorInfo(false, null, null),
+                new SortInfo(auctionLikeRequestDto.by().name(), "SERVER_DEFAULT"),
+                List.of()
+            );
         }
-        return CursorPageResponseDto.of(
-            CursorInfo.of(hasNext, nextCursorId, null),
-            new SortInfo("createdAt", "desc"),
+
+        AuctionLikeResponseDto lastItem = contents.get(contents.size() - 1);
+        AuctionLikeSortType sortType = auctionLikeRequestDto.by();
+
+        return new CursorPageResponseDto<>(
+            new CursorInfo(
+                hasNext,
+                lastItem.auctionLikeId(),
+                sortType.getValueExtractor().apply(lastItem)
+            ),
+            new SortInfo(sortType.name(), "SERVER_DEFAULT"),
             contents
         );
     }
@@ -570,22 +593,33 @@ public class AuctionServiceImpl implements AuctionService {
     @Override
     @Transactional(readOnly = true)
     public CursorPageResponseDto<AuctionReminderResponseDto> getAuctionReminderWithCursor(
-        Long userId, CursorRequestDto cursorRequestDto) {
+        Long userId, AuctionReminderRequestDto auctionReminderRequestDto) {
         List<AuctionReminderResponseDto> contents = auctionRepository.findAllReminderWithCursor(
-            userId, cursorRequestDto);
-        boolean hasNext = contents.size() > cursorRequestDto.size();
+            userId, auctionReminderRequestDto);
+
+        boolean hasNext = contents.size() > auctionReminderRequestDto.size();
         if (hasNext) {
-            contents.remove(cursorRequestDto.size().intValue());
+            contents.remove(auctionReminderRequestDto.size().intValue());
         }
 
-        Long nextCursorId = null;
-        if (hasNext && !contents.isEmpty()) {
-            AuctionReminderResponseDto lastItem = contents.get(contents.size() - 1);
-            nextCursorId = lastItem.auctionReminderId();
+        if (contents.isEmpty()) {
+            return new CursorPageResponseDto<>(
+                new CursorInfo(false, null, null),
+                new SortInfo(auctionReminderRequestDto.by().name(), "SERVER_DEFAULT"),
+                List.of()
+            );
         }
-        return CursorPageResponseDto.of(
-            CursorInfo.of(hasNext, nextCursorId, null),
-            new SortInfo("createdAt", "desc"),
+
+        AuctionReminderResponseDto lastItem = contents.get(contents.size() - 1);
+        AuctionReminderSortType sortType = auctionReminderRequestDto.by();
+
+        return new CursorPageResponseDto<>(
+            new CursorInfo(
+                hasNext,
+                lastItem.auctionReminderId(),
+                sortType.getValueExtractor().apply(lastItem)
+            ),
+            new SortInfo(sortType.name(), "SERVER_DEFAULT"),
             contents
         );
     }

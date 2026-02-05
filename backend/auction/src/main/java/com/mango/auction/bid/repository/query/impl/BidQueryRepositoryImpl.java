@@ -6,6 +6,8 @@ import static com.mango.auction.auction.entity.QAuctionReminder.auctionReminder;
 import static com.mango.auction.bid.entity.QBid.bid;
 import static com.mango.auction.category.entity.QCategory.category;
 
+import com.mango.auction.auction.constant.AuctionSortType;
+import com.mango.auction.auction.dto.request.AuctionRequestDto;
 import com.mango.auction.auction.dto.response.AuctionSimpleResponseDto;
 import com.mango.auction.bid.dto.response.BidSimpleResponseDto;
 import com.mango.auction.bid.entity.Bid;
@@ -32,7 +34,8 @@ public class BidQueryRepositoryImpl implements BidQueryRepository {
 
     private final JPAQueryFactory jpaQueryFactory;
     @Override
-    public List<AuctionSimpleResponseDto> findAllUsersBids(Long userId, CursorRequestDto cursorRequestDto) {
+    public List<AuctionSimpleResponseDto> findAllUsersBids(Long userId, AuctionRequestDto auctionRequestDto) {
+        AuctionSortType sortType = auctionRequestDto.by();
         QProductMedia subProductMedia = new QProductMedia("subProductMedia");
         QMedia subMedia = new QMedia("subMedia");
 
@@ -81,10 +84,10 @@ public class BidQueryRepositoryImpl implements BidQueryRepository {
             .join(auction.category, category)
             .where(
                 bid.user.id.eq(userId),
-                ltBidId(cursorRequestDto.cursorId())
+                sortType.getCursorFilter().apply(auctionRequestDto)
             )
-            .orderBy(bid.id.desc())
-            .limit(cursorRequestDto.size() + 1)
+            .orderBy(sortType.getOrderSpecifier().get())
+            .limit(auctionRequestDto.size() + 1)
             .fetch();
     }
 
