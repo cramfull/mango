@@ -87,8 +87,8 @@ export default function UserRecentAucPage() {
           최근 본 경매가 없습니다.
         </div>
       ) : (
-        <div className="md:px-4 lg:px-0">
-          <div className="flex flex-col rounded-lg border border-grayscale-light bg-white overflow-hidden">
+        <div className="md:px-0 lg:px-0">
+          <div className="flex flex-col rounded-lg border border-grayscale-light bg-white">
             {list.map((item) => (
               <div
                 key={item.id}

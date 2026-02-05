@@ -172,7 +172,7 @@ export default function AuctionItemCard({
     return (
       <>
         <div
-          className={`w-full flex gap-4 p-4 bg-white border-b border-grayscale-light hover:bg-grayscale-light/5 transition-colors cursor-pointer ${
+          className={`w-full flex items-center gap-4 p-4 bg-white border-b border-grayscale-light hover:bg-grayscale-light/5 transition-colors cursor-pointer ${
             isExpired ? "opacity-60 grayscale" : ""
           }`}
           onClick={() =>
@@ -181,7 +181,7 @@ export default function AuctionItemCard({
           role="button"
         >
           {/* 이미지 섹션 */}
-          <div className="relative w-28 h-28 shrink-0 rounded-lg overflow-hidden bg-grayscale-light/20">
+          <div className="relative w-20 h-20 shrink-0 rounded-md overflow-hidden bg-grayscale-light/20">
             <img
               src={normalizeUrl(item.thumbnailUrl)}
               alt={item.title}
@@ -199,21 +199,21 @@ export default function AuctionItemCard({
           </div>
 
           {/* 정보 섹션 */}
-          <div className="flex-1 p-2 text-lg min-w-0 flex flex-col justify-between self-stretch">
+          <div className="flex-1 text-sm min-w-0 flex flex-col justify-between self-stretch py-0.5">
             <div>
               {/* 카테고리 */}
-              <div className="text-left text-sm text-grayscale-default mb-1 truncate break-all">
+              <div className="text-left text-[10px] text-grayscale-default/70 mb-0.5 truncate break-all">
                 {item.category?.name || "카테고리"}
               </div>
 
-              <div className="flex flex-col md:flex-row text-left justify-between">
+              <div className="flex flex-col md:flex-row text-left justify-between items-start md:items-center">
                 {/* 제목 */}
-                <h3 className="font-bold text-grayscale-dark line-clamp-1 leading-tight mb-1 truncate break-all">
+                <h3 className="font-semibold text-grayscale-dark line-clamp-1 leading-tight truncate break-all text-base md:text-sm">
                   {item.title}
                 </h3>
                 {isReady && (
-                  <div className="flex flex-col gap-0.5">
-                    <p className="font-bold text-primary-accent">
+                  <div className="flex flex-col">
+                    <p className="font-bold text-primary-accent text-sm">
                       {formatKrw(item.startPrice)}
                     </p>
                   </div>
@@ -223,15 +223,15 @@ export default function AuctionItemCard({
             {/* 가격 및 시간 정보 (카드 타입과 동기화) */}
             <div className="mt-1">
               {/* 3. 종료됨 */}
-              {(isExpired || isSold)&& (
+              {(isExpired || isSold) && (
                 <div className="flex items-center justify-between">
-                  <span className="text-base font-bold text-grayscale-default">
+                  <span className="text-sm font-bold text-grayscale-default">
                     판매 종료
                   </span>
 
                   <LikeButton
                     active={liked}
-                    size={40}
+                    size={32}
                     onToggle={callToggleLike}
                   />
                 </div>
@@ -245,14 +245,14 @@ export default function AuctionItemCard({
                 {(isProgress || isOpened) && (
                   <div>
                     <div className="flex flex-col text-left">
-                      <p className="font-bold text-primary-accent">
-                        <span className="text-sm font-medium mr-1 hidden md:inline">
+                      <p className="font-bold text-primary-accent text-sm">
+                        <span className="text-[10px] font-medium mr-1 hidden md:inline">
                           시작가격
                         </span>
                         {formatKrw(item.startPrice)}
                       </p>
                       {isProgress && progressEndsIn && (
-                        <span className="text-sm text-alert-success font-medium">
+                        <span className="text-xs text-alert-success font-medium">
                           {progressEndsIn}
                         </span>
                       )}
@@ -260,19 +260,19 @@ export default function AuctionItemCard({
                   </div>
                 )}
 
-                <div className="text-base font-semibold text-secondary-accent">
-                  {isReady ? `${item.reminderCount || 0}명 알림신청 중` : ""}
+                <div className="text-xs font-semibold text-secondary-accent">
+                  {isReady ? `${item.reminderCount || 0}명 신청` : ""}
                 </div>
 
                 <div className="flex items-center gap-1">
                   {showLike && (
                     <div
                       onClick={(e) => e.stopPropagation()}
-                      className="shrink-0 scale-90"
+                      className="shrink-0"
                     >
                       <LikeButton
                         active={liked}
-                        size={40}
+                        size={32}
                         onToggle={callToggleLike}
                       />
                     </div>
@@ -299,7 +299,7 @@ export default function AuctionItemCard({
                         e.stopPropagation();
                         navigate(`/auction/detail/${item.id}`);
                       }}
-                      className="w-auto! px-4 h-9! whitespace-nowrap"
+                      className="w-auto! px-3 h-7! whitespace-nowrap text-xs"
                     >
                       참여
                     </Button>

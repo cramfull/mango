@@ -1,11 +1,12 @@
 import { useState, useEffect } from "react";
-import { useParams, useLocation } from "react-router-dom";
+import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import Button from "../../components/buttons/Button";
 import { confirmPurchase, getBidDetail, updateDelivery, registerDeliveryAddress } from "../../service/bid/fetchBid";
 import { getAuctionDetail } from "../../service/auction/auctions/fetchAuctionById";
 import { getDefaultAddress } from "../../service/core/address/fetchDefaultAddress";
 import type { DeliveryUpdateRequest } from "../../type/bid/bidType";
+import { normalizeUrl } from "../../utils/urlUtils";
 
 // Local UI Types (can be kept or refactored)
 type Role = "BUYER" | "SELLER";
@@ -147,9 +148,11 @@ const BidDetailPage = () => {
     }
   };
 
+  const navigate = useNavigate();
+
   return (
     <div className="space-y-6">
-      <Title />
+      <Title onBack={() => navigate(-1)} />
 
       <AuctionSummary
         thumbnailUrl={auctionData?.media && auctionData.media.length > 0 ? auctionData.media[0].thumbnailUrl : undefined}
@@ -201,9 +204,31 @@ const BidDetailPage = () => {
 
 export default BidDetailPage;
 
-const Title = () => {
+const Title = ({ onBack }: { onBack: () => void }) => {
   return (
-    <div className="flex items-center justify-between">
+    <div className="flex items-center gap-3">
+      <button 
+        onClick={onBack}
+        className="p-1 -ml-1 hover:bg-grayscale-light/20 rounded-full transition-colors flex items-center justify-center"
+        aria-label="뒤로 가기"
+      >
+        <svg 
+          width="24" 
+          height="24" 
+          viewBox="0 0 24 24" 
+          fill="none" 
+          xmlns="http://www.w3.org/2000/svg"
+          className="text-grayscale-dark"
+        >
+          <path 
+            d="M15 18L9 12L15 6" 
+            stroke="currentColor" 
+            strokeWidth="2" 
+            strokeLinecap="round" 
+            strokeLinejoin="round"
+          />
+        </svg>
+      </button>
       <h1 className="text-xl font-semibold md:text-2xl">배송 정보</h1>
     </div>
   );
@@ -253,7 +278,7 @@ const AuctionSummary = ({
         >
           {thumbnailUrl ? (
             <img
-              src={thumbnailUrl}
+              src={normalizeUrl(thumbnailUrl)}
               alt={title}
               className="h-full w-full object-cover"
             />
