@@ -8,6 +8,12 @@ export interface SellerType {
   profileImageUrl: string;
 }
 
+export interface BidInfo {
+  id: number;
+  price: number;
+  createdAt: string;
+}
+
 export interface AuctionDetailType {
   id: number;
   title: string;
@@ -31,5 +37,7 @@ export interface AuctionDetailType {
   description: string;
   freshness: number;
   seller: SellerType;
+  seller: SellerType;
   media: MediaResType[];
+  bid?: BidInfo;
 }
