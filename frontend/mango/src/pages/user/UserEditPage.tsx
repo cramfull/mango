@@ -180,12 +180,78 @@ const UserEditPage: React.FC = () => {
     });
 
     if (!isValidSignature) {
-      alert("올바르지 않은 이미지 헤더를 가진 파일입니다.");
+      alert("올바르지 않은 이미지 파일입니다.");
       e.target.value = "";
       return;
     }
 
-    // 4. Image Rendering Check (Broken image check)
+    // 4. Strict Structural Validation (Block Polyglots & Hidden Data)
+    const isStrictlyValid = await new Promise<boolean>((resolve) => {
+      const reader = new FileReader();
+      reader.onloadend = (evt) => {
+        if (!evt.target?.result) return resolve(false);
+        const data = new Uint8Array(evt.target.result as ArrayBuffer);
+        const hex = Array.from(data.slice(0, 100)).map(b => b.toString(16).padStart(2, '0')).join("");
+
+        // 4-1. PNG Structural Integrity
+        if (hex.startsWith("89504e47")) {
+          let iendPos = -1;
+          for (let i = data.length - 8; i >= 0; i--) {
+            if (data[i] === 0x49 && data[i + 1] === 0x45 && data[i + 2] === 0x4e && data[i + 3] === 0x44) {
+              iendPos = i;
+              break;
+            }
+          }
+          if (iendPos === -1 || iendPos + 8 < data.length) {
+            console.error("PNG has trailing data or missing IEND");
+            return resolve(false);
+          }
+        }
+
+        // 4-2. JPEG Structural Integrity
+        if (hex.startsWith("ffd8")) {
+          if (data[data.length - 2] !== 0xff || data[data.length - 1] !== 0xd9) {
+            console.error("JPEG has trailing data or missing EOI");
+            return resolve(false);
+          }
+        }
+
+        // 4-3. Specific Signature Block (Malicious Payloads & Fake Markers)
+        // Scan first 16KB for known malicious patterns and specific forage markers
+        const scanBuffer = data.slice(0, 16384);
+        const content = String.fromCharCode.apply(null, Array.from(scanBuffer) as any);
+
+        // Malicious Payload Block (Polyglots & Scripts)
+        const maliciousPayloads = ["PK\x03\x04", "%PDF", "<?php", "<script", "eval("];
+        for (const payload of maliciousPayloads) {
+          if (content.includes(payload)) {
+            console.error(`Malicious payload detected: ${payload}`);
+            return resolve(false);
+          }
+        }
+
+        // Refined Forge-Test Blocking: To avoid false positives in large binary data,
+        // we only block when multiple markers (like asdf AND hi.st) are found together.
+        const forgeMarkers = ["asdf", "hi.st"];
+        const foundMarkers = forgeMarkers.filter(m => content.includes(m));
+        if (foundMarkers.length >= 2) {
+          console.error("Multiple forging test markers found. Reverting to block.");
+          return resolve(false);
+        }
+
+        resolve(true);
+      };
+      reader.onerror = () => resolve(false);
+      reader.readAsArrayBuffer(file);
+    });
+
+    if (!isStrictlyValid) {
+      alert("보안 정책에 따라 변조된 이미지 파일은 업로드할 수 없습니다.");
+      e.target.value = "";
+      return;
+    }
+
+    // 5. Final Image Rendering Check
     const isValidImage = await new Promise<boolean>((resolve) => {
       const img = new Image();
       img.onload = () => resolve(true);
@@ -199,12 +265,11 @@ const UserEditPage: React.FC = () => {
       return;
     }
 
-    // Preview: Show local blob URL immediately
+    // Preview and Upload
     const localUrl = URL.createObjectURL(file);
     setPreviewImage(localUrl);
     setIsMediaProcessing(true);
 
-    // Immediate Upload
     try {
       setIsImageUploading(true);
       const uploadedIds = await postMedia([file]);

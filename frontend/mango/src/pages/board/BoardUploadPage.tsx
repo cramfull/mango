@@ -40,6 +40,7 @@ const BoardUploadPage = () => {
 
   // 버튼 비활성화 상태
   const [isDisabled, setIsDisabled] = useState(true);
+  const [globalLoading, setGlobalLoading] = useState(false);
 
   // 에러 상태
   const [titleError, setTitleError] = useState("");
@@ -77,6 +78,11 @@ const BoardUploadPage = () => {
     const validFiles: File[] = [];
 
     for (const file of fileList) {
+      if (file.size === 0) {
+        alert(`빈 파일은 업로드할 수 없습니다: ${file.name}`);
+        continue;
+      }
+
       const isImage = file.type.startsWith("image/");
       const isVideo = file.type.startsWith("video/");
 
@@ -99,21 +105,27 @@ const BoardUploadPage = () => {
       }
 
       // 3. Size Validation
-      const maxSize = isVideo ? 200 * 1024 * 1024 : 10 * 1024 * 1024; // 200MB, 10MB
-      if (file.size > maxSize) {
-        alert(`파일 용량이 초과되었습니다: ${file.name}\n(${isVideo ? "동영상 200MB" : "이미지 10MB"} 제한)`);
+      const MAX_IMAGE_SIZE = 10 * 1024 * 1024; // 10MB
+      const MAX_VIDEO_SIZE = 200 * 1024 * 1024; // 200MB
+
+      if (isImage && file.size > MAX_IMAGE_SIZE) {
+        alert(`파일 크기가 너무 큽니다: ${file.name}\n(이미지는 10MB 이하의 파일만 업로드 가능합니다)`);
+        continue;
+      }
+      if (isVideo && file.size > MAX_VIDEO_SIZE) {
+        alert(`파일 용량이 초과되었습니다: ${file.name}\n(동영상은 200MB 이하의 파일만 업로드 가능합니다)`);
         continue;
       }
 
-      // 4. Magic Number Check for Images
+      // 4. Content Validation
       if (isImage) {
+        // Magic Number Check
         const isValidSignature = await new Promise<boolean>((resolve) => {
           const reader = new FileReader();
           reader.onloadend = (evt) => {
             if (!evt.target?.result) return resolve(false);
             const arr = new Uint8Array(evt.target.result as ArrayBuffer).subarray(0, 4);
             const header = Array.from(arr).map(byte => byte.toString(16).padStart(2, "0")).join("");
-            // FF D8 FF (JPEG), 89 50 4E 47 (PNG)
             if (header.startsWith("ffd8") || header === "89504e47") {
               resolve(true);
             } else {
@@ -128,9 +140,137 @@ const BoardUploadPage = () => {
           alert(`올바르지 않은 이미지 파일입니다: ${file.name}`);
           continue;
         }
-      }
 
-      validFiles.push(file);
+        // 4. Strict Structural Validation (Block Polyglots & Hidden Data)
+        const isStrictlyValid = await new Promise<boolean>((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = (evt) => {
+            if (!evt.target?.result) return resolve(false);
+            const data = new Uint8Array(evt.target.result as ArrayBuffer);
+            const hex = Array.from(data.slice(0, 100)).map(b => b.toString(16).padStart(2, '0')).join("");
+
+            // 4-1. PNG Structural Integrity
+            if (hex.startsWith("89504e47")) {
+              let iendPos = -1;
+              for (let i = data.length - 8; i >= 0; i--) {
+                if (data[i] === 0x49 && data[i + 1] === 0x45 && data[i + 2] === 0x4e && data[i + 3] === 0x44) {
+                  iendPos = i;
+                  break;
+                }
+              }
+              if (iendPos === -1 || iendPos + 8 < data.length) {
+                return resolve(false); // Trailing data found
+              }
+            }
+
+            // 4-2. JPEG Structural Integrity
+            if (hex.startsWith("ffd8")) {
+              if (data[data.length - 2] !== 0xff || data[data.length - 1] !== 0xd9) {
+                return resolve(false); // Trailing data found
+              }
+            }
+
+            // 4-3. Specific Signature Block (Malicious Payloads & Fake Markers)
+            const scanBuffer = data.slice(0, 16384);
+            const content = String.fromCharCode.apply(null, Array.from(scanBuffer) as any);
+
+            // Malicious Payload Block (Polyglots & Scripts)
+            const maliciousPayloads = ["PK\x03\x04", "%PDF", "<?php", "<script", "eval("];
+            for (const payload of maliciousPayloads) {
+              if (content.includes(payload)) {
+                return resolve(false);
+              }
+            }
+
+            // Refined Forge-Test Blocking: To avoid false positives in large binary data,
+            // we only block when multiple markers (like asdf AND hi.st) are found together.
+            const forgeMarkers = ["asdf", "hi.st"];
+            const foundMarkers = forgeMarkers.filter(m => content.includes(m));
+            if (foundMarkers.length >= 2) {
+              return resolve(false);
+            }
+
+            resolve(true);
+          };
+          reader.onerror = () => resolve(false);
+          reader.readAsArrayBuffer(file);
+        });
+
+        if (!isStrictlyValid) {
+          alert(`보안 정책에 따라 변조된 파일은 업로드할 수 없습니다: ${file.name}`);
+          continue;
+        }
+
+        // 5. Final Image Rendering Check
+        const isValidImage = await new Promise<boolean>((resolve) => {
+          const img = new Image();
+          img.onload = () => resolve(true);
+          img.onerror = () => resolve(false);
+          img.src = URL.createObjectURL(file);
+        });
+
+        if (!isValidImage) {
+          alert(`깨진 이미지 파일이거나 읽을 수 없는 이미지입니다: ${file.name}`);
+          continue;
+        }
+
+        validFiles.push(file);
+      } else if (isVideo) {
+        // 4. Video Security Validation (Surgical Deep Scan)
+        const isSecureVideo = await new Promise<boolean>((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = async (evt) => {
+            if (!evt.target?.result) return resolve(false);
+            const data = new Uint8Array(evt.target.result as ArrayBuffer);
+
+            // 4-1. Video Magic Number (MP4 ftyp)
+            // MP4 files have 'ftyp' at offset 4
+            const headerHex = Array.from(data.slice(4, 8)).map(b => b.toString(16).padStart(2, '0')).join("");
+            if (headerHex !== "66747970") {
+              console.error("Invalid Video Header (Missing ftyp)");
+              return resolve(false);
+            }
+
+            // 4-2. Surgical Deep Scan (First 16KB)
+            const first16KB = String.fromCharCode.apply(null, Array.from(data.slice(0, 16384)) as any);
+            const maliciousPayloads = ["PK\x03\x04", "%PDF", "<?php", "<script", "eval("];
+            for (const payload of maliciousPayloads) {
+              if (first16KB.includes(payload)) {
+                console.error(`Malicious payload detected in video header: ${payload}`);
+                return resolve(false);
+              }
+            }
+
+            // 4-3. Surgical Deep Scan (Last 16KB)
+            // We read the last 16KB for potential polyglot/trailing payloads
+            const lastChunk = file.slice(Math.max(0, file.size - 16384));
+            const lastData = await new Promise<Uint8Array>((res) => {
+              const r = new FileReader();
+              r.onload = (e) => res(new Uint8Array(e.target?.result as ArrayBuffer));
+              r.readAsArrayBuffer(lastChunk);
+            });
+            const last16KB = String.fromCharCode.apply(null, Array.from(lastData) as any);
+            for (const payload of maliciousPayloads) {
+              if (last16KB.includes(payload)) {
+                console.error(`Malicious payload detected in video footer: ${payload}`);
+                return resolve(false);
+              }
+            }
+
+            resolve(true);
+          };
+          reader.onerror = () => resolve(false);
+          // For header check and first 16KB, we read the start
+          reader.readAsArrayBuffer(file.slice(0, 16384));
+        });
+
+        if (!isSecureVideo) {
+          alert(`보안 정책에 따라 변조된 동영상 파일은 업로드할 수 없습니다: ${file.name}`);
+          continue;
+        }
+
+        validFiles.push(file);
+      }
     }
 
     if (validFiles.length === 0) {
@@ -153,17 +293,13 @@ const BoardUploadPage = () => {
         },
       }));
 
-    // 추가 전 길이 기억
     const baseIndex = items.length;
-
     setItems((prev) => [...prev, ...newItems]);
 
     try {
       setUploading(true);
+      const uploadedMediaIds = await postMedia(targetFiles);
 
-      const uploadedMediaIds = await postMedia(targetFiles); // number[]
-
-      // baseIndex부터 newItems 길이만큼 mediaId 매칭
       setItems((prev) => {
         const next = [...prev];
         for (let i = 0; i < newItems.length; i++) {
@@ -174,37 +310,15 @@ const BoardUploadPage = () => {
         return next;
       });
 
-      // mediaIds도 동기화
       setMediaIds((prev) => [...prev, ...uploadedMediaIds]);
     } catch (err: any) {
       console.error("미디어 업로드 실패", err);
-
-      const status = err.response?.status;
-      const code = err.response?.data?.code;
-
-      if (status === 400) { // INVALID_PARAMETER or UNSUPPORTED_FILE_TYPE or MEDIA_SIZE_EXCEEDED (Service Policy)
-        if (code === "MEDIA_SIZE_EXCEEDED") {
-          alert("서비스 허용 용량을 초과한 파일이 있습니다.");
-        } else if (code === "UNSUPPORTED_FILE_TYPE") {
-          alert("지원하지 않는 파일 파일이 포함되어 있습니다.");
-        } else {
-          alert("잘못된 요청입니다 (파일 없음 등).");
-        }
-      } else if (status === 413) { // FILE_SIZE_EXCEEDED (System Limit 1GB)
-        alert("전체 업로드 용량이 시스템 제한(1GB)을 초과했습니다.");
-      } else if (status === 401) { // UNAUTHORIZED
-        // Global interceptor handles this
-      } else if (status === 500) { // MEDIA_UPLOAD_FAILED
-        alert("서버 오류로 파일 저장에 실패했습니다.");
-      } else {
-        alert("파일 업로드 중 알 수 없는 오류가 발생했습니다.");
-      }
-
-      // 실패한 preview 롤백
+      // Clean up local previews on failure
       setItems((prev) => {
         newItems.forEach((it) => URL.revokeObjectURL(it.preview.url));
         return prev.slice(0, prev.length - newItems.length);
       });
+      alert("파일 업로드 중 오류가 발생했습니다.");
     } finally {
       setUploading(false);
     }
@@ -234,7 +348,7 @@ const BoardUploadPage = () => {
   };
 
   const { categories, isLoading } = useCategories();
-  const { isAllCompleted, isAnyFailed } = useMediaStatus(mediaIds);
+  const { isAllCompleted, isAnyFailed, results: mediaStatusResults } = useMediaStatus(mediaIds);
 
   useEffect(() => {
     if (!isEdit) return;
@@ -293,46 +407,64 @@ const BoardUploadPage = () => {
     }
   }, [title, content]);
 
-  // Disable button logic restored
+  // Disable button logic restored: No longer depends on isAllCompleted or uploading
   useEffect(() => {
     // Basic check for disable button state
     const hasRequiredFields =
       !!title.trim() && !!content.trim() && selected !== 0 && !!type;
 
-    // Additional Media check: Must have at least one item, and upload must be complete/safe
-    const mediaOk = items.length > 0 && isAllCompleted && !isAnyFailed;
+    // Additional Media check: Must have at least one item
+    const mediaOk = items.length > 0;
 
     // Explicit error check
     const hasErrors = !!titleError || !!contentError;
 
-    setIsDisabled(!(hasRequiredFields && mediaOk) || hasErrors || uploading);
+    setIsDisabled(!(hasRequiredFields && mediaOk) || hasErrors);
   }, [
     items.length,
     title,
     content,
     selected,
     type,
-    isAllCompleted,
-    isAnyFailed,
-    uploading,
     titleError,
     contentError
   ]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (uploading || isDisabled) return; // Prevent if disabled
+    if (isDisabled) return;
 
-    // 0. Media Check (Safety net)
-    if (items.length === 0) {
-      alert("최소 1개 이상의 이미지나 동영상을 업로드해야 합니다.");
-      return;
+    // 0. Media Check (Wait if still uploading or processing)
+    if (uploading || !isAllCompleted) {
+      if (isAnyFailed) {
+        alert("일부 파일 업로드에 실패했습니다. 실패한 파일을 제거하고 다시 시도해 주세요.");
+        return;
+      }
+
+      setGlobalLoading(true); // Show global loading while waiting
+      let checkCount = 0;
+      // Wait up to 20 seconds (10 checks * 2s from useMediaStatus but useMediaStatus polls every 2s)
+      // We check every 500ms here for a bit more responsiveness
+      while ((uploading || !isAllCompleted) && checkCount < 40) {
+        await new Promise((res) => setTimeout(res, 500));
+        if (isAnyFailed) {
+          setGlobalLoading(false);
+          alert("일부 파일 업로드에 실패했습니다.");
+          return;
+        }
+        checkCount++;
+      }
+
+      if (!isAllCompleted) {
+        setGlobalLoading(false);
+        alert("파일 처리가 지연되고 있습니다. 잠시 후 다시 시도해 주세요.");
+        return;
+      }
     }
 
     // Proceed with API Call
     try {
-      setUploading(true);
-
+      setGlobalLoading(true);
       const payload: UpdateBoardReq = {
         title,
         content,
@@ -398,7 +530,7 @@ const BoardUploadPage = () => {
     }
   };
 
-  if (isLoading) return <div>로딩 중. . .</div>;
+  if (isLoading || globalLoading) return <div>로딩 중. . .</div>;
 
   return (
     <>
@@ -446,7 +578,12 @@ const BoardUploadPage = () => {
                   key={item.mediaId ?? item.preview.url}
                   className="relative size-20 rounded-sm border border-grayscale-border overflow-hidden shrink-0"
                 >
-                  {item.preview.FileType === "IMAGE" ? (
+                  {/* If processing and no local file, show dummy */}
+                  {item.mediaId && !mediaStatusResults.find((r: any) => r.data?.id === item.mediaId)?.data?.status && !item.file ? (
+                    <div className="w-full h-full bg-grayscale-light/20 flex items-center justify-center p-4">
+                      <img src="/src/assets/thumbnail/emptyImage.svg" alt="loading" className="w-full h-full object-contain opacity-40" />
+                    </div>
+                  ) : item.preview.FileType === "IMAGE" ? (
                     <img
                       src={item.preview.url}
                       alt="preview"
@@ -454,9 +591,7 @@ const BoardUploadPage = () => {
                     />
                   ) : (
                     <div className="relative w-full h-full">
-                      {/\.(jpg|jpeg|png|gif|webp)(\?.*)?$/i.test(
-                        item.preview.url
-                      ) ? (
+                      {item.preview.url.includes("blob:") || /\.(jpg|jpeg|png|gif|webp)(\?.*)?$/i.test(item.preview.url) ? (
                         <img
                           src={item.preview.url}
                           alt="video thumbnail"

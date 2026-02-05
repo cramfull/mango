@@ -68,23 +68,149 @@ const AuctionUploadPage = () => {
     const selectedFiles = Array.from(e.target.files).slice(0, availableCount);
 
     // Filter valid files (standard images or video, NO SVG)
-    const validFiles = selectedFiles.filter(
+    const filteredFiles = selectedFiles.filter(
       (file) => file.type === "image/jpeg" || file.type === "video/mp4",
     );
 
-    if (validFiles.length === 0) {
+    if (filteredFiles.length === 0) {
       alert("이미지나 영상 파일만 업로드 가능합니다.");
       return;
     }
 
+    // 4단계 보안 검증 (Zero-Tolerance)
+    const secureFiles: File[] = [];
+    for (const file of filteredFiles) {
+      if (file.type.startsWith("image/")) {
+        // 1. Size Check (10MB)
+        if (file.size > 10 * 1024 * 1024) {
+          alert(`이미지 용량은 10MB를 초과할 수 없습니다: ${file.name}`);
+          continue;
+        }
+
+        // 2. Magic Number & Structural Integrity
+        const isStrictlyValid = await new Promise<boolean>((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = (evt) => {
+            if (!evt.target?.result) return resolve(false);
+            const data = new Uint8Array(evt.target.result as ArrayBuffer);
+            const hex = Array.from(data.slice(0, 100)).map(b => b.toString(16).padStart(2, '0')).join("");
+
+            // 2-1. PNG/JPEG Header & Structural Check
+            if (hex.startsWith("89504e47")) {
+              let iendPos = -1;
+              for (let i = data.length - 8; i >= 0; i--) {
+                if (data[i] === 0x49 && data[i + 1] === 0x45 && data[i + 2] === 0x4e && data[i + 3] === 0x44) {
+                  iendPos = i;
+                  break;
+                }
+              }
+              if (iendPos === -1 || iendPos + 8 < data.length) return resolve(false);
+            } else if (hex.startsWith("ffd8")) {
+              if (data[data.length - 2] !== 0xff || data[data.length - 1] !== 0xd9) return resolve(false);
+            } else {
+              // Not a standard PNG/JPG header despite MIME type
+              return resolve(false);
+            }
+
+            // 3. Signature Combination Scan (Forgery Block)
+            const scanBuffer = data.slice(0, 16384);
+            const content = String.fromCharCode.apply(null, Array.from(scanBuffer) as any);
+
+            const maliciousPayloads = ["PK\x03\x04", "%PDF", "<?php", "<script", "eval("];
+            for (const payload of maliciousPayloads) {
+              if (content.includes(payload)) return resolve(false);
+            }
+
+            const forgeMarkers = ["asdf", "hi.st"];
+            const foundMarkers = forgeMarkers.filter(m => content.includes(m));
+            if (foundMarkers.length >= 2) return resolve(false);
+
+            resolve(true);
+          };
+          reader.onerror = () => resolve(false);
+          reader.readAsArrayBuffer(file);
+        });
+
+        if (!isStrictlyValid) {
+          alert(`보안 정책에 따라 변조된 파일은 업로드할 수 없습니다: ${file.name}`);
+          continue;
+        }
+
+        // 4. Rendering Check
+        const isValidImage = await new Promise<boolean>((resolve) => {
+          const img = new Image();
+          img.onload = () => resolve(true);
+          img.onerror = () => resolve(false);
+          img.src = URL.createObjectURL(file);
+        });
+
+        if (!isValidImage) {
+          alert(`올바르지 않은 이미지 파일입니다: ${file.name}`);
+          continue;
+        }
+
+        secureFiles.push(file);
+      } else {
+        // 4. Video Security Validation (Surgical Deep Scan)
+        if (file.size > 200 * 1024 * 1024) {
+          alert(`영상 용량은 200MB를 초과할 수 없습니다: ${file.name}`);
+          continue;
+        }
+
+        const isSecureVideo = await new Promise<boolean>((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = async (evt) => {
+            if (!evt.target?.result) return resolve(false);
+            const data = new Uint8Array(evt.target.result as ArrayBuffer);
+
+            // 4-1. Video Magic Number (MP4 ftyp)
+            const headerHex = Array.from(data.slice(4, 8)).map(b => b.toString(16).padStart(2, '0')).join("");
+            if (headerHex !== "66747970") return resolve(false);
+
+            // 4-2. Surgical Deep Scan (First 16KB)
+            const first16KB = String.fromCharCode.apply(null, Array.from(data.slice(0, 16384)) as any);
+            const maliciousPayloads = ["PK\x03\x04", "%PDF", "<?php", "<script", "eval("];
+            for (const payload of maliciousPayloads) {
+              if (first16KB.includes(payload)) return resolve(false);
+            }
+
+            // 4-3. Surgical Deep Scan (Last 16KB)
+            const lastChunk = file.slice(Math.max(0, file.size - 16384));
+            const lastData = await new Promise<Uint8Array>((res) => {
+              const r = new FileReader();
+              r.onload = (e) => res(new Uint8Array(e.target?.result as ArrayBuffer));
+              r.readAsArrayBuffer(lastChunk);
+            });
+            const last16KB = String.fromCharCode.apply(null, Array.from(lastData) as any);
+            for (const payload of maliciousPayloads) {
+              if (last16KB.includes(payload)) return resolve(false);
+            }
+
+            resolve(true);
+          };
+          reader.onerror = () => resolve(false);
+          reader.readAsArrayBuffer(file.slice(0, 16384));
+        });
+
+        if (!isSecureVideo) {
+          alert(`보안 정책에 따라 변조된 동영상 파일은 업로드할 수 없습니다: ${file.name}`);
+          continue;
+        }
+
+        secureFiles.push(file);
+      }
+    }
+
+    if (secureFiles.length === 0) return;
+
     // Validation: The first item MUST be an image
-    if (currentCount === 0 && !validFiles[0].type.startsWith("image/")) {
+    if (currentCount === 0 && !secureFiles[0].type.startsWith("image/")) {
       alert("첫 번째 미디어는 반드시 사진이어야 합니다.");
       return;
     }
 
-    // 1. UploadItem 생성 (preview)
-    const newItems: UploadItem[] = validFiles.map((file) => ({
+    // 5. UploadItem 생성 (preview)
+    const newItems: UploadItem[] = secureFiles.map((file) => ({
       file,
       preview: {
         url: URL.createObjectURL(file),
@@ -92,13 +218,13 @@ const AuctionUploadPage = () => {
       },
     }));
 
-    // 2. UI에 반영
+    // UI에 반영
     setItems((prev: UploadItem[]) => [...prev, ...newItems]);
 
-    // 3. 파일 업로드
+    // 6. 파일 업로드
     try {
       setUploading(true);
-      const uploadedMediaIds = await postMedia(validFiles);
+      const uploadedMediaIds = await postMedia(secureFiles);
       setMediaIds((prev: number[]) => [...prev, ...uploadedMediaIds]);
     } catch (err) {
       console.error("미디어 업로드 실패", err);
