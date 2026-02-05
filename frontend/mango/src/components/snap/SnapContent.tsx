@@ -23,7 +23,7 @@ import LikeButton from "../buttons/LikeButton";
 import ThumbsUpIcon from "../../assets/thumbs/ThumbsUpIcon";
 import ThumbsDownIcon from "../../assets/thumbs/ThumbsDownIcon";
 import type { VoteState } from "../board/VotePanel";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import Button from "../buttons/Button";
 import { postSnapView } from "../../service/snap/fetchSnap";
 import BellIcon from "../../assets/common/BellIcon";
@@ -233,18 +233,14 @@ const SnapContent = forwardRef<HTMLElement, { content: ContentItem }>(
           </div>
         </div>
 
-        {/* 정보 영역 - 클릭 시 상세페이지 이동 */}
         <div
-          className="bg-linear-to-t text-left from-neutral-900 via-neutral-900/95 to-transparent text-white px-4 pb-4 mt-2 relative z-10 space-y-2 cursor-pointer"
-          onClick={handleNavigateDetail}
+          className="bg-linear-to-t text-left from-neutral-900 via-neutral-900/95 to-transparent text-white px-4 pb-4 mt-2 relative z-10 space-y-2"
         >
           {/* 작성자 프로필 */}
-          <div
-            className="flex items-center gap-2 cursor-pointer group/profile"
-            onClick={(e) => {
-              e.stopPropagation();
-              navigate(`/user/${writer.userId}`);
-            }}
+          <Link
+            to={`/user/${writer.userId}`}
+            className="flex items-center gap-2 w-fit group/profile"
+            onClick={(e) => e.stopPropagation()}
           >
             {writer?.profileImage ? (
               <img
@@ -262,7 +258,7 @@ const SnapContent = forwardRef<HTMLElement, { content: ContentItem }>(
             <span className="font-semibold text-base group-hover/profile:underline">
               {writer?.nickname || "사용자"}
             </span>
-          </div>
+          </Link>
 
           <div className="px-2">
             {/* 제목 */}

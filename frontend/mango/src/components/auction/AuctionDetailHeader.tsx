@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import LikeButton from "../buttons/LikeButton";
 import { normalizeUrl } from "../../utils/urlUtils";
 
@@ -118,11 +119,11 @@ export default function AuctionDetailHeader({
       </div>
 
       {/* 판매자 라인 */}
-      <a 
-        href={`/user/${sellerId}`} 
-        className="mt-4 pb-4 flex items-center justify-between border-b border-grayscale-border group"
-      >
-        <div className="flex items-center gap-3">
+      <div className="mt-4 pb-4 flex items-center justify-between border-b border-grayscale-border">
+        <Link 
+          to={`/user/${sellerId}`} 
+          className="flex items-center gap-3 group"
+        >
           <div className="w-10 h-10 rounded-full overflow-hidden bg-grayscale-light">
             <img
               src={normalizeUrl(sellerAvatarUrl, "/icons/user/defaultProfile.svg")}
@@ -136,8 +137,8 @@ export default function AuctionDetailHeader({
             </p>
             <p className="text-xs text-grayscale-default">판매자</p>
           </div>
-        </div>
-      </a>
+        </Link>
+      </div>
     </div>
   );
 }
