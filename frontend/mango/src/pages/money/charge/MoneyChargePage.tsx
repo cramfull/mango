@@ -99,7 +99,7 @@ const MoneyChargePage = () => {
           <div className="w-full px-6 py-4">
             <button
               className="w-full p-2 bg-primary-accent text-white rounded-lg disabled:bg-grayscale-light"
-              disabled={!ready || amount.value <= 0}
+              disabled={!ready || amount.value < 1_000}
               onClick={async () => {
                 try {
                   // 결제 전 서버에 결제 준비 요청 (orderId 생성)
