@@ -54,6 +54,7 @@ public class NotificationServiceImpl implements NotificationService {
         sendToEmitter(emitter, "INIT", NotificationResponseDto.create(
             0L, NotificationCode.SYSTEM.name(), null, "SSE IS CONNECTED", false, LocalDateTime.now().toString()
         ));
+        log.info("[SSE IS CONNECTED]: userId = {}",userId);
         return emitter;
     }
 
