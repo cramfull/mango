@@ -6,16 +6,22 @@ import { useEffect, useRef } from "react";
 
 type Props = {
   onClose: () => void;
+  ignoreRef?: React.RefObject<HTMLElement>;
 };
 
-export default function NotificationDropdown({ onClose }: Props) {
+export default function NotificationDropdown({ onClose, ignoreRef }: Props) {
   const { notifications, markAsRead, removeNotifications } = useNotificationStore();
   const { handleNotificationClick } = useNotificationRedirect();
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+      const target = event.target as Node;
+      if (
+        dropdownRef.current && 
+        !dropdownRef.current.contains(target) &&
+        (!ignoreRef?.current || !ignoreRef.current.contains(target))
+      ) {
         onClose();
       }
     };
@@ -23,7 +29,7 @@ export default function NotificationDropdown({ onClose }: Props) {
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
     };
-  }, [onClose]);
+  }, [onClose, ignoreRef]);
 
   const displayNotifications = notifications;
 
