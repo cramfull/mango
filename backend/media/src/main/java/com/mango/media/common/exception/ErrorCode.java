@@ -86,7 +86,7 @@ public enum ErrorCode {
     // 7. AUCTION (경매)
     // ============================================================
     AUCTION_NOT_FOUND(HttpStatus.NOT_FOUND, "경매 정보를 찾을 수 없습니다."),
-    AUCTION_IN_PROGRESS(HttpStatus.BAD_REQUEST, "이미 진행된 경매입니다."),
+    AUCTION_IN_PROGRESS(HttpStatus.BAD_REQUEST, "경매가 활성화되어 수정/삭제가 불가능합니다."),
     CANNOT_BID_OWN_AUCTION(HttpStatus.BAD_REQUEST, "본인의 경매물품에는 입찰할 수 없습니다."),
     BID_PRICE_TOO_LOW(HttpStatus.BAD_REQUEST, "현재가보다 높은 금액으로 입찰해야 합니다."),
     ALREADY_APPLIED_NOTIFICATION(HttpStatus.CONFLICT, "이미 알림 신청이 완료된 경매입니다."),
