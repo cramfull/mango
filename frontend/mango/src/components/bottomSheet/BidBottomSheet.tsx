@@ -58,8 +58,8 @@ const BidBottomSheet = ({
     };
 
     if (userInfo?.id) {
-       fetchAddress();
-       fetchUser();
+      fetchAddress();
+      fetchUser();
     }
   }, []);
 
@@ -78,9 +78,10 @@ const BidBottomSheet = ({
       await postBids(auctionDetail.id, currentPrice, address.id);
       alert("입찰이 완료되었습니다.");
       onClose();
-    } catch (err) {
+    } catch (err: any) {
       console.error("입찰 실패", err);
-      alert("입찰에 실패했습니다.");
+      const serverMessage = err.response?.data?.message;
+      alert(serverMessage || "입찰에 실패했습니다.");
     } finally {
       setLoading(false);
     }

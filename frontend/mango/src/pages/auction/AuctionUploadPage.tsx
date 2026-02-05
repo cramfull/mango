@@ -482,10 +482,11 @@ const AuctionUploadPage = () => {
         mediaIds
       );
       navigate("/auction", { replace: true });
-    } catch (error) {
+    } catch (error: any) {
       setIsSubmitting(false);
       console.error("경매 등록 실패:", error);
-      alert("경매 등록에 실패했습니다. 다시 시도해주세요.");
+      const serverMessage = error.response?.data?.message;
+      alert(serverMessage || "경매 등록에 실패했습니다. 다시 시도해주세요.");
     }
   };
 

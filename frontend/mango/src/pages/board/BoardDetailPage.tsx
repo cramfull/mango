@@ -185,8 +185,10 @@ export default function BoardDetailPage() {
       navigate(post.type === "BUY" ? "/board/buy" : "/board/bye", {
         replace: true,
       });
-    } catch {
-      alert("삭제에 실패했습니다.");
+    } catch (error: any) {
+      console.error("삭제 실패", error);
+      const serverMessage = error.response?.data?.message;
+      alert(serverMessage || "삭제에 실패했습니다.");
     }
   };
 
@@ -203,12 +205,23 @@ export default function BoardDetailPage() {
       setMyVote(meta.to);
 
       let data;
-      if (meta.action === "vote") {
-        data = await createBoardVote(boardId, meta.to === "pros");
-      } else if (meta.action === "switch") {
-        data = await updateBoardVote(boardId, meta.to === "pros");
-      } else {
-        data = await deleteBoardVote(boardId);
+      try {
+        if (meta.action === "vote") {
+          data = await createBoardVote(boardId, meta.to === "pros");
+        } else if (meta.action === "switch") {
+          data = await updateBoardVote(boardId, meta.to === "pros");
+        } else {
+          data = await deleteBoardVote(boardId);
+        }
+      } catch (err: any) {
+        console.error(err);
+        const serverMessage = err.response?.data?.message;
+        if (serverMessage) {
+          alert(serverMessage);
+          // 에러 발생 시 UI 롤백
+          setMyVote(meta.from);
+        }
+        return; // 에러 발생 시 이후 로직 실행 중단
       }
 
       const nextCounts = toVoteCounts(data);
@@ -304,8 +317,10 @@ export default function BoardDetailPage() {
         nextValue: res.cursor.nextCursorValue,
         hasNext: res.cursor.hasNext,
       });
-    } catch (e) {
-      console.error(e);
+    } catch (err: any) {
+      console.error(err);
+      const serverMessage = err.response?.data?.message;
+      alert(serverMessage || "댓글을 불러오는데 실패했습니다.");
     } finally {
       setLoadingComments(false);
     }

@@ -67,6 +67,8 @@ const AuctionEditPage = () => {
 
   //#endregion
 
+  const hasCheckedRef = useRef(false);
+
   useEffect(() => {
     const initFromData = (data: any) => {
       setTitle(data.title);
@@ -85,9 +87,26 @@ const AuctionEditPage = () => {
     }
 
     const fetchDetail = async () => {
-      if (!id) return;
+      if (!id || hasCheckedRef.current) return;
+      hasCheckedRef.current = true; // 비동기 함수 시작 시점에 즉시 플래그 설정하여 중복 실행 방지
+
       try {
         const data = await getAuctionDetail(id);
+
+        // 1. 소유자 권한 검증
+        if (!data.isOwner) {
+          alert("수정 권한이 없습니다.");
+          navigate("/auction", { replace: true });
+          return;
+        }
+
+        // 2. 상태 검증: READY 상태가 아니면 수정 페이지 진입 차단
+        if (data.auctionStatus !== "READY") {
+          alert("경매 임박 또는 진행 중에는 정보를 수정할 수 없습니다.");
+          navigate(`/auction/detail/${id}`, { replace: true });
+          return;
+        }
+
         initFromData(data);
 
         // 기존 미디어 처리
@@ -432,9 +451,17 @@ const AuctionEditPage = () => {
       );
       alert("수정이 완료되었습니다.");
       navigate(`/auction/detail/${id}`);
-    } catch (err) {
-      console.error("수정 실패", err);
-      alert("수정에 실패했습니다.");
+    } catch (error: any) {
+      console.error("수정 실패", error);
+      const serverMessage = error.response?.data?.message;
+      const code = error.response?.data?.code;
+
+      alert(serverMessage || "수정에 실패했습니다. 다시 시도해주세요.");
+
+      // 이미 진행 중인 경우 상세 페이지로 이동하여 상태 확인 유도
+      if (code === "AUCTION_IN_PROGRESS") {
+        navigate(`/auction/detail/${id}`, { replace: true });
+      }
     } finally {
       setIsSubmitting(false);
     }

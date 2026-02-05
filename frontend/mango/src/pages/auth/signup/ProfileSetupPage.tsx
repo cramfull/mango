@@ -197,8 +197,13 @@ const ProfileSetupPage = () => {
         navigate("/auth/signin", { replace: true });
         return;
       }
-      const msg = err.response?.data?.message || "닉네임 중복 확인 중 오류가 발생했습니다.";
-      alert(msg);
+      const serverMessage = err.response?.data?.message;
+      if (err.response?.status === 409) {
+        setIsAvailable(false);
+        setNicknameMessage(serverMessage || "중복되는 닉네임입니다. 다시 확인해주세요.");
+      } else {
+        alert(serverMessage || "닉네임 중복 확인 중 오류가 발생했습니다.");
+      }
     }
   };
 
@@ -424,8 +429,8 @@ const ProfileSetupPage = () => {
                   사용가능한 닉네임입니다.
                 </span>
               ) : (
-                <span className="text-sm text-left text-grayscale-muted">
-                  중복되는 닉네임입니다. 다시 확인해주세요.
+                <span className="text-sm text-left text-red-500">
+                  {nicknameMessage || "중복되는 닉네임입니다. 다시 확인해주세요."}
                 </span>
               )
             )}
