@@ -111,6 +111,11 @@ export default function UserPostsPage() {
                     title: post.title,
                     img: post.thumbnailUrl ? (post.thumbnailUrl.startsWith("http") ? post.thumbnailUrl : `https://${post.thumbnailUrl}`) : undefined,
                     tags: [post.category.name],
+                    writer: {
+                        id: post.writer.userId,
+                        nickname: post.writer.nickname,
+                        profileImage: post.writer.profileImage ?? undefined,
+                    },
                 }}
                 variant="list"
                 onClick={() => navigate(`/board/detail/${post.boardId}`)}

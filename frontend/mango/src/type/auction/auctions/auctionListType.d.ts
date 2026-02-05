@@ -12,6 +12,13 @@ interface SortType {
   direction: string;
 }
 
+export interface BidInfo {
+  id: number;
+  price: number;
+  createdAt: string;
+  escrowStatus?: string | null;
+}
+
 export interface ContentType {
   id: number;
   title: string;
@@ -32,12 +39,7 @@ export interface ContentType {
   mediaStatus: MediaStatusType;
   totalMediaCount: number;
   completedMediaCount: number;
-  bid?: {
-    id: number;
-    price: number;
-    escrowStatus?: string | null;
-    createdAt: string;
-  };
+  bid?: BidInfo;
 }
 
 export interface AuctionListType {

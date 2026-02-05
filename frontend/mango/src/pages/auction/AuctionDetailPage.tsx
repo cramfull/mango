@@ -29,6 +29,7 @@ import {
 import useAuthStore from "../../store/auth/useAuthStore";
 
 const formatKrw = (n: number) => `${Math.floor(n).toLocaleString()}원`;
+const AUCTION_DURATION_SECONDS = 180;
 
 const CountingPrice = ({ price }: { price: number }) => {
   const [displayPrice, setDisplayPrice] = useState(price);
@@ -244,8 +245,8 @@ const AuctionDetailPage = () => {
     const now = currentTime.getTime();
     const elapsedSeconds = Math.max(0, Math.floor((now - start) / 1000));
 
-    // 경매 시간 10분 (600초) 기준
-    const totalDuration = 600;
+    // 경매 시간 3분 (180초) 기준
+    const totalDuration = AUCTION_DURATION_SECONDS;
     const priceRange = auctionDetail.startPrice - auctionDetail.minPrice;
     const priceDropPerSecond = priceRange / totalDuration;
 
@@ -384,17 +385,26 @@ const AuctionDetailPage = () => {
                     </div>
                   </div>
                 )}
-                {(auctionDetail.auctionStatus === "EXPIRED" ||
-                  auctionDetail.auctionStatus === "SOLD") && (
+                {auctionDetail.auctionStatus === "EXPIRED" && (
                     <div className="flex flex-col gap-2">
                       <div className="w-full flex flex-col justify-center items-center text-grayscale-dark border border-grayscale-light rounded-lg h-30 bg-grayscale-bg">
-                        <div className="font-semibold">낙찰가</div>
+                        <div className="font-semibold">판매 종료</div>
                         <div className="text-2xl font-bold">
-                          {formatKrw(auctionDetail.minPrice)}
+                          {formatKrw(auctionDetail.minPrice)} (하한가)
                         </div>
                       </div>
                     </div>
-                  )}
+                )}
+                {auctionDetail.auctionStatus === "SOLD" && (
+                    <div className="flex flex-col gap-2">
+                        <div className="w-full flex flex-col justify-center items-center text-primary-accent border border-grayscale-light rounded-lg h-30 bg-grayscale-bg">
+                        <div className="font-semibold">낙찰가</div>
+                        <div className="text-2xl font-bold">
+                            {formatKrw(auctionDetail.bid?.price || auctionDetail.minPrice)}
+                        </div>
+                        </div>
+                    </div>
+                )}
               </div>
               <AuctionDetailHeader
                 title={auctionDetail.title}
@@ -498,20 +508,32 @@ const AuctionDetailPage = () => {
                   </div>
                 </>
               )}
-              {(auctionDetail.auctionStatus === "EXPIRED" ||
-                auctionDetail.auctionStatus === "SOLD") && (
+              {auctionDetail.auctionStatus === "EXPIRED" && (
                   <div className="flex flex-col gap-2 py-4">
                     <div className="w-full flex flex-col justify-center items-center text-grayscale-dark border border-grayscale-light rounded-lg lg:h-30 bg-grayscale-bg">
-                      <div className="font-semibold">낙찰가</div>
+                      <div className="font-semibold">판매 종료</div>
                       <div className="text-2xl font-bold">
-                        {formatKrw(auctionDetail.minPrice)}
+                        {formatKrw(auctionDetail.minPrice)} (하한가)
                       </div>
                     </div>
                     <div className="w-full h-100 flex justify-center items-center text-lg font-light text-grayscale-warm text-center">
                       이미 종료된 경매입니다
                     </div>
                   </div>
-                )}
+              )}
+              {auctionDetail.auctionStatus === "SOLD" && (
+                  <div className="flex flex-col gap-2 py-4">
+                    <div className="w-full flex flex-col justify-center items-center text-primary-accent border border-grayscale-light rounded-lg lg:h-30 bg-grayscale-bg">
+                      <div className="font-semibold">낙찰가</div>
+                      <div className="text-2xl font-bold">
+                        {formatKrw(auctionDetail.bid?.price || auctionDetail.minPrice)}
+                      </div>
+                    </div>
+                    <div className="w-full h-100 flex justify-center items-center text-lg font-light text-grayscale-warm text-center">
+                      이미 종료된 경매입니다
+                    </div>
+                  </div>
+              )}
             </div>
             <div className="lg:h-128">
               {auctionDetail.auctionStatus !== "READY" &&

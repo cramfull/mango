@@ -222,13 +222,24 @@ export default function AuctionItemCard({
             </div>
             {/* 가격 및 시간 정보 (카드 타입과 동기화) */}
             <div className="mt-1">
-              {/* 3. 종료됨 */}
-              {(isExpired || isSold) && (
+              {/* 3. 종료됨 (유찰/낙찰) */}
+              {isExpired && (
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-bold text-grayscale-default">
                     판매 종료
                   </span>
-
+                  <LikeButton
+                    active={liked}
+                    size={32}
+                    onToggle={callToggleLike}
+                  />
+                </div>
+              )}
+              {isSold && (
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-bold text-grayscale-default">
+                    낙찰가 : {item.bid ? formatKrw(item.bid.price) : "-"}
+                  </span>
                   <LikeButton
                     active={liked}
                     size={32}
@@ -411,6 +422,11 @@ export default function AuctionItemCard({
             {isExpired && (
               <span className="text-sm font-bold text-grayscale-default">
                 판매 종료
+              </span>
+            )}
+            {isSold && (
+              <span className="text-sm font-bold text-grayscale-default">
+                낙찰가 : {item.bid ? formatKrw(item.bid.price) : "-"}
               </span>
             )}
           </div>
