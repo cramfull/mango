@@ -10,7 +10,7 @@ export const postChargeReady = async (amount: number) => {
 }
 
 export const postChargeConfirm = async (orderId: string, paymentKey: string, amount: number) => {
-    const response = await authClient.post<Response<ChargeConfirmResType>>(`/auction/api/v1/balances/charges/${orderId}`, {
+    const response = await authClient.post<Response<ChargeConfirmResType>>(`/auction/api/v1/balances/charges/confirm`, {
         orderId: orderId,
         paymentKey: paymentKey,
         amount: amount,
