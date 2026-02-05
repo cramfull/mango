@@ -203,7 +203,7 @@ const AuctionDetailPage = () => {
 
   const handleBidClick = () => {
     if (auctionDetail?.auctionStatus === "OPENED") {
-      alert("지금은 입찰할 수 없습니다.");
+      alert("경매 임박 상태(시작 10분 전)에는 입찰할 수 없습니다. 경매가 시작된 후에 참여해 주세요.");
     } else if (auctionDetail?.auctionStatus === "PROGRESS") {
       setFixedBidPrice(currentPrice);
       setBidOn(true);
@@ -262,16 +262,23 @@ const AuctionDetailPage = () => {
   const currentPrice = calculateCurrentPrice();
 
   const handleDelete = async () => {
-    if (!id) return;
-    if (!window.confirm("정말 이 경매를 삭제하시겠습니까?")) return;
+    const ok = window.confirm("경매를 삭제하시겠습니까?");
+    if (ok) {
+      try {
+        await deleteAuction(id!);
+        navigate("/auction", { replace: true });
+      } catch (err: any) {
+        console.error("삭제 실패", err);
+        const serverMessage = err.response?.data?.message;
+        const code = err.response?.data?.code;
 
-    try {
-      await deleteAuction(id);
-      alert("삭제되었습니다.");
-      navigate("/auction");
-    } catch (err) {
-      console.error("삭제 실패", err);
-      alert("삭제에 실패했습니다.");
+        alert(serverMessage || "삭제에 실패했습니다.");
+
+        // 이미 진행 중인 경우 페이지를 새로고침하여 바뀐 상태(STARTED/OPENED 등)를 보여줌
+        if (code === "AUCTION_IN_PROGRESS") {
+          window.location.reload();
+        }
+      }
     }
   };
 
@@ -287,10 +294,10 @@ const AuctionDetailPage = () => {
       setAuctionDetail((prev) =>
         prev
           ? {
-              ...prev,
-              isLiked: !prev.isLiked,
-              likeCount: prev.isLiked ? prev.likeCount - 1 : prev.likeCount + 1,
-            }
+            ...prev,
+            isLiked: !prev.isLiked,
+            likeCount: prev.isLiked ? prev.likeCount - 1 : prev.likeCount + 1,
+          }
           : null,
       );
       queryClient.setQueryData(["snapList", useAuthStore.getState().userType], (old: any) => {
@@ -399,7 +406,7 @@ const AuctionDetailPage = () => {
                     <div>
                       <div className="text-xl font-bold text-alert-warning text-left px-2">경매 임박</div>
                       <div className="flex gap-2 items-center text-2xl font-bold text-alert-error text-left px-2">
-                        {formatCountdown(auctionDetail.startAt)} 
+                        {formatCountdown(auctionDetail.startAt)}
                         <span className="text-xl">
                           이후 시작 예정
                         </span>
@@ -419,7 +426,7 @@ const AuctionDetailPage = () => {
                       <div className="text-xl font-bold text-alert-error text-left px-2">경매 중</div>
                       <div className="flex gap-2 items-center text-2xl font-bold text-alert-error text-left px-2">
                         <span className="text-xl">
-                          남은 시간 : 
+                          남은 시간 :
                         </span>
                         {formatCountdown(auctionDetail.endAt)}
                       </div>
@@ -534,7 +541,7 @@ const AuctionDetailPage = () => {
                   <div className="flex flex-col gap-1">
                     <div className="text-xl font-bold text-alert-warning text-left px-2">경매 임박</div>
                     <div className="flex gap-2 items-center text-3xl font-bold text-alert-error text-left px-2">
-                      {formatCountdown(auctionDetail.startAt)} 
+                      {formatCountdown(auctionDetail.startAt)}
                       <span className="text-2xl">
                         이후 시작 예정
                       </span>
@@ -554,7 +561,7 @@ const AuctionDetailPage = () => {
                     <div className="text-xl font-bold text-alert-error text-left px-2">경매 중</div>
                     <div className="flex gap-2 items-center text-3xl font-bold text-alert-error text-left px-2">
                       <span className="text-2xl">
-                        남은 시간 : 
+                        남은 시간 :
                       </span>
                       {formatCountdown(auctionDetail.endAt)}
                     </div>
@@ -695,6 +702,11 @@ const AuctionDetailPage = () => {
                 <button onClick={handleLinkButton} className="shrink-0">
                   <img src="/icons/common/linkIcon.svg" alt="share link" />
                 </button>
+                {auctionDetail.isOwner && auctionDetail.auctionStatus === "OPENED" && (
+                  <div className="flex-1 bg-grayscale-light/30 rounded-lg py-2 text-sm font-medium text-grayscale-default text-center">
+                    경매 임박 상태에서는 수정할 수 없습니다.
+                  </div>
+                )}
                 {!auctionDetail.isOwner && (
                   <Button onClick={handleBidClick} disabled={auctionDetail.auctionStatus === "OPENED"}>입찰하기</Button>
                 )}

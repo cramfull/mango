@@ -1,4 +1,6 @@
-const FALLBACK_IMAGE = "/src/assets/thumbnail/emptyImage.svg";
+import emptyImagePng from "../assets/thumbnail/emptyImage.png";
+
+const FALLBACK_IMAGE = emptyImagePng;
 
 /**
  * Normalizes a URL by ensuring it has a protocol (https://)
