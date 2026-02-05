@@ -352,6 +352,16 @@ export default function BoardDetailPage() {
     if (parentId) {
       // 대댓글 작성 시: 답글만 다시 불러오기 (화면 깜빡임 방지)
       await handleLoadReplies(parentId);
+      await fetchCount();
+
+      // 부모 댓글의 replyCount 증가 (낙관적 업데이트)
+      setComments((prev) =>
+        prev.map((c) =>
+          c.id === parentId
+            ? { ...c, replyCount: (c.replyCount ?? 0) + 1 }
+            : c
+        )
+      );
     } else {
       // 1차 댓글 작성 시: 전체 다시 불러오기 (초기화)
       await loadComments(true);
@@ -405,7 +415,20 @@ export default function BoardDetailPage() {
   const handleDeleteComment = async (commentId: CommentType["id"]) => {
     if (!window.confirm("댓글을 삭제하시겠습니까?")) return;
     await deleteComment(commentId);
-    setComments((prev) => prev.filter((c) => c.id !== commentId));
+    setComments((prev) => {
+      const target = prev.find((c) => c.id === commentId);
+      if (target?.parentId) {
+        // 대댓글 삭제 시 부모의 replyCount 감소 (낙관적 업데이트)
+        return prev
+          .map((c) =>
+            c.id === target.parentId
+              ? { ...c, replyCount: Math.max(0, (c.replyCount ?? 0) - 1) }
+              : c
+          )
+          .filter((c) => c.id !== commentId);
+      }
+      return prev.filter((c) => c.id !== commentId);
+    });
     await fetchCount();
   };
 
