@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { normalizeUrl } from "../../utils/urlUtils";
 
 type Props = {
   title: string;
@@ -86,15 +88,14 @@ export default function BoardDetailHeader({
         </div>
       </div>
 
-      {/* 작성자 라인 (Auction Style) */}
-      <a 
-        href={`/user/${authorId}`}
-        className="mt-4 pb-4 flex items-center justify-between border-b border-grayscale-border group"
-      >
-        <div className="flex items-center gap-3">
+      <div className="mt-4 pb-4 flex items-center justify-between border-b border-grayscale-border">
+        <Link
+          to={`/user/${authorId}`}
+          className="flex items-center gap-3 group"
+        >
           <div className="w-10 h-10 rounded-full overflow-hidden bg-grayscale-light">
             <img
-              src={avatarUrl}
+              src={normalizeUrl(avatarUrl, "/icons/user/defaultProfile.svg")}
               alt="author"
               className="w-full h-full object-cover"
             />
@@ -103,12 +104,12 @@ export default function BoardDetailHeader({
             <p className="text-sm font-bold text-grayscale-dark group-hover:underline">
               {authorNickname}
             </p>
-            <div className="text-xs text-grayscale-default flex gap-1">
-              <span>{new Date(createdAt).toLocaleString()}</span>
-            </div>
+            <p className="text-xs text-grayscale-default">
+              {new Date(createdAt).toLocaleString()}
+            </p>
           </div>
-        </div>
-      </a>
+        </Link>
+      </div>
     </div>
   );
 
