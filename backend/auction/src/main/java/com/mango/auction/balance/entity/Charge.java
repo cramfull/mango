@@ -53,11 +53,9 @@ public class Charge {
     @Column(name = "approved_at")
     private LocalDateTime approvedAt;
 
-    @NotNull
     @Column(name = "toss_payment_key", length = 200)
     private String paymentKey;
 
-    @NotNull
     @Enumerated(EnumType.STRING)
     @Column(name = "payment_method")
     private PaymentMethod paymentMethod;
