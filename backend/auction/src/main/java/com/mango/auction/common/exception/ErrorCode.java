@@ -84,7 +84,7 @@ public enum ErrorCode {
     // 6. AUCTION (경매)
     // ============================================================
     AUCTION_NOT_FOUND(HttpStatus.NOT_FOUND, "경매 정보를 찾을 수 없습니다."),
-    AUCTION_IN_PROGRESS(HttpStatus.BAD_REQUEST, "이미 진행된 경매입니다."),
+    AUCTION_IN_PROGRESS(HttpStatus.BAD_REQUEST, "경매가 활성화되어 수정/삭제가 불가능합니다."),
     AUCTION_NOT_IN_PROGRESS(HttpStatus.BAD_REQUEST, "진행중인 경매가 아닙니다."),
     CANNOT_BID_OWN_AUCTION(HttpStatus.BAD_REQUEST, "본인의 경매물품에는 입찰할 수 없습니다."),
     BID_PRICE_TOO_LOW(HttpStatus.BAD_REQUEST, "현재가보다 높은 금액으로 입찰해야 합니다."),
@@ -119,8 +119,8 @@ public enum ErrorCode {
     PAYMENT_CANCELED(HttpStatus.BAD_REQUEST, "결제가 취소되었습니다."),
     PAYMENT_PARTIAL_CANCELED(HttpStatus.BAD_REQUEST, "결제가 부분 취소되었습니다."),
     PAYMENT_EXPIRED(HttpStatus.BAD_REQUEST,"결제 유효 시간이 만료되어 결제가 취소되었습니다."),
-
-
+    PAYMENT_ALREADY_PROCESSED(HttpStatus.BAD_REQUEST, "이미 진행된 결제입니다."),
+    CHARGE_PROCESS_BUSY(HttpStatus.CONFLICT, "이미 처리 중인 결제 요청입니다."),
     // ============================================================
     // 9. CHAT (채팅)
     // ============================================================

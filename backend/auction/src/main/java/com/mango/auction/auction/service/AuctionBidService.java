@@ -1,34 +1,25 @@
 package com.mango.auction.auction.service;
 
-import com.mango.auction.auction.aop.DistributedLock;
+import com.mango.auction.common.aop.lock.DistributedLock;
 import com.mango.auction.auction.dto.request.AuctionBidRequestDto;
 import com.mango.auction.auction.dto.response.AuctionBidResponseDto;
 import com.mango.auction.auction.entity.Auction;
 import com.mango.auction.auction.entity.AuctionStatus;
-import com.mango.auction.auction.repository.AuctionLikeRepository;
-import com.mango.auction.auction.repository.AuctionReminderRepository;
 import com.mango.auction.auction.repository.AuctionRepository;
-import com.mango.auction.auction.repository.RecentAuctionRepository;
 import com.mango.auction.balance.entity.AdminBalanceHistory;
 import com.mango.auction.balance.entity.AdminBalanceType;
 import com.mango.auction.balance.repository.AdminBalanceHistoryRepository;
 import com.mango.auction.bid.entity.Bid;
 import com.mango.auction.bid.service.BidService;
 import com.mango.auction.bid.service.DeliveryService;
-import com.mango.auction.category.repository.CategoryRepository;
 import com.mango.auction.chat.dto.response.ChatResponseDto;
-import com.mango.auction.chat.repository.ChatRoomRepository;
 import com.mango.auction.chat.service.RedisPublisherService;
+import com.mango.auction.common.aop.lock.LockType;
 import com.mango.auction.common.exception.CustomException;
 import com.mango.auction.common.exception.ErrorCode;
-import com.mango.auction.media.client.MediaServiceClient;
-import com.mango.auction.media.repository.MediaRepository;
-import com.mango.auction.media.repository.ProductMediaRepository;
 import com.mango.auction.notification.service.NotificationService;
-import com.mango.auction.shorts.service.RecommendService;
 import com.mango.auction.user.entity.User;
 import com.mango.auction.user.repository.UserRepository;
-import jakarta.persistence.EntityManager;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
@@ -51,7 +42,7 @@ public class AuctionBidService {
 
     private static final long ALLOWED_TIME_RANGE = 3;
 
-    @DistributedLock(key = "#auctionId")
+    @DistributedLock(type = LockType.AUCTION, key = "#auctionId")
     public AuctionBidResponseDto executeBidWithLock(Long userId, Long auctionId,
         AuctionBidRequestDto auctionBidRequestDto, LocalDateTime arrivalTime) {
         Auction auction = auctionRepository.findById(auctionId)

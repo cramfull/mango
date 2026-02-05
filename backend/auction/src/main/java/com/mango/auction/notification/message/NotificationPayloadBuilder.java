@@ -26,7 +26,7 @@ public class NotificationPayloadBuilder {
         return payload;
     }
 
-    // DELIVERY_OK
+    // DELIVERY_NEW, DELIVERY_UPDATE
     public Map<String, Object> delivery(Long bidId, String title) {
         return Map.of(
             "bidId", bidId,
