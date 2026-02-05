@@ -45,7 +45,7 @@ export default function LikeButton({
       }}
       className={[
         // ✅ 세로 정렬
-        "inline-flex flex-col items-center",
+        "inline-flex flex-col items-center justify-center",
         "rounded-full transition active:scale-90",
         disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer",
         className,

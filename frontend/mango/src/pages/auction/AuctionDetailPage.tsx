@@ -159,8 +159,24 @@ const AuctionDetailPage = () => {
     }
   }, [id]);
 
-  if (loading) return <div>로딩 중...</div>;
-  if (!auctionDetail) return <div>데이터를 찾을 수 없습니다.</div>;
+  if (loading) return <div className="py-20 text-center">로딩 중...</div>;
+
+  if (!auctionDetail) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[50vh] gap-4 px-4">
+        <div className="text-xl font-bold text-grayscale-dark text-center">
+          존재하지 않거나 삭제된 경매입니다.
+        </div>
+        <Button
+          onClick={() => navigate("/auction")}
+          variant="primary"
+          className="!w-fit px-6"
+        >
+          목록으로 돌아가기
+        </Button>
+      </div>
+    );
+  }
 
   const shareData = {
     title: `${auctionDetail.title}`,
@@ -343,7 +359,7 @@ const AuctionDetailPage = () => {
                 {auctionDetail.auctionStatus === "OPENED" && (
                   <div className="flex flex-col gap-2">
                     <div className="text-2xl font-bold text-alert-error text-left px-2">
-                      {formatCountdown(auctionDetail.startAt)}
+                      {formatCountdown(auctionDetail.startAt)} 이후 시작 예정
                     </div>
                     <div className="w-full flex flex-col justify-center items-center text-alert-warning border border-grayscale-light rounded-lg h-30">
                       <div className="font-semibold">시작 가격</div>
@@ -402,7 +418,7 @@ const AuctionDetailPage = () => {
                 onToggleLike={handleToggleLike}
               />
               <div className="px-6 py-5">
-                <div className="min-h-40 whitespace-pre-wrap text-left text-grayscale-dark">
+                <div className="min-h-40 whitespace-pre-wrap text-left text-grayscale-dark break-all">
                   {auctionDetail.description}
                 </div>
               </div>
@@ -436,18 +452,22 @@ const AuctionDetailPage = () => {
                       <span className="text-lg font-bold text-primary-accent">{`${auctionDetail.freshness}%`}</span>
                     </div>
                   </div>
-                  <div className="flex gap-2">
-                    <Button
-                      variant={auctionDetail.isReminder ? "default" : "primary"}
-                      onClick={handleToggleReminder}
-                      className="w-full h-12 flex items-center justify-center gap-1 font-bold text-lg"
-                    >
-                      <span>
-                        {auctionDetail.isReminder ? "알림신청 완료" : "알림신청"}
-                      </span>
-                    </Button>
-                    <LinkButton />
-                  </div>
+                  {!auctionDetail.isOwner && (
+                    <div className="flex gap-2">
+                      <Button
+                        variant={auctionDetail.isReminder ? "default" : "primary"}
+                        onClick={handleToggleReminder}
+                        className="w-full h-12 flex items-center justify-center gap-1 font-bold text-lg"
+                      >
+                        <span>
+                          {auctionDetail.isReminder
+                            ? "알림신청 완료"
+                            : "알림신청"}
+                        </span>
+                      </Button>
+                      <LinkButton />
+                    </div>
+                  )}
                 </>
               )}
               {auctionDetail.auctionStatus === "OPENED" && (
@@ -493,7 +513,7 @@ const AuctionDetailPage = () => {
                   </div>
                 )}
             </div>
-            <div className="lg:h-[32rem]">
+            <div className="lg:h-128">
               {auctionDetail.auctionStatus !== "READY" &&
                 auctionDetail.auctionStatus !== "EXPIRED" &&
                 auctionDetail.auctionStatus !== "SOLD" && (
@@ -511,11 +531,13 @@ const AuctionDetailPage = () => {
             </div>
             {/* 데스크탑 액션 바 */}
             {(auctionDetail.auctionStatus === "OPENED" ||
-              auctionDetail.auctionStatus === "PROGRESS") && (
+              auctionDetail.auctionStatus === "PROGRESS") &&
+              !auctionDetail.isOwner && (
                 <div className="flex items-center gap-1">
                   <Button
                     onClick={handleBidClick}
                     className="flex-1 h-14 text-xl font-bold"
+                    disabled={auctionDetail.auctionStatus === "OPENED"}
                   >
                     입찰하기
                   </Button>
@@ -526,10 +548,10 @@ const AuctionDetailPage = () => {
           </section>
         </div>
         {auctionDetail.auctionStatus === "READY" && (
-          <div className="fixed inset-x-0 bottom-0 p-3 z-10 bg-white border border-transparent border-t-grayscale-border lg:hidden">
+          <div className="fixed inset-x-0 bottom-0 p-3 z-100 bg-white border border-transparent border-t-grayscale-border lg:hidden">
             <div className=" flex w-full gap-2">
               {auctionDetail.isOwner ? (
-                <div className="z-100">
+                <>
                   <Button
                     onClick={() =>
                       navigate(`/auction/edit/${id}`, {
@@ -548,7 +570,7 @@ const AuctionDetailPage = () => {
                   >
                     삭제하기
                   </Button>
-                </div>
+                </>
               ) : (
                 <>
                   <LinkButton title={shareData.title} text={shareData.text} />
@@ -558,7 +580,9 @@ const AuctionDetailPage = () => {
                     className="flex-1"
                   >
                     <div className="flex items-center justify-center gap-1">
-                      <BellIcon />
+                      <BellIcon
+                        color={auctionDetail.isReminder ? "primary" : "white"}
+                      />
                       <span>
                         {auctionDetail.isReminder
                           ? "알림신청 완료"
@@ -572,6 +596,7 @@ const AuctionDetailPage = () => {
                     }}
                     variant="default"
                     disabled={true}
+                    className="flex-1"
                   >
                     실시간 채팅
                   </Button>
@@ -582,12 +607,14 @@ const AuctionDetailPage = () => {
         )}
         {(auctionDetail.auctionStatus === "OPENED" ||
           auctionDetail.auctionStatus === "PROGRESS") && (
-            <div className="fixed inset-x-0 bottom-0 p-3 z-10 bg-white border border-transparent border-t-grayscale-border lg:hidden">
+            <div className="fixed inset-x-0 bottom-0 p-3 z-51 bg-white border border-transparent border-t-grayscale-border lg:hidden">
               <div className=" flex w-full gap-2 z-100">
                 <button onClick={handleLinkButton} className="shrink-0">
                   <img src="/icons/common/linkIcon.svg" alt="share link" />
                 </button>
-                <Button onClick={handleBidClick}>입찰하기</Button>
+                {!auctionDetail.isOwner && (
+                  <Button onClick={handleBidClick} disabled={auctionDetail.auctionStatus === "OPENED"}>입찰하기</Button>
+                )}
                 <Button
                   onClick={() => {
                     setChatOpened(true);
@@ -604,7 +631,7 @@ const AuctionDetailPage = () => {
         <>
           {/* 배경 오버레이 */}
           <div
-            className="fixed inset-0 bg-black/40 z-40"
+            className="fixed inset-0 bg-black/40 z-105"
             onClick={() => setBidOn(false)}
           />
 
@@ -613,6 +640,7 @@ const AuctionDetailPage = () => {
             auctionDetail={auctionDetail}
             currentPrice={fixedBidPrice}
             onClose={() => setBidOn(false)}
+            className="z-106"
           />
         </>
       )}
@@ -620,13 +648,13 @@ const AuctionDetailPage = () => {
         <>
           {/* 배경 오버레이 */}
           <div
-            className="fixed inset-0 bg-black/40"
+            className="fixed inset-0 bg-black/40 z-101"
             onClick={() => setChatOpened(false)}
           />
 
           {/* 바텀시트 */}
-          <BottomSheet>
-            <BottomSheet.Header>Title</BottomSheet.Header>
+          <BottomSheet className="z-102">
+            <BottomSheet.Header>{auctionDetail.title}</BottomSheet.Header>
             <BottomSheet.Content>
               <ChatContent
                 connected={connected}

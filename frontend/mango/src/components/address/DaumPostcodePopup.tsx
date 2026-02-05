@@ -48,7 +48,7 @@ const DaumPostcodePopup = ({
 
   return (
     <Button className="flex-1/4" onClick={handleClick}>
-      Open
+      찾기
     </Button>
   );
 };

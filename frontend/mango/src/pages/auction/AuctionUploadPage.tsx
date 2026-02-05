@@ -209,6 +209,9 @@ const AuctionUploadPage = () => {
     if (title.length > 30) {
       setTitleError("제목은 30자 이내로 입력해주세요.");
       isValid = false;
+    } else if (title.length > 0 && !title.trim()) {
+      setTitleError("공백만 입력할 수 없습니다.");
+      isValid = false;
     } else {
       setTitleError("");
     }
@@ -216,6 +219,9 @@ const AuctionUploadPage = () => {
     // Description validation
     if (description.length > 800) {
       setDescError("내용은 800자 이내로 입력해주세요.");
+      isValid = false;
+    } else if (description.length > 0 && !description.trim()) {
+      setDescError("공백만 입력할 수 없습니다.");
       isValid = false;
     } else {
       setDescError("");
@@ -267,8 +273,8 @@ const AuctionUploadPage = () => {
     const isFormFilled = 
       items.length > 0 &&
       items[0].preview.FileType === "IMAGE" &&
-      !!title &&
-      !!description &&
+      !!title.trim() &&
+      !!description.trim() &&
       !!selected &&
       !!startDate &&
       startPrice > 0;
@@ -573,7 +579,7 @@ const AuctionUploadPage = () => {
           </Button>
         </form>
       </main>
-      <div className="sticky inset-x-0 bottom-0 p-4 bg-white border border-transparent border-t-grayscale-border lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 p-3 z-100 bg-white border border-transparent border-t-grayscale-border lg:hidden">
         <Button formId="post-auction" disabled={isDisabled}>
           상품 등록하기
         </Button>

@@ -3,7 +3,13 @@ import { Link } from "react-router-dom";
 const SigninPage = () => {
   return (
     <main className="flex h-screen">
-      <section className="flex-1">
+      <section className="relative flex-1">
+        <Link
+          to="/"
+          className="absolute top-4 left-4 text-grayscale-warm font-bold text-sm hover:text-grayscale-strong transition-colors"
+        >
+          ← 메인으로
+        </Link>
         <div className="flex flex-col h-full justify-around p-8 mx-4 sm:mx-10">
           <div>
             <img

@@ -2,6 +2,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import useIsApp from "./UserPageApp";
 import useNotificationStore from "../../store/notification/useNotificationStore";
 import useAuthStore from "../../store/auth/useAuthStore";
+import { deleteUser } from "../../service/core/users/fetchUsers";
 
 type RowType = "link" | "toggle" | "danger";
 
@@ -38,6 +39,31 @@ export default function UserSettingsPage() {
       console.error("Logout failed:", error);
       // Force navigation anyway or handle error
       navigate("/");
+    }
+  };
+
+  const handleWithdraw = async () => {
+    if (!window.confirm("정말로 탈퇴하시겠습니까?")) {
+      return;
+    }
+
+    try {
+      await deleteUser();
+      alert("회원 탈퇴가 완료되었습니다.");
+      await logout();
+      navigate("/");
+    } catch (error: any) {
+      console.error("Withdraw failed:", error);
+      const code = error.response?.data?.code;
+      const message = error.response?.data?.message || "탈퇴 처리 중 오류가 발생했습니다.";
+
+      if (code === "USER_ALREADY_DELETED") {
+        alert("이미 탈퇴된 회원입니다.");
+        await logout();
+        navigate("/");
+      } else {
+        alert(message);
+      }
     }
   };
 
@@ -96,7 +122,7 @@ export default function UserSettingsPage() {
           key: "withdraw",
           label: "탈퇴하기",
           type: "danger",
-          onClick: () => console.log("탈퇴하기"),
+          onClick: handleWithdraw,
         },
       ],
     },

@@ -57,7 +57,7 @@ export default function AuctionDetailHeader({
           {categoryName || "카테고리"} &gt;
         </p>
         <div className="flex items-start justify-between gap-3">
-            <h1 className="text-xl font-bold truncate">
+            <h1 className="text-xl font-bold">
                 {title}
             </h1>
 

@@ -1,5 +1,6 @@
 // src/pages/board/BoardDetailPage.tsx
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Button from "../../components/buttons/Button";
 import { useNavigate, useParams } from "react-router-dom";
 import useAuthStore from "../../store/auth/useAuthStore";
 import { jwtDecode } from "jwt-decode";
@@ -62,7 +63,7 @@ export default function BoardDetailPage() {
   const { boardId } = useParams();
 
   const { accessToken } = useAuthStore();
-  
+
   const userId = useMemo(() => {
     if (!accessToken) return null;
     try {
@@ -75,9 +76,9 @@ export default function BoardDetailPage() {
     }
   }, [accessToken]);
 
-  const me = useMemo(() => ({ 
-      id: userId ?? -1, 
-      nickname: "나" 
+  const me = useMemo(() => ({
+    id: userId ?? -1,
+    nickname: "나"
   }), [userId]);
 
   const [post, setPost] = useState<PostDetail | null>(null);
@@ -120,7 +121,7 @@ export default function BoardDetailPage() {
 
               // mediaId가 없으면 스킵 (최소 조건)
               if (!m.mediaId) return null;
-              
+
               // url이 없으면 null 대신 빈 문자열 -> ImageCarousel에서 Processing 처리 인식
               return {
                 mediaId: m.mediaId,
@@ -248,7 +249,7 @@ export default function BoardDetailPage() {
       const curVal = init ? null : cursor.nextValue;
 
       const res = await getBoardComments(boardId, commentSort, curId, curVal);
-      
+
       const mapped: CommentType[] = res.contents.map((c) => ({
         id: c.commentId,
         user: { id: c.writer.userId, nickname: c.writer.nickname },
@@ -301,7 +302,7 @@ export default function BoardDetailPage() {
     // 목록 갱신 (단순화를 위해 전체 리로드, 추후 최적화 가능)
     // 대댓글 작성 시에는 해당 부모의 답글만 리로드하거나 전체 리로드
     // 여기선 일단 심플하게 기존 fetchComments 로직 사용 (대댓글은 다시 펼쳐야 보일 수 있음. UX 개선 필요시 로직 추가)
-    
+
     if (parentId) {
       // 대댓글 작성 시: 답글만 다시 불러오기 (화면 깜빡임 방지)
       await handleLoadReplies(parentId);
@@ -327,13 +328,13 @@ export default function BoardDetailPage() {
         prev.map((c) =>
           c.id === commentId
             ? {
-                ...c,
-                likedByMe: next,
-                likesTotalCount: Math.max(
-                  0,
-                  c.likesTotalCount + (next ? 1 : -1),
-                ),
-              }
+              ...c,
+              likedByMe: next,
+              likesTotalCount: Math.max(
+                0,
+                c.likesTotalCount + (next ? 1 : -1),
+              ),
+            }
             : c,
         ),
       );
@@ -366,7 +367,7 @@ export default function BoardDetailPage() {
     try {
       const res = await getCommentReplies(parentId);
       console.log("Flux: getCommentReplies res (Check writer object)", res);
-      
+
       const newReplies: CommentType[] = res.contents.map((c: any) => ({
         id: c.commentId,
         user: {
@@ -409,25 +410,22 @@ export default function BoardDetailPage() {
   );
 
   if (loading) {
-    return (
-      <div className="mx-auto w-full max-w-4xl px-4 md:px-8 lg:px-10 py-16 text-center text-sm text-grayscale-dark/60">
-        불러오는 중...
-      </div>
-    );
+    return <div className="py-20 text-center">불러오는 중...</div>;
   }
 
-  if (errorMsg) {
+  if (errorMsg || !post) {
     return (
-      <div className="mx-auto w-full max-w-4xl px-4 md:px-8 lg:px-10 py-16 text-center text-sm text-red-500">
-        {errorMsg}
-      </div>
-    );
-  }
-
-  if (!post) {
-    return (
-      <div className="mx-auto w-full max-w-4xl px-4 md:px-8 lg:px-10 py-16 text-center text-sm text-grayscale-dark/60">
-        삭제됐거나 존재하지 않는 게시글이야.
+      <div className="flex flex-col items-center justify-center min-h-[50vh] gap-4 px-4">
+        <div className="text-xl font-bold text-grayscale-dark text-center">
+          존재하지 않거나 삭제된 게시글입니다.
+        </div>
+        <Button
+          onClick={() => navigate("/board/buy")}
+          variant="primary"
+          className="!w-fit px-6"
+        >
+          목록으로 돌아가기
+        </Button>
       </div>
     );
   }
@@ -447,19 +445,19 @@ export default function BoardDetailPage() {
           </section>
 
           <section>
-              <BoardDetailHeader
-                title={post.title}
-                categoryName={post.category?.name}
-                authorNickname={post.author.nickname}
-                authorId={post.authorId}
-                avatarUrl={post.author.avatarUrl}
-                createdAt={post.createdAt}
-                isOwner={post.isOwner}
-                onEdit={() =>
-                  navigate(`/board/upload?mode=edit&boardId=${post.id}`)
-                }
-                onDelete={handleDelete}
-              />
+            <BoardDetailHeader
+              title={post.title}
+              categoryName={post.category?.name}
+              authorNickname={post.author.nickname}
+              authorId={post.authorId}
+              avatarUrl={post.author.avatarUrl}
+              createdAt={post.createdAt}
+              isOwner={post.isOwner}
+              onEdit={() =>
+                navigate(`/board/upload?mode=edit&boardId=${post.id}`)
+              }
+              onDelete={handleDelete}
+            />
 
             <div className="px-6 py-5">
               <div className="min-h-40 whitespace-pre-wrap break-all text-left text-grayscale-dark">

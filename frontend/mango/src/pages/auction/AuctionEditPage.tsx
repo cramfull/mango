@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import Button from "../../components/buttons/Button";
 import type { MediaType } from "../../type/media/mediaType";
@@ -53,6 +53,9 @@ const AuctionEditPage = () => {
   const location = useLocation();
   const stateDetail = location.state?.detail;
 
+  // Refs
+  const descriptionRef = useRef<HTMLTextAreaElement>(null);
+
   //#endregion
 
   useEffect(() => {
@@ -99,6 +102,13 @@ const AuctionEditPage = () => {
         navigate("/auction", { replace: true });
       } finally {
         setLoading(false);
+        // Auto-resize description after data load
+        setTimeout(() => {
+          if (descriptionRef.current) {
+            descriptionRef.current.style.height = "auto";
+            descriptionRef.current.style.height = `${descriptionRef.current.scrollHeight}px`;
+          }
+        }, 0);
       }
     };
 
@@ -195,6 +205,9 @@ const AuctionEditPage = () => {
     if (title.length > 30) {
       setTitleError("제목은 30자 이내로 입력해주세요.");
       isValid = false;
+    } else if (title.length > 0 && !title.trim()) {
+      setTitleError("공백만 입력할 수 없습니다.");
+      isValid = false;
     } else {
       setTitleError("");
     }
@@ -202,6 +215,9 @@ const AuctionEditPage = () => {
     // Description validation
     if (description.length > 800) {
       setDescError("내용은 800자 이내로 입력해주세요.");
+      isValid = false;
+    } else if (description.length > 0 && !description.trim()) {
+      setDescError("공백만 입력할 수 없습니다.");
       isValid = false;
     } else {
       setDescError("");
@@ -211,9 +227,9 @@ const AuctionEditPage = () => {
     if (startDate) {
       const selectedDate = new Date(startDate);
       const minValidDate = new Date();
-      minValidDate.setMinutes(minValidDate.getMinutes() + 15);
+      minValidDate.setMinutes(minValidDate.getMinutes() + 10);
       if (selectedDate < minValidDate) {
-        setDateError("경매 시작은 현재로부터 최소 15분 이후여야 합니다.");
+        setDateError("경매 시작은 현재로부터 최소 10분 이후여야 합니다.");
         isValid = false;
       } else {
         setDateError("");
@@ -253,8 +269,8 @@ const AuctionEditPage = () => {
     const isFormFilled = 
       items.length > 0 &&
       items[0].preview.FileType === "IMAGE" &&
-      !!title &&
-      !!description &&
+      !!title.trim() &&
+      !!description.trim() &&
       !!selected &&
       !!startDate &&
       startPrice > 0;
@@ -267,7 +283,7 @@ const AuctionEditPage = () => {
   // Helper for datetime-local min attribute
   const getMinDateTime = () => {
     const now = new Date();
-    now.setMinutes(now.getMinutes() + 15);
+    now.setMinutes(now.getMinutes() + 10);
     return now.toISOString().slice(0, 16);
   };
 
@@ -385,8 +401,11 @@ const AuctionEditPage = () => {
             </div>
 
             <div className="flex flex-col gap-2">
-              <label htmlFor="title" className="text-left">
-                제목
+              <label htmlFor="title" className="text-left w-full flex justify-between">
+                <span>제목</span>
+                <span className={`text-xs font-normal ${title.length >= 30 ? "text-red-500" : "text-grayscale-default"}`}>
+                     ({title.length}/30)
+                </span>
               </label>
               <input
                 id="title"
@@ -399,15 +418,25 @@ const AuctionEditPage = () => {
               {titleError && <p className="text-red-500 text-xs text-left px-1">{titleError}</p>}
             </div>
             <div className="flex flex-col gap-2">
-              <label htmlFor="description" className="text-left">
-                설명
+              <label htmlFor="description" className="text-left w-full flex justify-between">
+                <span>설명</span>
+                <span className={`text-xs font-normal ${description.length >= 800 ? "text-red-500" : "text-grayscale-default"}`}>
+                     ({description.length}/800)
+                </span>
               </label>
               <textarea
                 id="description"
+                ref={descriptionRef}
                 value={description}
                 placeholder="설명을 입력해주세요."
-                className="p-3 h-35 resize-none border border-grayscale-light rounded-lg outline-none font-normal"
-                onChange={(e) => setDescription(e.currentTarget.value.slice(0, 800))}
+                className="p-3 min-h-[140px] max-h-[288px] overflow-y-auto resize-none border border-grayscale-light rounded-lg outline-none font-normal"
+                onChange={(e) => {
+                    setDescription(e.currentTarget.value.slice(0, 800));
+                    if (descriptionRef.current) {
+                        descriptionRef.current.style.height = "auto";
+                        descriptionRef.current.style.height = `${descriptionRef.current.scrollHeight}px`;
+                    }
+                }}
               ></textarea>
               {descError && <p className="text-red-500 text-xs text-left px-1">{descError}</p>}
             </div>
@@ -530,7 +559,7 @@ const AuctionEditPage = () => {
           </Button>
         </form>
       </main>
-      <div className="sticky inset-x-0 bottom-0 p-4 bg-white border border-transparent border-t-grayscale-border lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 p-3 z-100 bg-white border border-transparent border-t-grayscale-border lg:hidden">
         <Button formId="edit-auction" disabled={isDisabled}>
           수정 완료하기
         </Button>

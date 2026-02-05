@@ -4,10 +4,10 @@ interface BottomSheetProps {
   children: React.ReactNode;
 }
 
-const BottomSheet = ({ children }: BottomSheetProps) => {
+const BottomSheet = ({ children, className = "" }: BottomSheetProps & { className?: string }) => {
   return (
     <section
-      className="fixed flex flex-col inset-x-0 bottom-0 bg-white max-h-[80vh] rounded-t-2xl touch-none transition-transform z-10"
+      className={`fixed flex flex-col inset-x-0 bottom-0 bg-white max-h-[80vh] rounded-t-2xl touch-none transition-transform z-10 ${className}`}
       role="dialog"
       onClick={(e) => e.stopPropagation()}
     >

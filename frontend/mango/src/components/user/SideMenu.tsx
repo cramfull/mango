@@ -47,6 +47,14 @@ const SideMenu: React.FC<Props> = ({
 }) => {
   const { userInfo } = useAuthStore();
   const userName = userInfo?.nickname || "";
+  const profileImage = userInfo?.profileImage;
+
+  const imgSrc = profileImage
+    ? (profileImage.startsWith("http") || profileImage.startsWith("data:")
+      ? profileImage
+      : `https://${profileImage}`)
+    : DefaultProfileIcon;
+
   const isApp = view === "app";
   const navigate = useNavigate();
   const params = useParams();
@@ -126,7 +134,11 @@ const SideMenu: React.FC<Props> = ({
             onClick={onOpenProfile}
             className="w-full flex items-center gap-4 p-4 border-b border-grayscale-light text-left"
           >
-            <img src={DefaultProfileIcon} alt="프로필" className="w-12 h-12" />
+            <img
+              src={imgSrc}
+              alt="프로필"
+              className="w-12 h-12 rounded-full bg-gray-300 object-cover"
+            />
             <div className="font-bold">{userName}</div>
 
             <div className="ml-auto">
@@ -213,6 +225,7 @@ const SideMenu: React.FC<Props> = ({
         variant="web"
         isMyPage={true}
         userName={userName}
+        profileImage={profileImage}
         actionLabel="프로필 수정"
         onActionClick={goEdit}
         onUserClick={() => navigate(base)}

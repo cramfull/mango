@@ -3,6 +3,7 @@ import DefaultProfileIcon from "/icons/user/defaultProfile.svg";
 type Props = {
   variant: "web" | "app";
   userName: string;
+  profileImage?: string; // Added prop
   isMyPage?: boolean;
   actionLabel?: string;
   onActionClick?: () => void;
@@ -12,6 +13,7 @@ type Props = {
 const UserCard: React.FC<Props> = ({
   variant,
   userName,
+  profileImage,
   isMyPage = false,
   actionLabel,
   onActionClick,
@@ -19,6 +21,12 @@ const UserCard: React.FC<Props> = ({
 }) => {
   const isWeb = variant === "web";
   const hasAction = !!actionLabel;
+
+  const imgSrc = profileImage
+    ? (profileImage.startsWith("http") || profileImage.startsWith("data:")
+      ? profileImage
+      : `https://${profileImage}`)
+    : DefaultProfileIcon;
 
   // 웹 + 타인 + action 있을 때만: 버튼 오른쪽
   if (isWeb && !isMyPage && hasAction) {
@@ -30,9 +38,9 @@ const UserCard: React.FC<Props> = ({
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-6 min-w-0">
             <img
-              src={DefaultProfileIcon}
+              src={imgSrc}
               alt="프로필"
-              className="w-20 h-20 shrink-0"
+              className="w-20 h-20 shrink-0 rounded-full bg-gray-300 object-cover"
             />
             <div className="font-bold truncate text-xl">{userName} 님</div>
           </div>
@@ -44,18 +52,17 @@ const UserCard: React.FC<Props> = ({
   // 그 외 (웹 내페이지 / 앱 프로필) : 기존 레이아웃
   return (
     <div
-      className={`${
-        isWeb
+      className={`${isWeb
           ? "rounded-xl border border-grayscale-light bg-white p-4 mb-3"
           : "bg-white rounded-2xl border border-grayscale-light p-5 text-center"
-      } ${onUserClick ? "cursor-pointer" : ""}`}
+        } ${onUserClick ? "cursor-pointer" : ""}`}
       onClick={onUserClick}
     >
       <div className={isWeb ? "flex items-center gap-3" : ""}>
         <img
-          src={DefaultProfileIcon}
+          src={imgSrc}
           alt="프로필"
-          className={isWeb ? "w-12 h-12" : "w-20 h-20 mx-auto"}
+          className={`${isWeb ? "w-12 h-12" : "w-20 h-20 mx-auto"} rounded-full bg-gray-300 object-cover`}
         />
 
         <div
@@ -74,9 +81,8 @@ const UserCard: React.FC<Props> = ({
             e.stopPropagation();
             onActionClick?.();
           }}
-          className={`w-full rounded-xl border bg-grayscale-light/40 border-grayscale-light py-1 text-sm font-semibold text-black/60 active:bg-grayscale-light/70 cursor-pointer ${
-            isWeb ? "mt-3" : "mt-4"
-          }`}
+          className={`w-full rounded-xl border bg-grayscale-light/40 border-grayscale-light py-1 text-sm font-semibold text-black/60 active:bg-grayscale-light/70 cursor-pointer ${isWeb ? "mt-3" : "mt-4"
+            }`}
         >
           {actionLabel}
         </button>
