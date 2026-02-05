@@ -149,6 +149,26 @@ export default function CommentPanel({
           setLoadingReplies((prev) => ({ ...prev, [parentId]: false }));
         }
       }
+    } else if (!nextState) {
+      // 접을 때: 부모 댓글로 스크롤 이동 (포커스 유지)
+      // 모바일 호환성을 위해 scrollIntoView 대신 수동 계산 사용
+      setTimeout(() => {
+        const el = document.getElementById(`comment-${parentId}`);
+        if (el && listRef.current) {
+          const container = listRef.current;
+          const elRect = el.getBoundingClientRect();
+          const containerRect = container.getBoundingClientRect();
+          const currentScroll = container.scrollTop;
+
+          // 현재 컨테이너 내에서의 요소 위치 계산
+          const relativeTop = elRect.top - containerRect.top;
+
+          // 중앙 정렬을 위한 타겟 스크롤 위치 (현재 스크롤 + 상대 위치 - 컨테이너 반 + 요소 반)
+          const targetScroll = currentScroll + relativeTop - (container.clientHeight / 2) + (elRect.height / 2);
+
+          container.scrollTo({ top: targetScroll, behavior: "smooth" });
+        }
+      }, 100);
     }
   };
 
@@ -166,12 +186,32 @@ export default function CommentPanel({
       setReplyTo(null);
 
       if (targetParentId) {
-        // 답글: 부모 댓글 위치로 스크롤
+        // 답글 작성 완료: 접지 않고(사용자 요청 변경), 새 댓글(맨 아래)이 보이도록 스크롤 이동
         setTimeout(() => {
           const el = document.getElementById(`comment-${targetParentId}`);
-          el?.scrollIntoView({ behavior: "smooth", block: "center" });
-        }, 100);
+          if (el && listRef.current) {
+            const container = listRef.current;
+            const elRect = el.getBoundingClientRect();
+            const containerRect = container.getBoundingClientRect();
+            const currentScroll = container.scrollTop;
+
+            // 요소의 container 상단 기준 상대 위치
+            const relativeTop = elRect.top - containerRect.top;
+
+            // 요소의 바닥 부분이 화면 하단에 오도록 스크롤 (여유 공간 50px)
+            const targetScroll =
+              currentScroll +
+              relativeTop +
+              elRect.height -
+              container.clientHeight +
+              50;
+
+            container.scrollTo({ top: targetScroll, behavior: "smooth" });
+          }
+        }, 300);
       } else {
+        // 새 댓글 작성 시: 전체 초기화되므로 열려있는 답글State도 모두 초기화(닫기)
+        setExpandedReplies({});
         // 새 댓글: 맨 위로 스크롤
         listRef.current?.scrollTo({ top: 0, behavior: "smooth" });
       }
@@ -336,7 +376,7 @@ export default function CommentPanel({
         ref={listRef}
         className="flex-1 min-h-0 overflow-y-auto px-3 py-4 [&::-webkit-scrollbar]:hidden"
       >
-        <div className="space-y-4">
+        <div className="space-y-2">
           {topLevel.map((c) => {
             const replies = childrenByParent.get(c.id) ?? []; // 이미 정렬되어 있다고 가정
             // const replies = sortReplies(repliesRaw);
@@ -361,49 +401,53 @@ export default function CommentPanel({
                 {/* ===== 1줄 ===== */}
                 <div className="flex items-start justify-between gap-3">
                   {/* 왼쪽: 닉네임 + 댓글 */}
-                  {/* 왼쪽: 닉네임 + 댓글 */}
-                  <div className="flex-1 min-w-0 text-left text-[14px] leading-6 text-grayscale-dark">
+                  <div className="flex-1 min-w-0 text-left text-[14px] leading-5 text-grayscale-dark">
                     {editingId === c.id ? (
-                      <div className="flex items-center gap-2">
-                        <input
-                          value={editingValue}
-                          onChange={(e) =>
-                            setEditingValue(e.target.value)
-                          }
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter" && editingValue.trim()) {
-                              saveEdit(c);
-                            }
-                          }}
-                          placeholder="내용을 입력해주세요"
-                          className={[
-                            "w-full rounded-md border bg-white px-2 py-1 text-[14px] outline-none transition-colors",
-                            !editingValue.trim()
-                              ? "border-red-500 ring-1 ring-red-500 focus:border-red-500"
-                              : "border-grayscale-light focus:border-primary-accent",
-                          ].join(" ")}
-                          autoFocus
-                        />
-                        <button
-                          type="button"
-                          onClick={() => saveEdit(c)}
-                          disabled={!editingValue.trim()}
-                          className={[
-                            "whitespace-nowrap text-xs font-bold transition-colors",
-                            !editingValue.trim()
-                              ? "cursor-not-allowed text-grayscale-dark/30"
-                              : "text-primary-accent hover:text-primary-accent/80",
-                          ].join(" ")}
-                        >
-                          저장
-                        </button>
-                        <button
-                          type="button"
-                          onClick={cancelEdit}
-                          className="whitespace-nowrap text-xs font-bold text-grayscale-dark/50 hover:text-grayscale-dark/80"
-                        >
-                          취소
-                        </button>
+                      <div className="flex w-full items-start gap-2">
+                        <div className="w-full">
+                          <input
+                            value={editingValue}
+                            onChange={handleEditChange}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter" && editingValue.trim()) {
+                                saveEdit(c);
+                              }
+                            }}
+                            placeholder="내용을 입력해주세요"
+                            className={[
+                              "w-full rounded-md border bg-white px-2 py-1 text-[14px] outline-none transition-colors",
+                              !editingValue.trim()
+                                ? "border-red-300 focus:border-red-300"
+                                : "border-grayscale-light focus:border-primary-accent",
+                            ].join(" ")}
+                            autoFocus
+                          />
+                          <div className={`mt-1 text-right text-[10px] ${editingValue.length >= 200 ? 'text-red-500 font-bold' : 'text-grayscale-dark/40'}`}>
+                            {editingValue.length}/200
+                          </div>
+                        </div>
+                        <div className="flex shrink-0 gap-2 pt-1">
+                          <button
+                            type="button"
+                            onClick={() => saveEdit(c)}
+                            disabled={!editingValue.trim()}
+                            className={[
+                              "whitespace-nowrap text-xs font-bold transition-colors",
+                              !editingValue.trim()
+                                ? "cursor-not-allowed text-grayscale-dark/30"
+                                : "text-primary-accent hover:text-primary-accent/80",
+                            ].join(" ")}
+                          >
+                            저장
+                          </button>
+                          <button
+                            type="button"
+                            onClick={cancelEdit}
+                            className="whitespace-nowrap text-xs font-bold text-grayscale-dark/50 hover:text-grayscale-dark/80"
+                          >
+                            취소
+                          </button>
+                        </div>
                       </div>
                     ) : (
                       <div className="break-all whitespace-pre-wrap">
@@ -471,7 +515,7 @@ export default function CommentPanel({
                           : `답글 ${c.replyCount ?? 0}개 더 보기`}
                       </button>
                     ) : (
-                      <div className="space-y-4">
+                      <div className="space-y-1">
                         {replies.map((r) => {
                           const isReplyMine = String(r.user.id) === String(me.id);
                           const isReplying = replyTo?.id === r.id;
@@ -487,29 +531,53 @@ export default function CommentPanel({
                             >
                               {/* 1줄: 닉네임+내용 + 수정/삭제 + 좋아요(원하면) */}
                               <div className="flex items-start justify-between gap-1">
-                                <div className="flex-1 min-w-0 text-left text-[14px] leading-6 text-grayscale-dark">
+                                <div className="flex-1 min-w-0 text-left text-[14px] leading-5 text-grayscale-dark">
                                   {editingId === r.id ? (
-                                    <div className="flex items-center gap-2">
-                                      <input
-                                        value={editingValue}
-                                        onChange={handleEditChange}
-                                        className="w-full rounded-md border border-grayscale-light bg-white px-2 py-1 text-[14px] outline-none"
-                                        autoFocus
-                                      />
-                                      <button
-                                        type="button"
-                                        onClick={() => saveEdit(r)}
-                                        className="whitespace-nowrap text-xs font-bold text-primary-accent"
-                                      >
-                                        저장
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={cancelEdit}
-                                        className="whitespace-nowrap text-xs font-bold text-grayscale-dark/50"
-                                      >
-                                        취소
-                                      </button>
+                                    <div className="flex w-full items-start gap-2">
+                                      <div className="w-full">
+                                        <input
+                                          value={editingValue}
+                                          onChange={handleEditChange}
+                                          onKeyDown={(e) => {
+                                            if (e.key === "Enter" && editingValue.trim()) {
+                                              saveEdit(r);
+                                            }
+                                          }}
+                                          placeholder="내용을 입력해주세요"
+                                          className={[
+                                            "w-full rounded-md border bg-white px-2 py-1 text-[14px] outline-none transition-colors",
+                                            !editingValue.trim()
+                                              ? "border-red-300 focus:border-red-300"
+                                              : "border-grayscale-light focus:border-primary-accent",
+                                          ].join(" ")}
+                                          autoFocus
+                                        />
+                                        <div className={`mt-1 text-right text-[10px] ${editingValue.length >= 200 ? 'text-red-500 font-bold' : 'text-grayscale-dark/40'}`}>
+                                          {editingValue.length}/200
+                                        </div>
+                                      </div>
+                                      <div className="flex shrink-0 gap-2 pt-1">
+                                        <button
+                                          type="button"
+                                          onClick={() => saveEdit(r)}
+                                          disabled={!editingValue.trim()}
+                                          className={[
+                                            "whitespace-nowrap text-xs font-bold transition-colors",
+                                            !editingValue.trim()
+                                              ? "cursor-not-allowed text-grayscale-dark/30"
+                                              : "text-primary-accent hover:text-primary-accent/80",
+                                          ].join(" ")}
+                                        >
+                                          저장
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={cancelEdit}
+                                          className="whitespace-nowrap text-xs font-bold text-grayscale-dark/50 hover:text-grayscale-dark/80"
+                                        >
+                                          취소
+                                        </button>
+                                      </div>
                                     </div>
                                   ) : (
                                     <div className="break-all whitespace-pre-wrap">
@@ -611,6 +679,9 @@ export default function CommentPanel({
             }
             className="w-full bg-transparent pl-2 text-[14px] text-grayscale-dark placeholder:text-grayscale-dark/35 focus:outline-none"
           />
+          <span className={`mr-2 shrink-0 text-[10px] ${value.length >= 200 ? 'text-red-500 font-bold' : 'text-grayscale-dark/40'}`}>
+            {value.length}/200
+          </span>
 
           <button
             type="button"
