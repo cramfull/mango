@@ -1,12 +1,14 @@
 package com.mango.core.notification.repository;
 
+import java.util.List;
 import java.util.Map;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 public interface SseEmitterRepository {
-    SseEmitter save(String key, SseEmitter emitter);
+    SseEmitter save(Long userId, SseEmitter emitter);
 
-    void deleteById(String key);
+    List<SseEmitter> getEmitterListByUserId(Long userId);
 
-    Map<String, SseEmitter> findAllEmitterStartWithByUserId(String userId);
+    void deleteByUserIdAndEmitter(Long userId, SseEmitter sseEmitter);
+
 }
