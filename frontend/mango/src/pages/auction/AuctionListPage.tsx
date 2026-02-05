@@ -5,6 +5,7 @@ import { getAuctionList } from "../../service/auction/auctions/fetchAuctionList"
 import useAuthStore from "../../store/auth/useAuthStore";
 import CategoryButton from "../../components/buttons/CategoryButton";
 import useCategories from "../../hooks/useCategories";
+import useDragScroll from "../../hooks/useDragScroll";
 import type {
   AuctionListType,
   ContentType,
@@ -35,6 +36,7 @@ export default function AuctionListPage() {
   const navigate = useNavigate();
   const { userType } = useAuthStore();
   const { categories } = useCategories();
+  const dragScroll = useDragScroll();
 
   // 상태 필터 (탭)
   const [tab, setTab] = useState<AuctionStatus>("ready");
@@ -126,7 +128,10 @@ export default function AuctionListPage() {
     <div className="w-full flex flex-col items-center lg:pb-12">
       {/* 탭은 전체 폭 기준 */}
       <div className="w-full lg:max-w-6xl">
-        <div className="flex gap-2 p-4 overflow-x-auto overflow-y-hidden scrollbar-hide md:px-8 lg:px-18 lg:block">
+        <div 
+          {...dragScroll}
+          className="flex gap-2 p-4 overflow-x-auto overflow-y-hidden scrollbar-hide md:px-8 lg:px-18 lg:block cursor-grab active:cursor-grabbing"
+        >
           {/* "전체" 카테고리 버튼 추가 가능 */}
           <CategoryButton
             label="전체"
