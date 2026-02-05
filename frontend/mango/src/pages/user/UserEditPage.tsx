@@ -284,9 +284,9 @@ const UserEditPage: React.FC = () => {
               <button
                 type="button"
                 onClick={openPicker}
-                className="absolute -right-1 -bottom-1 w-9 h-9 rounded-full flex items-center justify-center bg-white shadow-sm border border-gray-200"
+                className="absolute -right-1 -bottom-1 w-10 h-10 rounded-full flex items-center justify-center bg-white shadow-sm z-10 overflow-hidden"
               >
-                <img src={CameraIcon} alt="사진 선택" className="w-6 h-6" />
+                <img src={CameraIcon} alt="사진 선택" className="w-full h-full object-cover" />
               </button>
 
               <input
