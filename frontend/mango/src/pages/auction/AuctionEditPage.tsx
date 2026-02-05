@@ -227,9 +227,9 @@ const AuctionEditPage = () => {
     if (startDate) {
       const selectedDate = new Date(startDate);
       const minValidDate = new Date();
-      minValidDate.setMinutes(minValidDate.getMinutes() + 10);
+      minValidDate.setMinutes(minValidDate.getMinutes() + 3);
       if (selectedDate < minValidDate) {
-        setDateError("경매 시작은 현재로부터 최소 10분 이후여야 합니다.");
+        setDateError("경매 시작은 현재로부터 최소 3분 이후여야 합니다.");
         isValid = false;
       } else {
         setDateError("");
@@ -283,7 +283,7 @@ const AuctionEditPage = () => {
   // Helper for datetime-local min attribute
   const getMinDateTime = () => {
     const now = new Date();
-    now.setMinutes(now.getMinutes() + 10);
+    now.setMinutes(now.getMinutes() + 3);
     return now.toISOString().slice(0, 16);
   };
 
