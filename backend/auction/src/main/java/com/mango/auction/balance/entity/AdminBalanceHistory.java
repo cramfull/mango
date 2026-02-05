@@ -38,7 +38,7 @@ public class AdminBalanceHistory extends BaseTime {
     private AdminBalanceType adminBalanceType;
 
     @NotNull
-    @Column(name = "amount", columnDefinition = "INT UNSIGNED")
+    @Column(name = "amount")
     private Long amount;
 
 }

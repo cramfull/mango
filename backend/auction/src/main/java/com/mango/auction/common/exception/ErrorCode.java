@@ -119,8 +119,8 @@ public enum ErrorCode {
     PAYMENT_CANCELED(HttpStatus.BAD_REQUEST, "결제가 취소되었습니다."),
     PAYMENT_PARTIAL_CANCELED(HttpStatus.BAD_REQUEST, "결제가 부분 취소되었습니다."),
     PAYMENT_EXPIRED(HttpStatus.BAD_REQUEST,"결제 유효 시간이 만료되어 결제가 취소되었습니다."),
-
-
+    PAYMENT_ALREADY_PROCESSED(HttpStatus.BAD_REQUEST, "이미 진행된 결제입니다."),
+    CHARGE_PROCESS_BUSY(HttpStatus.CONFLICT, "이미 처리 중인 결제 요청입니다."),
     // ============================================================
     // 9. CHAT (채팅)
     // ============================================================

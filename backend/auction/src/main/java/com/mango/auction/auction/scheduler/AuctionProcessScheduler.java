@@ -25,12 +25,13 @@ public class AuctionProcessScheduler {
     private final NotificationService notificationService;
     private final AuctionBatchService auctionBatchService;
 
-    @Scheduled(cron = "1 * * * * *")
+    @Scheduled(cron = "0 * * * * *")
     @SchedulerLock(name = "auction_task_lock", lockAtMostFor = "50s", lockAtLeastFor = "10s")
     public void scheduleAuctionTasks() {
         log.info("옥션 스테이터스 동기화 시작");
+        LocalDateTime now = LocalDateTime.now().plusSeconds(2);
         // auctions status update
-        auctionService.updateAuctionStatus();
+        auctionService.updateAuctionStatus(now);
 
         log.info("옥션 스테이터스 동기화 끝");
 
@@ -38,11 +39,10 @@ public class AuctionProcessScheduler {
             // 대상 조회
             // 발송 ( rabbitmq 발행 )
             // JDBC Batch Update로 일괄 변경
-        publishAuctionReminderNotifications();
+        publishAuctionReminderNotifications(now);
     }
 
-    private void publishAuctionReminderNotifications() {
-        LocalDateTime now = LocalDateTime.now();
+    private void publishAuctionReminderNotifications(LocalDateTime now) {
         // 대상 조회
         List<AuctionReminderTarget> auctionReminderTargets = auctionService.getAllAuctionReminderTargets(now);
 

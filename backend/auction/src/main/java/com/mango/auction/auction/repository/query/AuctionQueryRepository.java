@@ -10,6 +10,7 @@ import com.mango.auction.auction.dto.response.AuctionSimpleResponseDto;
 import com.mango.auction.auction.dto.response.RecentAuctionResponseDto;
 import com.mango.auction.auction.entity.Auction;
 import com.mango.auction.common.dto.CursorRequestDto;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -31,7 +32,7 @@ public interface AuctionQueryRepository {
     List<AuctionReminderResponseDto> findAllReminderWithCursor(Long userId,
         CursorRequestDto cursorRequestDto);
 
-    List<AuctionStatusUpdateDto> updateAndGetAuctionStatus();
+    List<AuctionStatusUpdateDto> updateAndGetAuctionStatus(LocalDateTime now);
 
     List<AuctionSimpleResponseDto> findAllUsersAuctions(Long userId, Long loginUserId,
         CursorRequestDto cursorRequestDto

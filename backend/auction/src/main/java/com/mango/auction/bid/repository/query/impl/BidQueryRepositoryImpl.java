@@ -32,53 +32,50 @@ public class BidQueryRepositoryImpl implements BidQueryRepository {
 
     private final JPAQueryFactory jpaQueryFactory;
     @Override
-    public List<BidSimpleResponseDto> findAllUsersBids(Long userId, CursorRequestDto cursorRequestDto) {
+    public List<AuctionSimpleResponseDto> findAllUsersBids(Long userId, CursorRequestDto cursorRequestDto) {
         QProductMedia subProductMedia = new QProductMedia("subProductMedia");
         QMedia subMedia = new QMedia("subMedia");
 
         return jpaQueryFactory
             .select(Projections.constructor(
-                BidSimpleResponseDto.class,
-                // Bid 정보
-                bid.id,
-                bid.price,
-                bid.escrowStatus,
-                bid.createdAt,
-
-                // Auction 정보
+                AuctionSimpleResponseDto.class,
+                auction.id,
+                auction.title,
+                ExpressionUtils.as(
+                    JPAExpressions.select(subMedia.thumbnailPath.coalesce(subMedia.path))
+                        .from(subProductMedia)
+                        .join(subProductMedia.media, subMedia)
+                        .where(subProductMedia.auction.eq(auction)
+                            .and(subProductMedia.sequence.eq(1))
+                        ), "thumbnailUrl"),
+                auction.startPrice,
+                auction.minPrice,
+                auction.viewCount,
+                auction.openAt,
+                auction.startAt,
+                auction.endAt,
+                auction.auctionStatus,
                 Projections.constructor(
-                    AuctionSimpleResponseDto.class,
-                    auction.id,
-                    auction.title,
-                    ExpressionUtils.as(
-                        JPAExpressions.select(subMedia.thumbnailPath.coalesce(subMedia.path))
-                            .from(subProductMedia)
-                            .join(subProductMedia.media, subMedia)
-                            .where(subProductMedia.auction.eq(auction)
-                                .and(subProductMedia.sequence.eq(1))
-                            ), "thumbnailUrl"),
-                    auction.startPrice,
-                    auction.minPrice,
-                    auction.viewCount,
-                    auction.openAt,
-                    auction.startAt,
-                    auction.endAt,
-                    auction.auctionStatus,
-                    Projections.constructor(
-                        CategoryResponseDto.class,
-                        category.id,
-                        category.name
-                    ),
-                    Expressions.nullExpression(Boolean.class),
-                    isAuctionLike(userId),        // 좋아요 여부
-                    Expressions.nullExpression(Boolean.class),
-                    Expressions.nullExpression(Long.class),
-                    Expressions.nullExpression(Long.class),
-                    auction.mediaStatus,
-                    auction.totalMediaCount,
-                    auction.completedMediaCount
-                )
-            ))
+                    CategoryResponseDto.class,
+                    category.id,
+                    category.name
+                ),
+                Expressions.asBoolean(false),
+                isAuctionLike(userId),        // 좋아요 여부
+                isAuctionReminder(userId),
+                countAuctionReminders(),
+                countAuctionLikes(),
+                auction.mediaStatus,
+                auction.totalMediaCount,
+                auction.completedMediaCount,
+                Projections.constructor(
+                    BidSimpleResponseDto.class,
+                    bid.id,
+                    bid.price,
+                    bid.escrowStatus,
+                    bid.createdAt
+                ))
+            )
             .from(bid)
             .join(bid.auction, auction)
             .join(auction.category, category)
@@ -121,5 +118,37 @@ public class BidQueryRepositoryImpl implements BidQueryRepository {
                 auctionLike.user.id.eq(loginUserId)
             )
             .exists();
+    }
+
+    private BooleanExpression isAuctionReminder(Long loginUserId) {
+        if (loginUserId == null) {
+            return Expressions.asBoolean(false);
+        }
+        return JPAExpressions
+            .selectOne()
+            .from(auctionReminder)
+            .where(
+                auctionReminder.auction.eq(auction),
+                auctionReminder.user.id.eq(loginUserId)
+            )
+            .exists();
+    }
+
+    private Expression<Long> countAuctionReminders() {
+        return ExpressionUtils.as(
+            JPAExpressions.select(auctionReminder.user.id.countDistinct())
+                .from(auctionReminder)
+                .where(auctionReminder.auction.id.eq(auction.id)),
+            "reminderCount"
+        );
+    }
+
+    private Expression<Long> countAuctionLikes() {
+        return ExpressionUtils.as(
+            JPAExpressions.select(auctionLike.count())
+                .from(auctionLike)
+                .where(auctionLike.auction.eq(auction)),
+            "likeCount"
+        );
     }
 }

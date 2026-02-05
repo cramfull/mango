@@ -1,6 +1,7 @@
 package com.mango.auction.bid.service.impl;
 
 
+import com.mango.auction.auction.dto.response.AuctionSimpleResponseDto;
 import com.mango.auction.auction.entity.Auction;
 import com.mango.auction.balance.entity.AdminBalanceHistory;
 import com.mango.auction.balance.entity.AdminBalanceType;
@@ -10,7 +11,6 @@ import com.mango.auction.balance.repository.AdminBalanceHistoryRepository;
 import com.mango.auction.balance.repository.BalanceRepository;
 import com.mango.auction.bid.dto.request.DeliveryUpdateRequestDto;
 import com.mango.auction.bid.dto.response.BidResponseDto;
-import com.mango.auction.bid.dto.response.BidSimpleResponseDto;
 import com.mango.auction.bid.entity.Bid;
 import com.mango.auction.bid.entity.Delivery;
 import com.mango.auction.bid.repository.BidRepository;
@@ -22,6 +22,7 @@ import com.mango.auction.common.dto.CursorRequestDto;
 import com.mango.auction.common.dto.SortInfo;
 import com.mango.auction.common.exception.CustomException;
 import com.mango.auction.common.exception.ErrorCode;
+import com.mango.auction.notification.message.NotificationCode;
 import com.mango.auction.notification.service.NotificationService;
 import com.mango.auction.user.entity.Address;
 import com.mango.auction.user.entity.User;
@@ -103,10 +104,17 @@ public class BidServiceImpl implements BidService {
         Delivery delivery = deliveryRepository.findByBidId(bidId)
             .orElseThrow(()-> new CustomException(ErrorCode.DELIVERY_NOT_FOUND));
 
+        boolean isDeliveryExist = (delivery.getCourier()==null) && (delivery.getTrackingNumber()==null);
+
+        NotificationCode type = NotificationCode.DELIVERY_NEW;
+        if(!isDeliveryExist){
+            type = NotificationCode.DELIVERY_UPDATE;
+        }
+
         delivery.updateBySeller(deliveryUpdateRequestDto.courier(),
             deliveryUpdateRequestDto.trackingNumber());
 
-        notificationService.sendDeliveryResult(bid.getUser().getId(), bid.getId(),bid.getAuction().getTitle());
+        notificationService.sendDeliveryResult(bid.getUser().getId(), bid.getId(),bid.getAuction().getTitle(), type);
     }
 
     @Override
@@ -146,12 +154,12 @@ public class BidServiceImpl implements BidService {
     }
 
     @Override
-    public CursorPageResponseDto<BidSimpleResponseDto> getUsersBids(Long userId,
+    public CursorPageResponseDto<AuctionSimpleResponseDto> getUsersBids(Long userId,
         CursorRequestDto cursorRequestDto) {
         User user = userRepository.findById(userId)
             .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
 
-        List<BidSimpleResponseDto> contents = bidRepository.findAllUsersBids(userId, cursorRequestDto);
+        List<AuctionSimpleResponseDto> contents = bidRepository.findAllUsersBids(userId, cursorRequestDto);
 
         boolean hasNext = contents.size() > cursorRequestDto.size();
         if (hasNext) {
@@ -160,8 +168,8 @@ public class BidServiceImpl implements BidService {
 
         Long nextCursorId = null;
         if (hasNext && !contents.isEmpty()) {
-            BidSimpleResponseDto lastItem = contents.get(contents.size() - 1);
-            nextCursorId = lastItem.id();
+            AuctionSimpleResponseDto lastItem = contents.get(contents.size() - 1);
+            nextCursorId = lastItem.bid().id();
         }
         return CursorPageResponseDto.of(
             CursorInfo.of(hasNext, nextCursorId, null),
