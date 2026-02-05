@@ -28,7 +28,7 @@ const ImageCarousel = ({
         <img
           src={BuyIcon}
           alt="No Image"
-          className="w-full h-full object-cover opacity-50 grayscale"
+          className="w-full h-full object-contain opacity-50 grayscale"
         />
       </div>
     );
@@ -67,13 +67,13 @@ const ImageCarousel = ({
                 <img
                   src={normalizeUrl(null)}
                   alt="Processing..."
-                  className="w-full h-full object-cover opacity-50 bg-grayscale-border"
+                  className="w-full h-full object-cover opacity-50 bg-grayscale-dark"
                 />
               ) : item.type === "IMAGE" ? (
                 <img
                   src={normalizeUrl(item.mediaUrl)}
                   alt={`media-${item.mediaId}`}
-                  className="w-full h-full object-cover"
+                  className="w-full h-full object-contain bg-grayscale-dark"
                 />
               ) : (
                 <VideoPlayer
