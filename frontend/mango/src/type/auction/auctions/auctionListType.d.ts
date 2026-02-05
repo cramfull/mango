@@ -16,6 +16,7 @@ export interface BidInfo {
   id: number;
   price: number;
   createdAt: string;
+  escrowStatus?: string | null;
 }
 
 export interface ContentType {

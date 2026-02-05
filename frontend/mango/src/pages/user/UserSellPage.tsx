@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import useIsApp from "./UserPageApp";
 import AuctionItemCard from "../../components/auction/AuctionItemCard";
@@ -71,6 +71,7 @@ const AFTER_STATUS = ["SOLD", "EXPIRED"];
 export default function SellingHistoryPage() {
   const isApp = useIsApp(768);
   const { userId } = useParams();
+  const navigate = useNavigate();
   const observerRef = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState<SellingTab>("BEFORE");
 
@@ -149,7 +150,22 @@ export default function SellingHistoryPage() {
                 key={item.id}
                 className="border-b border-grayscale-light last:border-b-0"
               >
-                <AuctionItemCard item={item} variant="list" />
+                <AuctionItemCard 
+                    item={item} 
+                    variant="list" 
+                    onClick={(clicked) => {
+                        if (clicked.auctionStatus === "SOLD" && clicked.bid?.id) {
+                            navigate(`/bid/detail/${clicked.bid.id}`, { 
+                                state: { 
+                                    escrowStatus: clicked.bid.escrowStatus,
+                                    isSeller: true 
+                                } 
+                            });
+                        } else {
+                            navigate(`/auction/detail/${clicked.id}`);
+                        }
+                    }}
+                />
               </div>
             ))}
           </div>

@@ -1,5 +1,6 @@
 import type { MediaStatusType } from "../../media/mediaType";
 import type { AuctionType } from "../auctions/auctionType";
+import type { BidInfo } from "../auctions/auctionListType";
 
 interface UserAuctionItemType {
   id: number;
@@ -24,6 +25,7 @@ interface UserAuctionItemType {
   mediaStatus: MediaStatusType;
   totalMediaCount: number;
   completedMediaCount: number;
+  bid?: BidInfo;
 }
 
 interface UserAuctionCursorType {
