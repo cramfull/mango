@@ -238,9 +238,6 @@ const AddressManagePage = () => {
         onClose={() => setIsAddOpen(false)}
         onSubmit={add}
         forceDefault={addresses.length === 0}
-        // 계정정보는 현재 API 없음
-        accountName={undefined}
-        accountPhoneNumber={undefined}
       />
     </main>
   );

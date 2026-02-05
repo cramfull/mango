@@ -21,15 +21,15 @@ export interface AuctionSimpleResponseDto {
   mediaStatus: string; // "COMPLETED"
   totalMediaCount: number;
   completedMediaCount: number;
+  bid: BidItem | null;
 }
-
+1
 // Bid Item (The main item in the list)
 export interface BidItem {
   id: number; // bidId
   price: number; // My Bid Price
   escrowStatus: string; // "HOLD" (결제완료/거래중), "SETTLED" (구매확정), "REFUNDED" (환불)
   createdAt: string;
-  auctionSimpleResponseDto: AuctionSimpleResponseDto;
 }
 
 // API Response
@@ -43,7 +43,7 @@ export interface BidHistoryResponse {
     order: string;
     field: string;
   };
-  contents: BidItem[];
+  contents: AuctionSimpleResponseDto[];
 }
 
 export interface DeliveryUpdateRequest {
