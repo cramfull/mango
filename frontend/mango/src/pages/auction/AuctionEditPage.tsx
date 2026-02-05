@@ -383,6 +383,9 @@ const AuctionEditPage = () => {
     if (startPrice < 1000) {
       setStartPriceError("시작가는 1,000원 이상이어야 합니다.");
       isValid = false;
+    } else if (startPrice > 10000000) {
+      setStartPriceError("최대 가능 금액은 10,000,000원입니다.");
+      isValid = false;
     } else {
       setStartPriceError("");
     }
@@ -486,8 +489,15 @@ const AuctionEditPage = () => {
     }
   }, [startDate]);
 
+  // Price Real-time validation
   useEffect(() => {
-    if (startPrice >= 1000) setStartPriceError("");
+    if (startPrice > 0 && startPrice < 1000) {
+      setStartPriceError("시작가는 1,000원 이상이어야 합니다.");
+    } else if (startPrice > 10000000) {
+      setStartPriceError("최대 가능 금액은 10,000,000원입니다.");
+    } else {
+      setStartPriceError("");
+    }
   }, [startPrice]);
 
   useEffect(() => {
@@ -773,7 +783,7 @@ const AuctionEditPage = () => {
                   className="flex-1 outline-none mr-5"
                   value={startPrice !== 0 ? startPrice : ""}
                   onKeyDown={handlePriceKeyDown}
-                  onChange={(e) => handlePriceChange(e.currentTarget.value, setStartPrice, 10000000)}
+                  onChange={(e) => handlePriceChange(e.currentTarget.value, setStartPrice, 100000000)}
                   onBlur={() => handlePriceBlur(startPrice, setStartPrice)}
                   onFocus={() => setHasEntered(true)}
                 />
