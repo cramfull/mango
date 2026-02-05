@@ -207,9 +207,9 @@ const ProfileSetupPage = () => {
     const value = e.target.value;
     setName(value);
 
-    const regex = /^[a-zA-Z0-9가-힣 ]*$/;
+    const regex = /^[a-zA-Z가-힣 ]*$/;
     if (!regex.test(value)) {
-      setNameMessage("이름에는 특수문자를 사용할 수 없습니다.");
+      setNameMessage("이름에는 숫자나 특수문자를 사용할 수 없습니다.");
     } else if (value.length > 20) {
       setNameMessage("이름은 20자 이하여야 합니다.");
     } else {

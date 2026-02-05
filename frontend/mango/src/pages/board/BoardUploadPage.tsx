@@ -48,7 +48,8 @@ const BoardUploadPage = () => {
   const [titleError, setTitleError] = useState("");
   const [contentError, setContentError] = useState("");
   const [categoryError, setCategoryError] = useState("");
-  const [typeError] = useState("");
+  const [typeError, setTypeError] = useState("");
+  const [itemsError, setItemsError] = useState("");
 
   // 모달 상태
   const [modalOpen, setModalOpen] = useState(false);
@@ -393,43 +394,43 @@ const BoardUploadPage = () => {
     run();
   }, [isEdit, editBoardId]);
 
+  // Title validation real-time
   useEffect(() => {
-    // Title validation (used for visual error if needed, but strict disabled handles it)
-    if (title.length > 30) {
-      setTitleError("제목은 30자 이내여야 합니다.");
-    } else {
+    if (title.trim() && title.length <= 30) {
       setTitleError("");
+    } else if (title.length > 30) {
+      setTitleError("제목은 30자 이내여야 합니다.");
     }
+  }, [title]);
 
-    // Content validation
-    if (content.length > 800) {
-      setContentError("내용은 800자 이내여야 합니다.");
-    } else {
-      setContentError("");
-    }
-  }, [title, content]);
-
-  // Disable button logic restored: No longer depends on isAllCompleted or uploading
+  // Content validation real-time
   useEffect(() => {
-    // Basic check for disable button state
-    const hasRequiredFields =
-      !!title.trim() && !!content.trim() && selected !== 0 && !!type;
+    if (content.trim() && content.length <= 800) {
+      setContentError("");
+    } else if (content.length > 800) {
+      setContentError("내용은 800자 이내여야 합니다.");
+    }
+  }, [content]);
 
-    // Additional Media check: Must have at least one item
-    const mediaOk = items.length > 0;
+  // Category validation real-time
+  useEffect(() => {
+    if (selected !== 0) setCategoryError("");
+  }, [selected]);
 
-    // Explicit error check
-    const hasErrors = !!titleError || !!contentError;
+  // Type validation real-time
+  useEffect(() => {
+    if (type !== "") setTypeError("");
+  }, [type]);
 
-    setIsDisabled(!(hasRequiredFields && mediaOk) || hasErrors);
-  }, [
-    items.length,
-    title,
-    content,
-    selected,
-    type,
-    contentError
-  ]);
+  // Items validation real-time
+  useEffect(() => {
+    if (items.length > 0) setItemsError("");
+  }, [items]);
+
+  // Disable button logic: Now only depends on submission or core uploading status
+  useEffect(() => {
+    setIsDisabled(isSubmitting || uploading);
+  }, [isSubmitting, uploading]);
 
   const [hasEntered, setHasEntered] = useState(false);
 
@@ -466,7 +467,53 @@ const BoardUploadPage = () => {
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (isDisabled) return;
+    if (isSubmitting || uploading) return;
+
+    // 1. Validation Logic
+    let isValid = true;
+
+    if (!title.trim()) {
+      setTitleError("제목은 필수입니다.");
+      isValid = false;
+    } else if (title.length > 30) {
+      setTitleError("제목은 30자 이내여야 합니다.");
+      isValid = false;
+    } else {
+      setTitleError("");
+    }
+
+    if (!content.trim()) {
+      setContentError("내용은 필수입니다.");
+      isValid = false;
+    } else if (content.length > 800) {
+      setContentError("내용은 800자 이내여야 합니다.");
+      isValid = false;
+    } else {
+      setContentError("");
+    }
+
+    if (selected === 0) {
+      setCategoryError("카테고리를 선택해주세요.");
+      isValid = false;
+    } else {
+      setCategoryError("");
+    }
+
+    if (!type) {
+      setTypeError("글 타입을 선택해주세요.");
+      isValid = false;
+    } else {
+      setTypeError("");
+    }
+
+    if (items.length === 0) {
+      setItemsError("최소 한 개 이상의 파일을 업로드해주세요.");
+      isValid = false;
+    } else {
+      setItemsError("");
+    }
+
+    if (!isValid) return;
 
     // 0. Media Check (Wait only if still uploading to server)
     if (uploading) {
@@ -479,8 +526,6 @@ const BoardUploadPage = () => {
       alert("일부 파일 업로드에 실패했습니다. 실패한 파일을 제거하고 다시 시도해 주세요.");
       return;
     }
-
-    // Proceed with API Call (PROCESSING media is allowed)
     setIsSubmitting(true);
     try {
       setGlobalLoading(true);
@@ -574,73 +619,77 @@ const BoardUploadPage = () => {
             </div>
 
             {/** 이미지 업로드 영역 */}
-            <div className="flex gap-3 overflow-x-auto">
-              {/* 업로드 버튼 */}
-              {items.length < MAX_COUNT && (
-                <label
-                  htmlFor="previews"
-                  className="flex items-center justify-center bg-grayscale-border size-20 rounded-sm border border-grayscale-border cursor-pointer shrink-0"
-                >
-                  <div>
-                    <img
-                      src="/icons/auction/upload/imageUploadIcon.svg"
-                      alt="image upload"
-                    />
-                    <p className="tracking-widest text-grayscale-default">
-                      {items.length}/{MAX_COUNT}
-                    </p>
-                  </div>
-                </label>
-              )}
-
-              {/* 미리보기 리스트 */}
-              {items.map((item, index) => (
-                <div
-                  key={item.mediaId ?? item.preview.url}
-                  className="relative size-20 rounded-sm border border-grayscale-border overflow-hidden shrink-0"
-                >
-                  {item.preview.FileType === "IMAGE" ? (
-                    <img
-                      src={item.preview.url}
-                      alt="preview"
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div className="relative w-full h-full">
-                      <video
-                        src={item.preview.url}
-                        className="w-full h-full object-cover"
-                        muted
-                        playsInline
-                      />
-                      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                        <img
-                          src="/icons/auction/upload/videoUploadIcon.svg"
-                          alt="video icon"
-                          className="size-6"
-                        />
-                      </div>
-                    </div>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteItem(index)}
-                    className="absolute top-1 right-1 size-5 flex items-center justify-center rounded-full bg-black/60 text-white text-xs"
+            <div className="flex flex-col gap-2">
+              <label className="text-left">파일 업로드</label>
+              <div className="flex gap-3 overflow-x-auto min-h-[5rem]">
+                {/* 업로드 버튼 */}
+                {items.length < MAX_COUNT && (
+                  <label
+                    htmlFor="previews"
+                    className="flex items-center justify-center bg-grayscale-border size-20 rounded-sm border border-grayscale-border cursor-pointer shrink-0"
                   >
-                    ✕
-                  </button>
-                </div>
-              ))}
+                    <div>
+                      <img
+                        src="/icons/auction/upload/imageUploadIcon.svg"
+                        alt="image upload"
+                      />
+                      <p className="tracking-widest text-grayscale-default">
+                        {items.length}/{MAX_COUNT}
+                      </p>
+                    </div>
+                  </label>
+                )}
 
-              <input
-                type="file"
-                id="previews"
-                className="hidden"
-                multiple
-                accept="image/jpeg,image/png,video/mp4,video/quicktime,video/x-msvideo,video/x-matroska,video/webm"
-                onChange={handleAddFiles}
-              />
+                {/* 미리보기 리스트 */}
+                {items.map((item, index) => (
+                  <div
+                    key={item.mediaId ?? item.preview.url}
+                    className="relative size-20 rounded-sm border border-grayscale-border overflow-hidden shrink-0"
+                  >
+                    {item.preview.FileType === "IMAGE" ? (
+                      <img
+                        src={item.preview.url}
+                        alt="preview"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="relative w-full h-full">
+                        <video
+                          src={item.preview.url}
+                          className="w-full h-full object-cover"
+                          muted
+                          playsInline
+                        />
+                        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                          <img
+                            src="/icons/auction/upload/videoUploadIcon.svg"
+                            alt="video icon"
+                            className="size-6"
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteItem(index)}
+                      className="absolute top-1 right-1 size-5 flex items-center justify-center rounded-full bg-black/60 text-white text-xs"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ))}
+
+                <input
+                  type="file"
+                  id="previews"
+                  className="hidden"
+                  multiple
+                  accept="image/jpeg,image/png,video/mp4,video/quicktime,video/x-msvideo,video/x-matroska,video/webm"
+                  onChange={handleAddFiles}
+                />
+                {itemsError && <p className="text-red-500 text-xs text-left px-1 mt-1">{itemsError}</p>}
+              </div>
             </div>
 
             <div className="flex flex-col gap-2">
@@ -660,7 +709,9 @@ const BoardUploadPage = () => {
                 onChange={(e) => setTitle(e.currentTarget.value.slice(0, 30))}
                 onFocus={() => setHasEntered(true)}
               />
-              {titleError && <p className="text-red-500 text-xs text-left px-1">{titleError}</p>}
+              <div className="min-h-[1.25rem]">
+                {titleError && <p className="text-red-500 text-xs text-left px-1">{titleError}</p>}
+              </div>
             </div>
 
             <div className="flex flex-col gap-2">
@@ -686,7 +737,9 @@ const BoardUploadPage = () => {
                 }}
                 onFocus={() => setHasEntered(true)}
               />
-              {contentError && <p className="text-red-500 text-xs text-left px-1">{contentError}</p>}
+              <div className="min-h-[1.25rem]">
+                {contentError && <p className="text-red-500 text-xs text-left px-1">{contentError}</p>}
+              </div>
             </div>
 
             <div className="flex flex-col gap-2">
@@ -699,7 +752,6 @@ const BoardUploadPage = () => {
                 value={selected}
                 onChange={(e) => setSelected(Number(e.target.value))}
                 className="p-3 border border-grayscale-light rounded-lg outline-none font-normal"
-                required
               >
                 <option value={0} disabled>
                   카테고리를 선택하세요
@@ -710,7 +762,9 @@ const BoardUploadPage = () => {
                   </option>
                 ))}
               </select>
-              {categoryError && <p className="text-red-500 text-xs text-left px-1">{categoryError}</p>}
+              <div className="min-h-[1.25rem]">
+                {categoryError && <p className="text-red-500 text-xs text-left px-1">{categoryError}</p>}
+              </div>
             </div>
 
             <div className="flex flex-col gap-2">
@@ -723,7 +777,6 @@ const BoardUploadPage = () => {
                 value={type}
                 onChange={(e) => setType(e.target.value as BoardType)}
                 className="p-3 border border-grayscale-light rounded-lg outline-none font-normal"
-                required
               >
                 <option value="" disabled>
                   타입을 선택하세요
@@ -732,10 +785,14 @@ const BoardUploadPage = () => {
                 <option value="BYE">BYE</option>
               </select>
 
-              <p className="text-right font-normal text-sm text-grayscale-default">
-                BUY: 삽니다 / BYE: 바이바이(판매/처분)
-              </p>
-              {typeError && <p className="text-red-500 text-xs text-right px-1">{typeError}</p>}
+              <div className="flex justify-between items-start px-1 min-h-[1.25rem]">
+                <div className="flex-1">
+                  {typeError && <p className="text-red-500 text-xs text-left">{typeError}</p>}
+                </div>
+                <p className="font-normal text-xs text-grayscale-default whitespace-nowrap">
+                  BUY: 삽니다 / BYE: 바이바이(판매/처분)
+                </p>
+              </div>
             </div>
           </section>
 

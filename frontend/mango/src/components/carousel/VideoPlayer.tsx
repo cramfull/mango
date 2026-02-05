@@ -62,7 +62,7 @@ const VideoPlayer = ({
       ref={videoRef}
       controls={!hideControls}
       playsInline
-      preload="metadata"
+      preload="auto"
       className={className}
       muted={muted}
       loop

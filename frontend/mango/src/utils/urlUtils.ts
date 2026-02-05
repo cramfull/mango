@@ -1,6 +1,6 @@
-import emptyImageSvg from "../assets/thumbnail/emptyImage.svg";
+import emptyImagePng from "../assets/thumbnail/emptyImage.png";
 
-const FALLBACK_IMAGE = emptyImageSvg;
+const FALLBACK_IMAGE = emptyImagePng;
 
 /**
  * Normalizes a URL by ensuring it has a protocol (https://)

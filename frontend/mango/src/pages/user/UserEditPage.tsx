@@ -1,6 +1,6 @@
 
 import React, { useEffect, useState, useRef, useMemo } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useBlocker } from "react-router-dom";
 import useIsApp from "./UserPageApp";
 import DefaultProfileIcon from "/icons/user/defaultProfile.svg";
 import CameraIcon from "/icons/user/camera.svg";
@@ -44,6 +44,9 @@ const UserEditPage: React.FC = () => {
   const [isAvailable, setIsAvailable] = useState<boolean | null>(null);
   const [nicknameMessage, setNicknameMessage] = useState("");
   const [isNicknameFormatValid, setIsNicknameFormatValid] = useState(true);
+
+  const [hasEntered, setHasEntered] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Redirect if not my page
   useEffect(() => {
@@ -338,6 +341,7 @@ const UserEditPage: React.FC = () => {
       }
     }
 
+    setIsSubmitting(true);
     try {
       await patchUser(nickname, description, uploadedMediaId);
       const updatedUser = await getUsers(String(profileUserId), true);
@@ -350,8 +354,34 @@ const UserEditPage: React.FC = () => {
       alert("프로필 수정에 실패했습니다.");
     } finally {
       setIsLoading(false);
+      setIsSubmitting(false);
     }
   };
+
+  // Navigation guard
+  useEffect(() => {
+    const isDirty = (nickname !== initialNickname || description.trim() !== "" || uploadedMediaId !== undefined || hasEntered) && !isSubmitting;
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (isDirty) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [nickname, initialNickname, description, uploadedMediaId, isSubmitting, hasEntered]);
+
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => {
+    const isDirty = (nickname !== initialNickname || description.trim() !== "" || uploadedMediaId !== undefined || hasEntered) && !isSubmitting;
+    return isDirty && currentLocation.pathname !== nextLocation.pathname;
+  });
+
+  useEffect(() => {
+    if (blocker.state === "blocked") {
+      if (window.confirm("작성 중이던 내용이 유실됩니다. 계속하시겠습니까?")) blocker.proceed();
+      else blocker.reset();
+    }
+  }, [blocker]);
 
   if (isLoading) return <div className="p-10 text-center">Loading...</div>;
 
@@ -446,6 +476,7 @@ const UserEditPage: React.FC = () => {
                       value={nickname}
                       maxLength={20}
                       onChange={handleNicknameChange}
+                      onFocus={() => setHasEntered(true)}
                       placeholder="닉네임을 입력해주세요."
                       className={`
                         w-full h-12 pl-4 pr-12 rounded-xl border focus:outline-none focus:ring-1 font-bold
@@ -489,6 +520,7 @@ const UserEditPage: React.FC = () => {
                   <textarea
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
+                    onFocus={() => setHasEntered(true)}
                     maxLength={100}
                     placeholder="자기소개를 입력해주세요."
                     className="w-full h-32 p-4 rounded-xl border border-grayscale-light focus:outline-none focus:ring-1 focus:ring-grayscale-warm/60 resize-none"

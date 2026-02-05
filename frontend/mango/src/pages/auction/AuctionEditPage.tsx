@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from "react";
-import { useNavigate, useParams, useLocation } from "react-router-dom";
+import { useNavigate, useParams, useLocation, useBlocker } from "react-router-dom";
 import Button from "../../components/buttons/Button";
 import type { MediaType } from "../../type/media/mediaType";
 import useCategories from "../../hooks/useCategories";
@@ -8,6 +8,7 @@ import {
   getAuctionDetail,
   patchAuction,
 } from "../../service/auction/auctions/fetchAuctionById";
+import MediaUploadLoadingModal from "../../components/modal/MediaUploadLoadingModal";
 
 interface PreviewProps {
   url: string;
@@ -25,6 +26,7 @@ const AuctionEditPage = () => {
   const navigate = useNavigate();
 
   //#region 상태 관리
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDisabled, setIsDisabled] = useState(true);
 
   // 상품 상태
@@ -48,13 +50,20 @@ const AuctionEditPage = () => {
   const [dateError, setDateError] = useState("");
   const [startPriceError, setStartPriceError] = useState("");
   const [minPriceError, setMinPriceError] = useState("");
+  const [categoryError, setCategoryError] = useState("");
+  const [itemsError, setItemsError] = useState("");
 
   const [loading, setLoading] = useState(true);
   const location = useLocation();
   const stateDetail = location.state?.detail;
 
   // Refs
+  const titleRef = useRef<HTMLInputElement>(null);
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
+  const categoryRef = useRef<HTMLSelectElement>(null);
+  const dateRef = useRef<HTMLInputElement>(null);
+
+  const [hasEntered, setHasEntered] = useState(false);
 
   //#endregion
 
@@ -122,13 +131,164 @@ const AuctionEditPage = () => {
     const currentCount = items.length;
     const availableCount = MAX_COUNT - currentCount;
 
-    const selectedFiles = Array.from(e.target.files).slice(0, availableCount);
+    const fileList = Array.from(e.target.files);
 
-    const validFiles = selectedFiles.filter(
-      (file) => file.type === "image/jpeg" || file.type === "video/mp4",
-    );
+    // 1. Extension & Type Validation
+    const validFiles: File[] = [];
 
-    const newItems: UploadItem[] = validFiles.map((file) => ({
+    for (const file of fileList) {
+      if (file.size === 0) {
+        alert(`빈 파일은 업로드할 수 없습니다: ${file.name}`);
+        continue;
+      }
+
+      const isImage = file.type.startsWith("image/");
+      const isVideo = file.type.startsWith("video/");
+
+      if (!isImage && !isVideo) {
+        alert(`지원하지 않는 파일 형식입니다: ${file.name}\n(이미지: jpg, jpeg, png / 동영상: mp4, mov, avi, webm)`);
+        continue;
+      }
+
+      // 2. Detail Type Validation (MIME)
+      const allowedImageTypes = ["image/jpeg", "image/png", "image/jpg"];
+      const allowedVideoTypes = ["video/mp4", "video/quicktime", "video/x-msvideo", "video/x-matroska", "video/webm"];
+
+      if (isImage && !allowedImageTypes.includes(file.type)) {
+        alert(`지원하지 않는 이미지 형식입니다: ${file.name} (JPG, PNG만 가능)`);
+        continue;
+      }
+      if (isVideo && !allowedVideoTypes.includes(file.type)) {
+        alert(`지원하지 않는 영상 형식입니다: ${file.name} (MP4, MOV, AVI, WEBM 가능)`);
+        continue;
+      }
+
+      // 3. Size Validation
+      const MAX_IMAGE_SIZE = 10 * 1024 * 1024; // 10MB
+      const MAX_VIDEO_SIZE = 200 * 1024 * 1024; // 200MB
+
+      if (isImage && file.size > MAX_IMAGE_SIZE) {
+        alert(`파일 크기가 너무 큽니다: ${file.name}\n(이미지는 10MB 이하의 파일만 업로드 가능합니다)`);
+        continue;
+      }
+      if (isVideo && file.size > MAX_VIDEO_SIZE) {
+        alert(`파일 용량이 초과되었습니다: ${file.name}\n(동영상은 200MB 이하의 파일만 업로드 가능합니다)`);
+        continue;
+      }
+
+      // 4. Content Validation
+      if (isImage) {
+        // Magic Number Check
+        const isValidSignature = await new Promise<boolean>((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = (evt) => {
+            if (!evt.target?.result) return resolve(false);
+            const arr = new Uint8Array(evt.target.result as ArrayBuffer).subarray(0, 4);
+            const header = Array.from(arr).map(byte => byte.toString(16).padStart(2, "0")).join("");
+            if (header.startsWith("ffd8") || header === "89504e47") {
+              resolve(true);
+            } else {
+              resolve(false);
+            }
+          };
+          reader.onerror = () => resolve(false);
+          reader.readAsArrayBuffer(file.slice(0, 4));
+        });
+
+        if (!isValidSignature) {
+          alert(`올바르지 않은 이미지 파일입니다: ${file.name}`);
+          continue;
+        }
+
+        // Structural Integrity Scan
+        const isStrictlyValid = await new Promise<boolean>((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = (evt) => {
+            if (!evt.target?.result) return resolve(false);
+            const data = new Uint8Array(evt.target.result as ArrayBuffer);
+            const hex = Array.from(data.slice(0, 100)).map(b => b.toString(16).padStart(2, '0')).join("");
+
+            if (hex.startsWith("89504e47")) {
+              let iendPos = -1;
+              for (let i = data.length - 8; i >= 0; i--) {
+                if (data[i] === 0x49 && data[i + 1] === 0x45 && data[i + 2] === 0x4e && data[i + 3] === 0x44) {
+                  iendPos = i; break;
+                }
+              }
+              if (iendPos === -1 || iendPos + 8 < data.length) return resolve(false);
+            }
+
+            if (hex.startsWith("ffd8")) {
+              if (data[data.length - 2] !== 0xff || data[data.length - 1] !== 0xd9) return resolve(false);
+            }
+
+            const scanBuffer = data.slice(0, 16384);
+            const content = String.fromCharCode.apply(null, Array.from(scanBuffer) as any);
+            const maliciousPayloads = ["PK\x03\x04", "%PDF", "<?php", "<script", "eval("];
+            for (const payload of maliciousPayloads) {
+              if (content.includes(payload)) return resolve(false);
+            }
+            resolve(true);
+          };
+          reader.onerror = () => resolve(false);
+          reader.readAsArrayBuffer(file);
+        });
+
+        if (!isStrictlyValid) {
+          alert(`보안 정책에 따라 변조된 파일은 업로드할 수 없습니다: ${file.name}`);
+          continue;
+        }
+
+        validFiles.push(file);
+      } else if (isVideo) {
+        // Surgical Deep Scan
+        const isSecureVideo = await new Promise<boolean>((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = async (evt) => {
+            if (!evt.target?.result) return resolve(false);
+            const data = new Uint8Array(evt.target.result as ArrayBuffer);
+            const headerHex = Array.from(data.slice(4, 8)).map(b => b.toString(16).padStart(2, '0')).join("");
+            if (headerHex !== "66747970") return resolve(false);
+
+            const first16KB = String.fromCharCode.apply(null, Array.from(data.slice(0, 16384)) as any);
+            const maliciousPayloads = ["PK\x03\x04", "%PDF", "<?php", "<script", "eval("];
+            for (const payload of maliciousPayloads) {
+              if (first16KB.includes(payload)) return resolve(false);
+            }
+
+            const lastChunk = file.slice(Math.max(0, file.size - 16384));
+            const lastData = await new Promise<Uint8Array>((res) => {
+              const r = new FileReader(); r.onload = (e) => res(new Uint8Array(e.target?.result as ArrayBuffer)); r.readAsArrayBuffer(lastChunk);
+            });
+            const last16KB = String.fromCharCode.apply(null, Array.from(lastData) as any);
+            for (const payload of maliciousPayloads) {
+              if (last16KB.includes(payload)) return resolve(false);
+            }
+            resolve(true);
+          };
+          reader.onerror = () => resolve(false);
+          reader.readAsArrayBuffer(file.slice(0, 16384));
+        });
+
+        if (!isSecureVideo) {
+          alert(`보안 정책에 따라 변조된 동영상 파일은 업로드할 수 없습니다: ${file.name}`);
+          continue;
+        }
+        validFiles.push(file);
+      }
+    }
+
+    if (validFiles.length === 0) {
+      e.target.value = "";
+      return;
+    }
+
+    const targetFiles = validFiles.slice(0, availableCount);
+    if (targetFiles.length < validFiles.length) {
+      alert(`최대 ${MAX_COUNT}개까지만 업로드 가능합니다.\n(${targetFiles.length}개만 선택됨)`);
+    }
+
+    const newItems: UploadItem[] = targetFiles.map((file) => ({
       file,
       preview: {
         url: URL.createObjectURL(file),
@@ -140,14 +300,15 @@ const AuctionEditPage = () => {
 
     try {
       setUploading(true);
-      const response = await postMedia(validFiles);
-      setMediaIds((prev) => [...prev, ...response]);
+      const uploadedMediaIds = await postMedia(targetFiles);
+      setMediaIds((prev) => [...prev, ...uploadedMediaIds]);
     } catch (err) {
       console.error("미디어 업로드 실패", err);
       setItems((prev) => {
-        newItems.forEach((item) => URL.revokeObjectURL(item.preview.url));
+        newItems.forEach((it) => URL.revokeObjectURL(it.preview.url));
         return prev.slice(0, prev.length - newItems.length);
       });
+      alert("파일 업로드 중 오류가 발생했습니다.");
     } finally {
       setUploading(false);
     }
@@ -173,11 +334,87 @@ const AuctionEditPage = () => {
 
   const handleUpdateItem = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (isSubmitting || uploading) return;
 
-    if (uploading) return;
+    let isValid = true;
+
+    if (!title.trim()) {
+      setTitleError("제목은 필수입니다.");
+      isValid = false;
+    } else if (title.length > 30) {
+      setTitleError("제목은 30자 이내여야 합니다.");
+      isValid = false;
+    } else {
+      setTitleError("");
+    }
+
+    if (!description.trim()) {
+      setDescError("설명은 필수입니다.");
+      isValid = false;
+    } else if (description.length > 800) {
+      setDescError("설명은 800자 이내여야 합니다.");
+      isValid = false;
+    } else {
+      setDescError("");
+    }
+
+    if (selected === 0) {
+      setCategoryError("카테고리를 선택해주세요.");
+      isValid = false;
+    } else {
+      setCategoryError("");
+    }
+
+    if (!startDate) {
+      setDateError("경매 시작 시간을 선택해주세요.");
+      isValid = false;
+    } else {
+      const selectedDate = new Date(startDate);
+      const minValidDate = new Date();
+      minValidDate.setMinutes(minValidDate.getMinutes() + 2);
+      if (selectedDate < minValidDate) {
+        setDateError("경매 시작은 현재로부터 최소 2분 이후여야 합니다.");
+        isValid = false;
+      } else {
+        setDateError("");
+      }
+    }
+
+    if (startPrice < 1000) {
+      setStartPriceError("시작가는 1,000원 이상이어야 합니다.");
+      isValid = false;
+    } else {
+      setStartPriceError("");
+    }
+
+    const minDiff = startPrice * 0.1;
+    if (startPrice > 0 && minPrice >= 0) {
+      if (startPrice <= minPrice) {
+        setMinPriceError("시작가는 종료가보다 커야 합니다.");
+        isValid = false;
+      } else if (startPrice - minPrice < minDiff) {
+        setMinPriceError("종료가는 시작가의 90% 이하여야 합니다.");
+        isValid = false;
+      } else {
+        setMinPriceError("");
+      }
+    }
+
+    if (items.length === 0) {
+      setItemsError("최소 한 개의 이미지를 업로드해주세요.");
+      isValid = false;
+    } else if (items[0].preview.FileType !== "IMAGE") {
+      setItemsError("첫 번째 파일은 반드시 이미지여야 합니다.");
+      isValid = false;
+    } else {
+      setItemsError("");
+    }
+
+    if (!isValid) return;
 
     if (!id) return;
 
+    setIsSubmitting(true);
     try {
       await patchAuction(
         id,
@@ -195,88 +432,78 @@ const AuctionEditPage = () => {
     } catch (err) {
       console.error("수정 실패", err);
       alert("수정에 실패했습니다.");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
+  // Navigation guard
   useEffect(() => {
-    let isValid = true;
+    const isDirty = (title.trim() !== "" || description.trim() !== "" || items.length > 0 || hasEntered) && !isSubmitting;
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (isDirty) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [title, description, items, isSubmitting, hasEntered]);
 
-    // Title validation
-    if (title.length > 30) {
-      setTitleError("제목은 30자 이내로 입력해주세요.");
-      isValid = false;
-    } else if (title.length > 0 && !title.trim()) {
-      setTitleError("공백만 입력할 수 없습니다.");
-      isValid = false;
-    } else {
-      setTitleError("");
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => {
+    const isDirty = (title.trim() !== "" || description.trim() !== "" || items.length > 0 || hasEntered) && !isSubmitting;
+    return isDirty && currentLocation.pathname !== nextLocation.pathname;
+  });
+
+  useEffect(() => {
+    if (blocker.state === "blocked") {
+      if (window.confirm("작성 중이던 내용이 유실됩니다. 계속하시겠습니까?")) blocker.proceed();
+      else blocker.reset();
     }
+  }, [blocker]);
 
-    // Description validation
-    if (description.length > 800) {
-      setDescError("내용은 800자 이내로 입력해주세요.");
-      isValid = false;
-    } else if (description.length > 0 && !description.trim()) {
-      setDescError("공백만 입력할 수 없습니다.");
-      isValid = false;
-    } else {
-      setDescError("");
-    }
+  // Real-time validation
+  useEffect(() => {
+    if (title.trim() && title.length <= 30) setTitleError("");
+    else if (title.length > 30) setTitleError("제목은 30자 이내여야 합니다.");
+  }, [title]);
 
-    // Date validation
+  useEffect(() => {
+    if (description.trim() && description.length <= 800) setDescError("");
+    else if (description.length > 800) setDescError("설명은 800자 이내여야 합니다.");
+  }, [description]);
+
+  useEffect(() => {
+    if (selected !== 0) setCategoryError("");
+  }, [selected]);
+
+  useEffect(() => {
     if (startDate) {
       const selectedDate = new Date(startDate);
       const minValidDate = new Date();
-      minValidDate.setMinutes(minValidDate.getMinutes() + 3);
-      if (selectedDate < minValidDate) {
-        setDateError("경매 시작은 현재로부터 최소 3분 이후여야 합니다.");
-        isValid = false;
-      } else {
-        setDateError("");
-      }
+      minValidDate.setMinutes(minValidDate.getMinutes() + 2);
+      if (selectedDate >= minValidDate) setDateError("");
     }
+  }, [startDate]);
 
-    // Price validation
+  useEffect(() => {
+    if (startPrice >= 1000) setStartPriceError("");
+  }, [startPrice]);
+
+  useEffect(() => {
     const minDiff = startPrice * 0.1;
-
-    if (startPrice > 0) {
-      if (startPrice < 1000) {
-        setStartPriceError("시작가는 최소 1,000원 이상이어야 합니다.");
-        isValid = false;
-      } else if (startPrice > 10000000) {
-        setStartPriceError("시작가는 최대 1,000만원 이하이어야 합니다.");
-        isValid = false;
-      } else {
-        setStartPriceError("");
-      }
-    }
-
     if (startPrice > 0 && minPrice >= 0) {
-      if (startPrice <= minPrice) {
-        setMinPriceError("시작가는 종료가보다 커야 합니다.");
-        isValid = false;
-      } else if (startPrice - minPrice < minDiff) {
-        setMinPriceError("종료가는 시작가의 90% 이하여야 합니다.");
-        isValid = false;
-      } else if (minPrice > 9000000) {
-        setMinPriceError("종료가는 최대 900만원 이하이어야 합니다.");
-        isValid = false;
-      } else {
-        setMinPriceError("");
-      }
+      if (startPrice > minPrice && startPrice - minPrice >= minDiff) setMinPriceError("");
     }
+  }, [startPrice, minPrice]);
 
-    const isFormFilled = 
-      items.length > 0 &&
-      items[0].preview.FileType === "IMAGE" &&
-      !!title.trim() &&
-      !!description.trim() &&
-      !!selected &&
-      !!startDate &&
-      startPrice > 0;
-    
-    setIsDisabled(!isFormFilled || !isValid || uploading);
-  }, [items, title, description, selected, startDate, startPrice, minPrice, uploading]);
+  useEffect(() => {
+    if (items.length > 0 && items[0].preview.FileType === "IMAGE") setItemsError("");
+  }, [items]);
+
+  useEffect(() => {
+    setIsDisabled(isSubmitting || uploading);
+  }, [isSubmitting, uploading]);
 
   const { categories, isLoading: isCategoryLoading } = useCategories();
 
@@ -399,29 +626,37 @@ const AuctionEditPage = () => {
                 onChange={handleAddFiles}
               />
             </div>
+            <div className="min-h-[1.25rem]">
+              {itemsError && <p className="text-red-500 text-xs text-left px-1 mt-1">{itemsError}</p>}
+            </div>
 
             <div className="flex flex-col gap-2">
               <label htmlFor="title" className="text-left w-full flex justify-between">
                 <span>제목</span>
                 <span className={`text-xs font-normal ${title.length >= 30 ? "text-red-500" : "text-grayscale-default"}`}>
-                     ({title.length}/30)
+                  ({title.length}/30)
                 </span>
               </label>
               <input
                 id="title"
+                ref={titleRef}
                 type="text"
                 value={title}
                 placeholder="제목을 입력해주세요."
                 className="p-3 border border-grayscale-light rounded-lg outline-none font-normal"
                 onChange={(e) => setTitle(e.currentTarget.value.slice(0, 30))}
+                onFocus={() => setHasEntered(true)}
               />
-              {titleError && <p className="text-red-500 text-xs text-left px-1">{titleError}</p>}
+              <div className="min-h-[1.25rem]">
+                {titleError && <p className="text-red-500 text-xs text-left px-1">{titleError}</p>}
+              </div>
             </div>
+
             <div className="flex flex-col gap-2">
               <label htmlFor="description" className="text-left w-full flex justify-between">
                 <span>설명</span>
                 <span className={`text-xs font-normal ${description.length >= 800 ? "text-red-500" : "text-grayscale-default"}`}>
-                     ({description.length}/800)
+                  ({description.length}/800)
                 </span>
               </label>
               <textarea
@@ -431,25 +666,30 @@ const AuctionEditPage = () => {
                 placeholder="설명을 입력해주세요."
                 className="p-3 min-h-[140px] max-h-[288px] overflow-y-auto resize-none border border-grayscale-light rounded-lg outline-none font-normal"
                 onChange={(e) => {
-                    setDescription(e.currentTarget.value.slice(0, 800));
-                    if (descriptionRef.current) {
-                        descriptionRef.current.style.height = "auto";
-                        descriptionRef.current.style.height = `${descriptionRef.current.scrollHeight}px`;
-                    }
+                  setDescription(e.currentTarget.value.slice(0, 800));
+                  if (descriptionRef.current) {
+                    descriptionRef.current.style.height = "auto";
+                    descriptionRef.current.style.height = `${descriptionRef.current.scrollHeight}px`;
+                  }
                 }}
+                onFocus={() => setHasEntered(true)}
               ></textarea>
-              {descError && <p className="text-red-500 text-xs text-left px-1">{descError}</p>}
+              <div className="min-h-[1.25rem]">
+                {descError && <p className="text-red-500 text-xs text-left px-1">{descError}</p>}
+              </div>
             </div>
+
             <div className="flex flex-col gap-2">
               <label htmlFor="category" className="text-left">
                 카테고리
               </label>
               <select
                 id="category"
+                ref={categoryRef}
                 value={selected}
                 onChange={(e) => setSelected(Number(e.target.value))}
-                className="p-3 border border-grayscale-light rounded-lg outline-none font-normal"
-                required
+                onFocus={() => setHasEntered(true)}
+                className="p-3 border border-grayscale-light rounded-lg outline-none font-normal bg-white"
               >
                 <option value={0} disabled>
                   카테고리를 선택하세요
@@ -460,7 +700,11 @@ const AuctionEditPage = () => {
                   </option>
                 ))}
               </select>
+              <div className="min-h-[1.25rem]">
+                {categoryError && <p className="text-red-500 text-xs text-left px-1">{categoryError}</p>}
+              </div>
             </div>
+
             <div className="flex flex-col gap-2 py-4">
               <div className="flex justify-between pb-2">
                 <label htmlFor="freshness">신선도</label>
@@ -494,6 +738,7 @@ const AuctionEditPage = () => {
               />
             </div>
           </section>
+
           <section className="flex flex-col gap-4 py-3 font-bold">
             <h1 className="text-xl text-left">경매정보 수정</h1>
 
@@ -503,14 +748,19 @@ const AuctionEditPage = () => {
               </label>
               <input
                 id="startDate"
+                ref={dateRef}
                 type="datetime-local"
                 value={startDate}
                 min={getMinDateTime()}
                 onChange={(e) => setStartDate(e.currentTarget.value)}
+                onFocus={() => setHasEntered(true)}
                 className="p-3 border border-grayscale-light rounded-lg outline-none font-normal accent-primary-accent"
               />
-              {dateError && <p className="text-red-500 text-xs text-left px-1">{dateError}</p>}
+              <div className="min-h-[1.25rem]">
+                {dateError && <p className="text-red-500 text-xs text-left px-1">{dateError}</p>}
+              </div>
             </div>
+
             <div className="flex flex-col gap-2">
               <label htmlFor="startPrice" className="text-left">
                 시작가
@@ -525,11 +775,15 @@ const AuctionEditPage = () => {
                   onKeyDown={handlePriceKeyDown}
                   onChange={(e) => handlePriceChange(e.currentTarget.value, setStartPrice, 10000000)}
                   onBlur={() => handlePriceBlur(startPrice, setStartPrice)}
+                  onFocus={() => setHasEntered(true)}
                 />
                 <span className="absolute right-4">원</span>
               </div>
-              {startPriceError && <p className="text-red-500 text-xs text-left px-1">{startPriceError}</p>}
+              <div className="min-h-[1.25rem]">
+                {startPriceError && <p className="text-red-500 text-xs text-left px-1">{startPriceError}</p>}
+              </div>
             </div>
+
             <div className="flex flex-col gap-2">
               <label htmlFor="minPrice" className="text-left">
                 종료가
@@ -544,12 +798,16 @@ const AuctionEditPage = () => {
                   onKeyDown={handlePriceKeyDown}
                   onChange={(e) => handlePriceChange(e.currentTarget.value, setMinPrice, 9000000)}
                   onBlur={() => handlePriceBlur(minPrice, setMinPrice)}
+                  onFocus={() => setHasEntered(true)}
                 />
                 <span className="absolute right-4">원</span>
               </div>
-              {minPriceError && <p className="text-red-500 text-xs text-left px-1">{minPriceError}</p>}
+              <div className="min-h-[1.25rem]">
+                {minPriceError && <p className="text-red-500 text-xs text-left px-1">{minPriceError}</p>}
+              </div>
             </div>
           </section>
+
           <Button
             formId="edit-auction"
             className="hidden my-4 lg:block"
@@ -559,11 +817,13 @@ const AuctionEditPage = () => {
           </Button>
         </form>
       </main>
+
       <div className="fixed inset-x-0 bottom-0 p-3 z-100 bg-white border border-transparent border-t-grayscale-border lg:hidden">
         <Button formId="edit-auction" disabled={isDisabled}>
           수정 완료하기
         </Button>
       </div>
+      <MediaUploadLoadingModal isOpen={uploading} />
     </>
   );
 };
