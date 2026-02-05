@@ -86,6 +86,7 @@ public enum ErrorCode {
     ALREADY_VOTED(HttpStatus.CONFLICT, "이미 투표에 참여하셨습니다."),
     VOTE_NOT_FOUND(HttpStatus.NOT_FOUND, "투표 기록을 찾을 수 없습니다."),
     ALREADY_LIKED(HttpStatus.CONFLICT, "이미 좋아요를 누른 상태입니다."),
+    COMMENT_RATE_LIMIT(HttpStatus.TOO_MANY_REQUESTS, "댓글 작성은 잠시 후 가능합니다."),
 
     // ============================================================
     // 6. AUCTION (경매)

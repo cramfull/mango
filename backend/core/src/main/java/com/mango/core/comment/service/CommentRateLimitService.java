@@ -24,7 +24,7 @@ public class CommentRateLimitService {
     // 규칙: 1분에 10개
     private static final long RATE_LIMIT = 10;
     private static final long RATE_INTERVAL = 1; // 1분
-    private static final Duration BLOCK_DURATION = Duration.ofMinutes(5);
+    private static final Duration BLOCK_DURATION = Duration.ofSeconds(30);
 
     public void checkRateLimit(Long userId) {
         String blockKey = BLOCK_KEY_PREFIX + userId;
@@ -32,7 +32,11 @@ public class CommentRateLimitService {
 
         // 차단 여부 확인
         if (blockBucket.isExists()) {
-            throw new CustomException(ErrorCode.TOO_MANY_REQUESTS);
+            long ttl = blockBucket.remainTimeToLive(); // milliseconds
+            long seconds = Math.max(1, ttl / 1000); // 0초 방지
+            
+            throw new CustomException(ErrorCode.TOO_MANY_REQUESTS, 
+                "도배 방지를 위해 " + seconds + "초 뒤에 이용 가능합니다.");
         }
 
         String rateLimitKey = RATE_LIMIT_KEY_PREFIX + userId;
@@ -45,12 +49,13 @@ public class CommentRateLimitService {
 
         // 토큰 획득 시도
         if (!rateLimiter.tryAcquire(1)) {
-            log.warn("User {} exceeded comment rate limit. Blocking for {} minutes.", userId, BLOCK_DURATION.toMinutes());
+            log.warn("User {} exceeded comment rate limit. Blocking for {} seconds.", userId, BLOCK_DURATION.getSeconds());
             
             // 차단 키 생성 (TTL 설정)
             blockBucket.set("BLOCKED", BLOCK_DURATION);
             
-            throw new CustomException(ErrorCode.TOO_MANY_REQUESTS);
+            throw new CustomException(ErrorCode.TOO_MANY_REQUESTS, 
+                "도배가 감지되어 " + BLOCK_DURATION.getSeconds() + "초간 댓글 작성이 제한됩니다.");
         }
     }
 }
