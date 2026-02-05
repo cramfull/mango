@@ -7,8 +7,8 @@ import lombok.Getter;
 @Getter
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 public enum NotificationCode {
-    AUCTION_OPEN("'auctionTitle' 상품의 경매가 열렸습니다."),
-    AUCTION_START("'auctionTitle' 상품의 경매가 곧 시작됩니다."),
+    AUCTION_OPEN("'auctionTitle' 상품의 경매가 임박했습니다."),
+    AUCTION_START("'auctionTitle' 상품의 경매가 시작되었습니다."),
 
     AUCTION_SOLD("{회원}님이 올리신 'auctionTitle' 상품이 낙찰되었습니다!"),
     AUCTION_EXPIRED("{회원}님이 올리신 'auctionTitle' 상품이 유찰되었습니다."),
