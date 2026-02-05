@@ -71,6 +71,8 @@ public enum ErrorCode {
     INVALID_CODE(HttpStatus.BAD_REQUEST, "인증번호가 일치하지 않습니다."),
     INVALID_PHONE_FORMAT(HttpStatus.BAD_REQUEST, "휴대폰 번호 형식이 올바르지 않습니다."),
     PHONE_NOT_VERIFIED(HttpStatus.BAD_REQUEST, "휴대폰 인증이 완료되지 않았습니다."),
+    SMS_COOLDOWN(HttpStatus.TOO_MANY_REQUESTS, "잠시 후 다시 시도해주세요. (1분 이내 재요청 제한)"),
+    SMS_DAILY_LIMIT_EXCEEDED(HttpStatus.TOO_MANY_REQUESTS, "일일 인증번호 요청 횟수를 초과했습니다. (하루 최대 5회)"),
 
     // ============================================================
     // 4. ADDRESS (배송지)
