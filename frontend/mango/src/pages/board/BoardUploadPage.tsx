@@ -37,7 +37,7 @@ const BoardUploadPage = () => {
   const [content, setContent] = useState("");
   const [selected, setSelected] = useState(0);
   const [type, setType] = useState<BoardType | "">("");
-  
+
   // 버튼 비활성화 상태
   const [isDisabled, setIsDisabled] = useState(true);
 
@@ -72,39 +72,76 @@ const BoardUploadPage = () => {
     const availableCount = MAX_COUNT - currentCount;
 
     const fileList = Array.from(e.target.files);
-    
+
     // 1. Extension & Type Validation
-    const allowedExtensions = ["jpg", "jpeg", "png", "mp4", "mov", "avi", "webm"];
     const validFiles: File[] = [];
 
     for (const file of fileList) {
-        const ext = file.name.split(".").pop()?.toLowerCase();
-        if (!ext || !allowedExtensions.includes(ext)) {
-            alert(`지원하지 않는 파일 형식입니다: ${file.name}\n(이미지: jpg, jpeg, png / 동영상: mp4, mov, avi, webm)`);
-            continue;
-        }
+      const isImage = file.type.startsWith("image/");
+      const isVideo = file.type.startsWith("video/");
 
-        // 2. Size Validation
-        const isVideo = file.type.startsWith("video/");
-        const maxSize = isVideo ? 200 * 1024 * 1024 : 10 * 1024 * 1024; // 200MB, 10MB
+      if (!isImage && !isVideo) {
+        alert(`지원하지 않는 파일 형식입니다: ${file.name}\n(이미지: jpg, jpeg, png / 동영상: mp4, mov, avi, webm)`);
+        continue;
+      }
 
-        if (file.size > maxSize) {
-             alert(`파일 용량이 초과되었습니다: ${file.name}\n(${isVideo ? "동영상 200MB" : "이미지 10MB"} 제한)`);
-             continue;
+      // 2. Detail Type Validation (MIME)
+      const allowedImageTypes = ["image/jpeg", "image/png", "image/jpg"];
+      const allowedVideoTypes = ["video/mp4", "video/quicktime", "video/x-msvideo", "video/x-matroska", "video/webm"];
+
+      if (isImage && !allowedImageTypes.includes(file.type)) {
+        alert(`지원하지 않는 이미지 형식입니다: ${file.name} (JPG, PNG만 가능)`);
+        continue;
+      }
+      if (isVideo && !allowedVideoTypes.includes(file.type)) {
+        alert(`지원하지 않는 영상 형식입니다: ${file.name} (MP4, MOV, AVI, WEBM 가능)`);
+        continue;
+      }
+
+      // 3. Size Validation
+      const maxSize = isVideo ? 200 * 1024 * 1024 : 10 * 1024 * 1024; // 200MB, 10MB
+      if (file.size > maxSize) {
+        alert(`파일 용량이 초과되었습니다: ${file.name}\n(${isVideo ? "동영상 200MB" : "이미지 10MB"} 제한)`);
+        continue;
+      }
+
+      // 4. Magic Number Check for Images
+      if (isImage) {
+        const isValidSignature = await new Promise<boolean>((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = (evt) => {
+            if (!evt.target?.result) return resolve(false);
+            const arr = new Uint8Array(evt.target.result as ArrayBuffer).subarray(0, 4);
+            const header = Array.from(arr).map(byte => byte.toString(16).padStart(2, "0")).join("");
+            // FF D8 FF (JPEG), 89 50 4E 47 (PNG)
+            if (header.startsWith("ffd8") || header === "89504e47") {
+              resolve(true);
+            } else {
+              resolve(false);
+            }
+          };
+          reader.onerror = () => resolve(false);
+          reader.readAsArrayBuffer(file.slice(0, 4));
+        });
+
+        if (!isValidSignature) {
+          alert(`올바르지 않은 이미지 파일입니다: ${file.name}`);
+          continue;
         }
-        
-        validFiles.push(file);
+      }
+
+      validFiles.push(file);
     }
 
     if (validFiles.length === 0) {
-        e.target.value = "";
-        return;
+      e.target.value = "";
+      return;
     }
-    
+
     const targetFiles = validFiles.slice(0, availableCount);
-    
+
     if (targetFiles.length < validFiles.length) {
-        alert(`최대 ${MAX_COUNT}개까지만 업로드 가능합니다.\n(${targetFiles.length}개만 선택됨)`);
+      alert(`최대 ${MAX_COUNT}개까지만 업로드 가능합니다.\n(${targetFiles.length}개만 선택됨)`);
     }
 
     const newItems: UploadItem[] = targetFiles
@@ -141,27 +178,27 @@ const BoardUploadPage = () => {
       setMediaIds((prev) => [...prev, ...uploadedMediaIds]);
     } catch (err: any) {
       console.error("미디어 업로드 실패", err);
-      
+
       const status = err.response?.status;
       const code = err.response?.data?.code;
 
       if (status === 400) { // INVALID_PARAMETER or UNSUPPORTED_FILE_TYPE or MEDIA_SIZE_EXCEEDED (Service Policy)
-         if (code === "MEDIA_SIZE_EXCEEDED") {
-             alert("서비스 허용 용량을 초과한 파일이 있습니다.");
-         } else if (code === "UNSUPPORTED_FILE_TYPE") {
-             alert("지원하지 않는 파일 파일이 포함되어 있습니다.");
-         } else {
-             alert("잘못된 요청입니다 (파일 없음 등).");
-         }
+        if (code === "MEDIA_SIZE_EXCEEDED") {
+          alert("서비스 허용 용량을 초과한 파일이 있습니다.");
+        } else if (code === "UNSUPPORTED_FILE_TYPE") {
+          alert("지원하지 않는 파일 파일이 포함되어 있습니다.");
+        } else {
+          alert("잘못된 요청입니다 (파일 없음 등).");
+        }
       } else if (status === 413) { // FILE_SIZE_EXCEEDED (System Limit 1GB)
-           alert("전체 업로드 용량이 시스템 제한(1GB)을 초과했습니다.");
+        alert("전체 업로드 용량이 시스템 제한(1GB)을 초과했습니다.");
       } else if (status === 401) { // UNAUTHORIZED
-           alert("로그인이 필요합니다.");
-           navigate("/auth/signin"); 
+        alert("로그인이 필요합니다.");
+        navigate("/auth/signin");
       } else if (status === 500) { // MEDIA_UPLOAD_FAILED
-           alert("서버 오류로 파일 저장에 실패했습니다.");
+        alert("서버 오류로 파일 저장에 실패했습니다.");
       } else {
-          alert("파일 업로드 중 알 수 없는 오류가 발생했습니다.");
+        alert("파일 업로드 중 알 수 없는 오류가 발생했습니다.");
       }
 
       // 실패한 preview 롤백
@@ -256,16 +293,16 @@ const BoardUploadPage = () => {
       setContentError("");
     }
   }, [title, content]);
-  
+
   // Disable button logic restored
   useEffect(() => {
-     // Basic check for disable button state
+    // Basic check for disable button state
     const hasRequiredFields =
       !!title.trim() && !!content.trim() && selected !== 0 && !!type;
-      
+
     // Additional Media check: Must have at least one item, and upload must be complete/safe
     const mediaOk = items.length > 0 && isAllCompleted && !isAnyFailed;
-    
+
     // Explicit error check
     const hasErrors = !!titleError || !!contentError;
 
@@ -289,14 +326,14 @@ const BoardUploadPage = () => {
 
     // 0. Media Check (Safety net)
     if (items.length === 0) {
-        alert("최소 1개 이상의 이미지나 동영상을 업로드해야 합니다.");
-        return;
+      alert("최소 1개 이상의 이미지나 동영상을 업로드해야 합니다.");
+      return;
     }
 
     // Proceed with API Call
     try {
-      setUploading(true); 
-      
+      setUploading(true);
+
       const payload: UpdateBoardReq = {
         title,
         content,
@@ -319,54 +356,54 @@ const BoardUploadPage = () => {
       console.error("게시글 등록/수정 실패", err);
       // API Error Handling
       const status = err.response?.status;
-      const code = err.response?.data?.code; 
-      
+      const code = err.response?.data?.code;
+
       if (status === 400) {
-         if (code === "MISSING_PARAMETER") {
-             alert("필수 항목이 누락되었습니다. 확인해주세요.");
-         } else if (code === "INVALID_PARAMETER") {
-             alert("입력 값이 유효하지 않습니다. (길이 초과 등)");
-         } else {
-             alert("입력 값을 확인해주세요.");
-         }
+        if (code === "MISSING_PARAMETER") {
+          alert("필수 항목이 누락되었습니다. 확인해주세요.");
+        } else if (code === "INVALID_PARAMETER") {
+          alert("입력 값이 유효하지 않습니다. (길이 초과 등)");
+        } else {
+          alert("입력 값을 확인해주세요.");
+        }
       } else if (status === 401) {
-          setModalConfig({
-              title: "인증 필요",
-              content: "로그인이 필요한 서비스입니다.\n로그인 페이지로 이동합니다.",
-              path: "/auth/signin"
-          });
-          setModalOpen(true);
+        setModalConfig({
+          title: "인증 필요",
+          content: "로그인이 필요한 서비스입니다.\n로그인 페이지로 이동합니다.",
+          path: "/auth/signin"
+        });
+        setModalOpen(true);
       } else if (status === 403) {
-           setModalConfig({
-              title: "권한 없음",
-              content: "수정 권한이 없습니다.",
-              path: "BACK"
-          });
-          setModalOpen(true);
+        setModalConfig({
+          title: "권한 없음",
+          content: "수정 권한이 없습니다.",
+          path: "BACK"
+        });
+        setModalOpen(true);
       } else if (status === 404) {
-          if (code === "CATEGORY_NOT_FOUND") {
-            setCategoryError("존재하지 않는 카테고리입니다.");
-            categoryRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-          } else {
-             setModalConfig({
-              title: "오류 발생",
-              content: "존재하지 않는 게시글이거나 삭제된 게시글입니다.",
-              path: type === "BUY" ? "/board/buy" : "/board/bye"
-            });
-            setModalOpen(true);
-          }
-      } else if (status === 500) {
-           setModalConfig({
-              title: "서버 오류",
-              content: "서버 내부 오류가 발생했습니다.\n잠시 후 다시 시도해주세요.",
-              path: type === "BUY" ? "/board/buy" : "/board/bye"
+        if (code === "CATEGORY_NOT_FOUND") {
+          setCategoryError("존재하지 않는 카테고리입니다.");
+          categoryRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+        } else {
+          setModalConfig({
+            title: "오류 발생",
+            content: "존재하지 않는 게시글이거나 삭제된 게시글입니다.",
+            path: type === "BUY" ? "/board/buy" : "/board/bye"
           });
           setModalOpen(true);
+        }
+      } else if (status === 500) {
+        setModalConfig({
+          title: "서버 오류",
+          content: "서버 내부 오류가 발생했습니다.\n잠시 후 다시 시도해주세요.",
+          path: type === "BUY" ? "/board/buy" : "/board/bye"
+        });
+        setModalOpen(true);
       } else {
-          alert("오류가 발생했습니다. 다시 시도해주세요.");
+        alert("오류가 발생했습니다. 다시 시도해주세요.");
       }
     } finally {
-        setUploading(false);
+      setUploading(false);
     }
   };
 
@@ -383,13 +420,13 @@ const BoardUploadPage = () => {
           <section className="flex flex-col gap-4 py-3 font-bold border border-transparent border-b-grayscale-border">
             <div className="flex items-end justify-between">
               <h1 className="text-xl text-left">게시글 정보</h1>
-                {items.length === 0 && (
-                  <div className="flex items-center gap-1">
-                    <span className="text-xs font-medium text-red-500">
-                      * 사진을 1장 이상 등록해주세요
-                    </span>
-                  </div>
-                )}
+              {items.length === 0 && (
+                <div className="flex items-center gap-1">
+                  <span className="text-xs font-medium text-red-500">
+                    * 사진 또는 영상을 1개 이상 등록해주세요.
+                  </span>
+                </div>
+              )}
             </div>
 
             {/** 이미지 업로드 영역 */}
@@ -467,6 +504,7 @@ const BoardUploadPage = () => {
                 id="previews"
                 className="hidden"
                 multiple
+                accept="image/jpeg,image/png,video/mp4,video/quicktime,video/x-msvideo,video/x-matroska,video/webm"
                 onChange={handleAddFiles}
               />
             </div>
@@ -475,7 +513,7 @@ const BoardUploadPage = () => {
               <label htmlFor="title" className="text-left w-full flex justify-between">
                 <span>제목</span>
                 <span className={`text-xs font-normal ${title.length >= 30 ? "text-red-500" : "text-grayscale-default"}`}>
-                     ({title.length}/30)
+                  ({title.length}/30)
                 </span>
               </label>
               <input
@@ -494,7 +532,7 @@ const BoardUploadPage = () => {
               <label htmlFor="content" className="text-left w-full flex justify-between">
                 <span>내용</span>
                 <span className={`text-xs font-normal ${content.length >= 800 ? "text-red-500" : "text-grayscale-default"}`}>
-                     ({content.length}/800)
+                  ({content.length}/800)
                 </span>
               </label>
               <textarea
@@ -504,12 +542,12 @@ const BoardUploadPage = () => {
                 placeholder="내용을 입력해주세요."
                 className="p-3 min-h-[140px] max-h-[288px] overflow-y-auto resize-none border border-grayscale-light rounded-lg outline-none font-normal"
                 onChange={(e) => {
-                    setContent(e.currentTarget.value.slice(0, 800));
-                    // Auto-resize
-                    if (contentRef.current) {
-                        contentRef.current.style.height = "auto";
-                        contentRef.current.style.height = `${contentRef.current.scrollHeight}px`;
-                    }
+                  setContent(e.currentTarget.value.slice(0, 800));
+                  // Auto-resize
+                  if (contentRef.current) {
+                    contentRef.current.style.height = "auto";
+                    contentRef.current.style.height = `${contentRef.current.scrollHeight}px`;
+                  }
                 }}
               />
               {contentError && <p className="text-red-500 text-xs text-left px-1">{contentError}</p>}
@@ -580,7 +618,7 @@ const BoardUploadPage = () => {
           게시글 등록하기
         </Button>
       </div>
-      
+
       <SystemModal
         isOpen={modalOpen}
         onClose={handleModalClose}
