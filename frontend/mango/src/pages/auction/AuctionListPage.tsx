@@ -179,7 +179,7 @@ export default function AuctionListPage() {
             <button
               type="button"
               onClick={() => navigate("/auction/upload")}
-              className="rounded-full whitespace-nowrap text-primary-accent px-4 py-2 text-sm font-extrabold"
+              className="rounded-full whitespace-nowrap text-primary-accent px-4 py-2 text-sm font-extrabold cursor-pointer"
             >
               경매 등록
             </button>
