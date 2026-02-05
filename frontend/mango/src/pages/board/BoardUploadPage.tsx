@@ -549,47 +549,29 @@ const BoardUploadPage = () => {
       navigate(type === "BUY" ? "/board/buy" : "/board/bye", { replace: true });
     } catch (error: any) {
       setIsSubmitting(false);
-      console.error("게시글 등록 실패:", error);
-      alert("게시글 등록에 실패했습니다. 다시 시도해주세요.");
-      // API Error Handling
+      console.error("게시글 처리 실패:", error);
+
+      const serverMessage = error.response?.data?.message;
       const status = error.response?.status;
       const code = error.response?.data?.code;
 
-      if (status === 400) {
-        if (code === "MISSING_PARAMETER") {
-          alert("필수 항목이 누락되었습니다. 확인해주세요.");
-        } else if (code === "INVALID_PARAMETER") {
-          alert("입력 값이 유효하지 않습니다. (길이 초과 등)");
-        } else {
-          alert("입력 값을 확인해주세요.");
-        }
-      } else if (status === 401) {
-        // Global interceptor handles this
-      } else if (status === 403) {
-        // Global interceptor handles logout/redirect
-        // If you want a specific message for 403 (FORBIDDEN), you can keep it, 
-        // but current interceptor redirects to signin for both 401/403.
-      } else if (status === 404) {
-        if (code === "CATEGORY_NOT_FOUND") {
-          setCategoryError("존재하지 않는 카테고리입니다.");
-          categoryRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-        } else {
-          setModalConfig({
-            title: "오류 발생",
-            content: "존재하지 않는 게시글이거나 삭제된 게시글입니다.",
-            path: type === "BUY" ? "/board/buy" : "/board/bye"
-          });
-          setModalOpen(true);
-        }
+      if (serverMessage) {
+        alert(serverMessage);
+      } else {
+        alert("게시글 처리에 실패했습니다. 다시 시도해주세요.");
+      }
+
+      // 필수 항목 누락이나 특정 필드 에러에 대한 보조 처리
+      if (status === 404 && code === "CATEGORY_NOT_FOUND") {
+        setCategoryError("존재하지 않는 카테고리입니다.");
+        categoryRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
       } else if (status === 500) {
         setModalConfig({
           title: "서버 오류",
-          content: "서버 내부 오류가 발생했습니다.\n잠시 후 다시 시도해주세요.",
+          content: serverMessage || "서버 내부 오류가 발생했습니다.\n잠시 후 다시 시도해주세요.",
           path: type === "BUY" ? "/board/buy" : "/board/bye"
         });
         setModalOpen(true);
-      } else {
-        alert("오류가 발생했습니다. 다시 시도해주세요.");
       }
     } finally {
       setUploading(false);

@@ -63,26 +63,12 @@ const BidDetailPage = () => {
     }
   }, [isBidError, bidIdNum, queryClient, state]);
 
-  // Handle API Errors
   useEffect(() => {
     if (isBidError && bidError) {
       const err = bidError as any;
-      const code = err.response?.data?.code;
-      const status = err.response?.status;
-
-      // Ignore if currently recovering (unless it's a fatal error like 403/404 explicitly to be shown)
-      // But Usually recovery fixes 404 on delivery.
-      // The requested codes are: BID_NOT_FOUND, DELIVERY_NOT_FOUND (if critical), FORBIDDEN, BID_SELLER_NOT_FOUND
-
-      let message = "";
-
-      if (code === "BID_NOT_FOUND") message = "낙찰 정보를 찾을 수 없습니다.";
-      else if (code === "DELIVERY_NOT_FOUND") message = "배송 정보를 찾을 수 없습니다.";
-      else if (code === "FORBIDDEN" || status === 403) message = "접근 권한이 없습니다.";
-      else if (code === "BID_SELLER_NOT_FOUND") message = "판매자 정보를 찾을 수 없습니다.";
-
-      if (message) {
-        alert(message);
+      const serverMessage = err.response?.data?.message;
+      if (serverMessage) {
+        alert(serverMessage);
         navigate(-1);
       }
     }
@@ -138,9 +124,10 @@ const BidDetailPage = () => {
       alert(isUpdate ? "운송장 번호가 수정되었습니다." : "운송장 번호가 등록되었습니다.");
       queryClient.invalidateQueries({ queryKey: ['bid', bidIdNum] });
     },
-    onError: (err) => {
+    onError: (err: any) => {
       console.error(err);
-      alert("운송 정보 등록에 실패했습니다.");
+      const serverMessage = err.response?.data?.message;
+      alert(serverMessage || "운송 정보 등록에 실패했습니다.");
     }
   });
 
@@ -151,9 +138,10 @@ const BidDetailPage = () => {
       setEscrowStatus("SETTLED"); // Manually update status to reflect confirmed state immediately
       queryClient.invalidateQueries({ queryKey: ['bid', bidIdNum] });
     },
-    onError: (err) => {
+    onError: (err: any) => {
       console.error(err);
-      alert("구매 확정에 실패했습니다.");
+      const serverMessage = err.response?.data?.message;
+      alert(serverMessage || "구매 확정에 실패했습니다.");
     }
   });
 

@@ -32,6 +32,15 @@ type Props = {
 
 const formatKrw = (n: number) => `${n.toLocaleString()}원`;
 
+const formatOpenDate = (dateStr: string) => {
+  const date = new Date(dateStr);
+  const m = date.getMonth() + 1;
+  const d = date.getDate();
+  const h = date.getHours();
+  const min = String(date.getMinutes()).padStart(2, "0");
+  return `${m}월 ${d}일 ${h}:${min}`;
+};
+
 // function statusLabel(status: AuctionStatus) {
 function statusLabel(status: string) {
   switch (status?.toUpperCase()) {
@@ -297,17 +306,13 @@ export default function AuctionItemCard({
                         </span>
                       )}
                       {isReady && item.openAt && (
-                        <span className="text-xs text-primary-accent font-medium">
-                          공개 : {new Date(item.openAt).getHours()}시 {String(new Date(item.openAt).getMinutes()).padStart(2, "0")}분
+                        <span className="text-xs text-alert-error font-medium">
+                          {formatOpenDate(item.openAt)} 공개예정
                         </span>
                       )}
                     </div>
                   </div>
                 )}
-
-                <div className="text-xs font-semibold text-secondary-accent">
-                  {isReady ? `${item.reminderCount || 0}명 신청` : ""}
-                </div>
 
                 <div className="flex items-center gap-1">
                   {showLike && (
@@ -323,17 +328,22 @@ export default function AuctionItemCard({
                     </div>
                   )}
                   {isReady && showAlarm && (
-                    <Button
-                      size="sm"
-                      variant={alarmSet ? "default" : "primary"}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleSetAlarm(e);
-                      }}
-                      className="h-7 px-3 flex items-center justify-center rounded-lg border transition-colors text-[10px] font-bold border-primary-accent/30"
-                    >
-                      <BellIcon color={alarmSet ? "primary" : "white"} />
-                    </Button>
+                    <div className="flex flex-col items-end">
+                      <span className="text-[10px] font-semibold text-secondary-accent mb-0.5">
+                        {item.reminderCount || 0}명 신청 중
+                      </span>
+                      <Button
+                        size="sm"
+                        variant={alarmSet ? "default" : "primary"}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleSetAlarm(e);
+                        }}
+                        className="h-7 px-3 flex items-center justify-center rounded-lg border transition-colors text-[10px] font-bold border-primary-accent/30"
+                      >
+                        <BellIcon color={alarmSet ? "primary" : "white"} />
+                      </Button>
+                    </div>
                   )}
 
                   {(isOpened || isProgress) && (
@@ -441,8 +451,8 @@ export default function AuctionItemCard({
                   </span>
                 )}
                 {isReady && item.openAt && (
-                  <span className="text-xs text-primary-accent font-medium">
-                    공개 : {new Date(item.openAt).getHours()}시 {String(new Date(item.openAt).getMinutes()).padStart(2, "0")}분
+                  <span className="text-xs text-alert-error font-medium">
+                    {formatOpenDate(item.openAt)} 공개예정
                   </span>
                 )}
               </div>
@@ -464,17 +474,22 @@ export default function AuctionItemCard({
           {/* 하단 액션 버튼 (카드형은 꽉 차게) */}
           <div className="mt-3">
             {isReady && showAlarm && (
-              <Button
-                size="sm"
-                variant={alarmSet ? "default" : "primary"}
-                onClick={handleSetAlarm}
-                className="w-full h-8"
-              >
-                <div className="flex items-center justify-center gap-1">
-                  <BellIcon color={alarmSet ? "primary" : "white"} />
-                  <span>{alarmSet ? "알림신청 완료" : "알림신청"}</span>
-                </div>
-              </Button>
+              <div className="flex flex-col items-end">
+                <span className="text-xs font-semibold text-secondary-accent mb-1">
+                  {item.reminderCount || 0}명 신청 중
+                </span>
+                <Button
+                  size="sm"
+                  variant={alarmSet ? "default" : "primary"}
+                  onClick={handleSetAlarm}
+                  className="w-full h-8"
+                >
+                  <div className="flex items-center justify-center gap-1">
+                    <BellIcon color={alarmSet ? "primary" : "white"} />
+                    <span>{alarmSet ? "알림신청 완료" : "알림신청"}</span>
+                  </div>
+                </Button>
+              </div>
             )}
 
             {(isOpened || isProgress) && (

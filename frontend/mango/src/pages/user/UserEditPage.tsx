@@ -110,9 +110,15 @@ const UserEditPage: React.FC = () => {
       } else {
         setNicknameMessage("이미 사용 중인 닉네임입니다.");
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
-      alert("중복 확인 중 오류가 발생했습니다.");
+      const serverMessage = err.response?.data?.message;
+      if (err.response?.status === 409) {
+        setIsAvailable(false);
+        setNicknameMessage(serverMessage || "이미 사용 중인 닉네임입니다.");
+      } else {
+        alert(serverMessage || "중복 확인 중 오류가 발생했습니다.");
+      }
     }
   };
 
@@ -349,9 +355,10 @@ const UserEditPage: React.FC = () => {
         useAuthStore.getState().setUserInfo(updatedUser);
       }
       navigate(`/user/${profileUserId}`, { replace: true });
-    } catch (err) {
+    } catch (err: any) {
       console.error("Failed to update profile", err);
-      alert("프로필 수정에 실패했습니다.");
+      const serverMessage = err.response?.data?.message;
+      alert(serverMessage || "프로필 수정에 실패했습니다.");
     } finally {
       setIsLoading(false);
       setIsSubmitting(false);
