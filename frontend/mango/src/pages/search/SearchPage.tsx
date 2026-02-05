@@ -98,21 +98,33 @@ const SearchPage = () => {
             
             <main className="flex-1 max-w-5xl mx-auto w-full px-4 pt-4">
                 {/* 탭 메뉴 */}
-                <div className="flex gap-2 mb-4 border-b border-grayscale-light">
+                <div className="flex mb-4 border-b border-grayscale-light">
                     <button 
-                        className={`pb-2 px-1 flex-1 text-center font-medium ${activeUiTab === "auction" ? "border-b-2 border-primary-main text-black" : "text-grayscale-warm"}`}
+                        className={`pb-2 pt-3 px-4 flex-1 text-center font-medium transition-all ${
+                            activeUiTab === "auction" 
+                            ? "text-black bg-primary-main" 
+                            : "text-grayscale-warm hover:text-grayscale-dark"
+                        }`}
                         onClick={() => handleTabChange("auction")}
                     >
                         경매
                     </button>
                     <button 
-                         className={`pb-2 px-1 flex-1 text-center font-medium ${activeUiTab === "buy" ? "border-b-2 border-primary-main text-black" : "text-grayscale-warm"}`}
+                         className={`pb-2 pt-3 px-4 flex-1 text-center font-medium transition-all ${
+                            activeUiTab === "buy" 
+                            ? "text-black bg-primary-main" 
+                            : "text-grayscale-warm hover:text-grayscale-dark"
+                        }`}
                          onClick={() => handleTabChange("buy")}
                     >
                         살까말까
                     </button>
                     <button 
-                         className={`pb-2 px-1 flex-1 text-center font-medium ${activeUiTab === "bye" ? "border-b-2 border-primary-main text-black" : "text-grayscale-warm"}`}
+                         className={`pb-2 pt-3 px-4 flex-1 text-center font-medium transition-all ${
+                            activeUiTab === "bye" 
+                            ? "text-black bg-primary-main" 
+                            : "text-grayscale-warm hover:text-grayscale-dark"
+                        }`}
                          onClick={() => handleTabChange("bye")}
                     >
                         버릴까말까
