@@ -104,10 +104,10 @@ public class BidServiceImpl implements BidService {
         Delivery delivery = deliveryRepository.findByBidId(bidId)
             .orElseThrow(()-> new CustomException(ErrorCode.DELIVERY_NOT_FOUND));
 
-        boolean isDeliveryExist = delivery.getCourier()==null && delivery.getTrackingNumber()==null;
+        boolean isDeliveryExist = (delivery.getCourier()==null) && (delivery.getTrackingNumber()==null);
 
         NotificationCode type = NotificationCode.DELIVERY_NEW;
-        if(isDeliveryExist){
+        if(!isDeliveryExist){
             type = NotificationCode.DELIVERY_UPDATE;
         }
 
