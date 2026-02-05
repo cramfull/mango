@@ -7,7 +7,7 @@ import CameraIcon from "/icons/user/camera.svg";
 import Button from "../../components/buttons/Button";
 import { getUsers, patchUser } from "../../service/core/users/fetchUsers";
 import { checkNickname } from "../../service/core/users/fetchNickname";
-import { postMedia } from "../../service/media/fetchMedia";
+import { postMedia, getMediaDetail } from "../../service/media/fetchMedia";
 import useAuthStore from "../../store/auth/useAuthStore";
 import { jwtDecode } from "jwt-decode";
 
@@ -38,6 +38,7 @@ const UserEditPage: React.FC = () => {
   // Image Upload State
   const [uploadedMediaId, setUploadedMediaId] = useState<number | undefined>(undefined);
   const [isImageUploading, setIsImageUploading] = useState(false);
+  const [isMediaProcessing, setIsMediaProcessing] = useState(false);
 
   // Validation States
   const [isAvailable, setIsAvailable] = useState<boolean | null>(null);
@@ -63,9 +64,6 @@ const UserEditPage: React.FC = () => {
           setNickname(data.nickname);
           setDescription(data.description || "");
           setPreviewImage(data.profileImage || null);
-          // If there's an existing profile image, we should consider it "uploaded"
-          // This assumes the backend returns the mediaId or we can derive it.
-          // For now, we'll just set the preview. The new logic will handle new uploads.
         }
       } catch (err) {
         console.error("Failed to load profile", err);
@@ -119,11 +117,44 @@ const UserEditPage: React.FC = () => {
   const fileRef = useRef<HTMLInputElement | null>(null);
   const openPicker = () => fileRef.current?.click();
 
+  const pollMediaStatus = async (mediaId: number): Promise<string> => {
+    // 0.5초 간격으로 최대 20번(10초) 확인
+    for (let i = 0; i < 20; i++) {
+      try {
+        const detail = await getMediaDetail(mediaId);
+        if (detail.status === "COMPLETED") {
+          return detail.thumbnailPath || detail.path;
+        }
+        if (detail.status === "FAILED") {
+          throw new Error("처리 실패");
+        }
+      } catch (e) {
+        console.warn("Polling error", e);
+      }
+      await new Promise((res) => setTimeout(res, 500));
+    }
+    throw new Error("처리 시간 초과");
+  };
+
   const onFileChange: React.ChangeEventHandler<HTMLInputElement> = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    // 1. Extension Check
+    // 1. File Size Check
+    if (file.size === 0) {
+      alert("빈 파일은 업로드할 수 없습니다.");
+      e.target.value = "";
+      return;
+    }
+
+    const MAX_SIZE = 10 * 1024 * 1024; // 10MB
+    if (file.size > MAX_SIZE) {
+      alert("파일 크기가 너무 큽니다. 프로필 이미지는 10MB 이하의 파일만 업로드 가능합니다.");
+      e.target.value = "";
+      return;
+    }
+
+    // 2. Extension Check
     const validTypes = ["image/jpeg", "image/png", "image/jpg"];
     if (!validTypes.includes(file.type)) {
       alert("이미지 파일(JPG, PNG)만 업로드 가능합니다.");
@@ -131,15 +162,13 @@ const UserEditPage: React.FC = () => {
       return;
     }
 
-    // 2. Magic Number Check (Real content validation)
+    // 3. Magic Number Check (Real content validation)
     const isValidSignature = await new Promise<boolean>((resolve) => {
       const reader = new FileReader();
       reader.onloadend = (evt) => {
         if (!evt.target?.result) return resolve(false);
         const arr = new Uint8Array(evt.target.result as ArrayBuffer).subarray(0, 4);
         const header = Array.from(arr).map(byte => byte.toString(16).padStart(2, "0")).join("");
-
-        // FF D8 FF (JPEG), 89 50 4E 47 (PNG)
         if (header.startsWith("ffd8") || header === "89504e47") {
           resolve(true);
         } else {
@@ -151,17 +180,29 @@ const UserEditPage: React.FC = () => {
     });
 
     if (!isValidSignature) {
-      alert("올바르지 않은 이미지 파일입니다.");
+      alert("올바르지 않은 이미지 헤더를 가진 파일입니다.");
       e.target.value = "";
       return;
     }
 
-    // Preview
-    const reader = new FileReader();
-    reader.onload = () => {
-      setPreviewImage(String(reader.result));
-    };
-    reader.readAsDataURL(file);
+    // 4. Image Rendering Check (Broken image check)
+    const isValidImage = await new Promise<boolean>((resolve) => {
+      const img = new Image();
+      img.onload = () => resolve(true);
+      img.onerror = () => resolve(false);
+      img.src = URL.createObjectURL(file);
+    });
+
+    if (!isValidImage) {
+      alert("깨진 이미지 파일이거나 읽을 수 없는 이미지입니다.");
+      e.target.value = "";
+      return;
+    }
+
+    // Preview: Show local blob URL immediately
+    const localUrl = URL.createObjectURL(file);
+    setPreviewImage(localUrl);
+    setIsMediaProcessing(true);
 
     // Immediate Upload
     try {
@@ -169,12 +210,29 @@ const UserEditPage: React.FC = () => {
       const uploadedIds = await postMedia([file]);
       if (uploadedIds && uploadedIds.length > 0) {
         setUploadedMediaId(uploadedIds[0]);
+        // Start Polling in background
+        pollMediaStatus(uploadedIds[0])
+          .then((finalUrl) => {
+            // Replace local blob with final server URL
+            setPreviewImage(finalUrl);
+            URL.revokeObjectURL(localUrl);
+          })
+          .catch((err) => {
+            console.error("Polling failed", err);
+            alert("이미지 처리에 실패했습니다.");
+            setUploadedMediaId(undefined);
+            URL.revokeObjectURL(localUrl);
+          })
+          .finally(() => {
+            setIsMediaProcessing(false);
+          });
       }
     } catch (err) {
       console.error("Image upload failed", err);
       alert("이미지 업로드에 실패했습니다.");
-      setPreviewImage(null); // Revert preview on failure
-      setUploadedMediaId(undefined); // Clear uploaded ID
+      setUploadedMediaId(undefined);
+      setIsMediaProcessing(false);
+      URL.revokeObjectURL(localUrl);
     } finally {
       setIsImageUploading(false);
       e.target.value = ""; // Reset input
@@ -183,18 +241,13 @@ const UserEditPage: React.FC = () => {
 
   // Save Logic
   const isNicknameChanged = nickname !== initialNickname;
-  // If changed, must be format valid AND (available checked TRUE). If not changed, just valid format is enough.
+  // Non-blocking canSave: Removed !isImageUploading
   const canSave =
-    !isImageUploading &&
     isNicknameFormatValid &&
     (!isNicknameChanged || (isNicknameChanged && isAvailable === true));
 
   const handleDone = async () => {
     if (!canSave) {
-      if (isImageUploading) {
-        alert("이미지 업로드 중입니다. 잠시만 기다려주세요.");
-        return;
-      }
       if (isNicknameChanged && isAvailable !== true) {
         alert("닉네임 중복 확인을 진행해주세요.");
         return;
@@ -203,19 +256,35 @@ const UserEditPage: React.FC = () => {
       return;
     }
 
-    try {
-      // Use the already uploaded mediaId
-      await patchUser(nickname, description, uploadedMediaId);
+    // If still uploading or processing, wait
+    if (isImageUploading || isMediaProcessing) {
+      // Show loading or wait
+      setIsLoading(true);
+      // Simple wait loop
+      let checkCount = 0;
+      while ((isImageUploading || isMediaProcessing) && checkCount < 20) {
+        await new Promise((res) => setTimeout(res, 500));
+        checkCount++;
+      }
+      if (isImageUploading || isMediaProcessing) {
+        setIsLoading(false);
+        alert("이미지 처리가 지연되고 있습니다. 잠시 후 다시 시도해 주세요.");
+        return;
+      }
+    }
 
+    try {
+      await patchUser(nickname, description, uploadedMediaId);
       const updatedUser = await getUsers(String(profileUserId), true);
       if (updatedUser) {
         useAuthStore.getState().setUserInfo(updatedUser);
       }
-
       navigate(`/user/${profileUserId}`, { replace: true });
     } catch (err) {
       console.error("Failed to update profile", err);
       alert("프로필 수정에 실패했습니다.");
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -223,6 +292,7 @@ const UserEditPage: React.FC = () => {
 
   const getProfileSrc = (src: string | null) => {
     if (!src) return DefaultProfileIcon;
+    if (src.startsWith("blob:")) return src; // Show local preview
     if (src.startsWith("data:")) return src;
     if (src.startsWith("http")) return src;
     return `https://${src}`;
