@@ -193,8 +193,7 @@ const BoardUploadPage = () => {
       } else if (status === 413) { // FILE_SIZE_EXCEEDED (System Limit 1GB)
         alert("전체 업로드 용량이 시스템 제한(1GB)을 초과했습니다.");
       } else if (status === 401) { // UNAUTHORIZED
-        alert("로그인이 필요합니다.");
-        navigate("/auth/signin");
+        // Global interceptor handles this
       } else if (status === 500) { // MEDIA_UPLOAD_FAILED
         alert("서버 오류로 파일 저장에 실패했습니다.");
       } else {
@@ -367,19 +366,11 @@ const BoardUploadPage = () => {
           alert("입력 값을 확인해주세요.");
         }
       } else if (status === 401) {
-        setModalConfig({
-          title: "인증 필요",
-          content: "로그인이 필요한 서비스입니다.\n로그인 페이지로 이동합니다.",
-          path: "/auth/signin"
-        });
-        setModalOpen(true);
+        // Global interceptor handles this
       } else if (status === 403) {
-        setModalConfig({
-          title: "권한 없음",
-          content: "수정 권한이 없습니다.",
-          path: "BACK"
-        });
-        setModalOpen(true);
+        // Global interceptor handles logout/redirect
+        // If you want a specific message for 403 (FORBIDDEN), you can keep it, 
+        // but current interceptor redirects to signin for both 401/403.
       } else if (status === 404) {
         if (code === "CATEGORY_NOT_FOUND") {
           setCategoryError("존재하지 않는 카테고리입니다.");
