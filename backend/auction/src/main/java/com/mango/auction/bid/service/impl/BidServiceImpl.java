@@ -1,6 +1,8 @@
 package com.mango.auction.bid.service.impl;
 
 
+import com.mango.auction.auction.constant.AuctionSortType;
+import com.mango.auction.auction.dto.request.AuctionRequestDto;
 import com.mango.auction.auction.dto.response.AuctionSimpleResponseDto;
 import com.mango.auction.auction.entity.Auction;
 import com.mango.auction.balance.entity.AdminBalanceHistory;
@@ -155,25 +157,33 @@ public class BidServiceImpl implements BidService {
 
     @Override
     public CursorPageResponseDto<AuctionSimpleResponseDto> getUsersBids(Long userId,
-        CursorRequestDto cursorRequestDto) {
+        AuctionRequestDto auctionRequestDto) {
         User user = userRepository.findById(userId)
             .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
 
-        List<AuctionSimpleResponseDto> contents = bidRepository.findAllUsersBids(userId, cursorRequestDto);
+        List<AuctionSimpleResponseDto> auctions = bidRepository.findAllUsersBids(userId, auctionRequestDto);
 
-        boolean hasNext = contents.size() > cursorRequestDto.size();
-        if (hasNext) {
-            contents.remove(cursorRequestDto.size().intValue());
+        boolean hasNext = auctions.size() > auctionRequestDto.size();
+        List<AuctionSimpleResponseDto> contents = hasNext ? auctions.subList(0, auctionRequestDto.size()) : auctions;
+
+        if (contents.isEmpty()) {
+            return new CursorPageResponseDto<>(
+                new CursorInfo(false, null, null),
+                new SortInfo(auctionRequestDto.by().name(), "SERVER_DEFAULT"),
+                List.of()
+            );
         }
 
-        Long nextCursorId = null;
-        if (hasNext && !contents.isEmpty()) {
-            AuctionSimpleResponseDto lastItem = contents.get(contents.size() - 1);
-            nextCursorId = lastItem.bid().id();
-        }
-        return CursorPageResponseDto.of(
-            CursorInfo.of(hasNext, nextCursorId, null),
-            new SortInfo("createdAt", "desc"),
+        AuctionSimpleResponseDto lastItem = contents.get(contents.size() - 1);
+        AuctionSortType sortType = auctionRequestDto.by();
+
+        return new CursorPageResponseDto<>(
+            new CursorInfo(
+                hasNext,
+                lastItem.bid().id(),
+                sortType.getValueExtractor().apply(lastItem)
+            ),
+            new SortInfo(sortType.name(), "SERVER_DEFAULT"),
             contents
         );
     }

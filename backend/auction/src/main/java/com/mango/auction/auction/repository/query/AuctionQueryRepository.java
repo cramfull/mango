@@ -1,6 +1,8 @@
 package com.mango.auction.auction.repository.query;
 
 import com.mango.auction.auction.dto.query.AuctionStatusUpdateDto;
+import com.mango.auction.auction.dto.request.AuctionLikeRequestDto;
+import com.mango.auction.auction.dto.request.AuctionReminderRequestDto;
 import com.mango.auction.auction.dto.request.AuctionRequestDto;
 import com.mango.auction.auction.dto.response.AuctionDetailResponseDto;
 import com.mango.auction.auction.dto.response.AuctionLikeResponseDto;
@@ -23,14 +25,14 @@ public interface AuctionQueryRepository {
         AuctionRequestDto auctionRequestDto);
 
     List<AuctionLikeResponseDto> findAllLikesWithCursor(Long userId,
-        CursorRequestDto cursorRequestDto);
+        AuctionLikeRequestDto auctionLikeRequestDto);
 
     @Deprecated
     List<RecentAuctionResponseDto> findAllRecentWithCursor(Long userId,
         CursorRequestDto cursorRequestDto);
 
     List<AuctionReminderResponseDto> findAllReminderWithCursor(Long userId,
-        CursorRequestDto cursorRequestDto);
+        AuctionReminderRequestDto auctionReminderRequestDto);
 
     List<AuctionStatusUpdateDto> updateAndGetAuctionStatus(LocalDateTime now);
 
