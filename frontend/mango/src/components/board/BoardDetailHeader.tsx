@@ -95,7 +95,7 @@ export default function BoardDetailHeader({
         >
           <div className="w-10 h-10 rounded-full overflow-hidden bg-grayscale-light">
             <img
-              src={normalizeUrl(avatarUrl, "/icons/user/defaultProfile.svg")}
+              src={avatarUrl ? normalizeUrl(avatarUrl) : "/icons/user/defaultProfile.svg"}
               alt="author"
               className="w-full h-full object-cover"
             />
