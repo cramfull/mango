@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import auctionBanner from "../assets/banner/auctionBanner.svg";
+import buyBanner from "../assets/banner/buyBanner.svg";
+import byeBanner from "../assets/banner/byeBanner.svg";
 
 type HeroSlide = {
   id: string;
@@ -16,26 +19,26 @@ export default function HeroBanner() {
     () => [
       {
         id: "h1",
-        img: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=1600&q=60",
-        titleTop: "진행 예정인",
-        titleMain: "HOT한 경매",
-        emoji: "🔥",
+        img: auctionBanner,
+        titleTop: "",
+        titleMain: "",
+        emoji: "",
         path: "/auction",
       },
       {
         id: "h2",
-        img: "https://images.unsplash.com/photo-1526170375885-4d8ecf77b99f?auto=format&fit=crop&w=1600&q=60",
-        titleTop: "이 물건,",
-        titleMain: "살까 말까?",
-        emoji: "🤔",
+        img: buyBanner,
+        titleTop: "",
+        titleMain: "",
+        emoji: "",
         path: "/board/buy",
       },
       {
         id: "h3",
-        img: "https://images.unsplash.com/photo-1512436991641-6745cdb1723f?auto=format&fit=crop&w=1600&q=60",
-        titleTop: "버리기 전에",
-        titleMain: "한 번 물어보기",
-        emoji: "👥💬",
+        img: byeBanner,
+        titleTop: "",
+        titleMain: "",
+        emoji: "",
         path: "/board/bye",
       },
     ],
