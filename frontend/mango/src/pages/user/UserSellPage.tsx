@@ -1,10 +1,14 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { getUserAuctionList } from "../../service/auction/user/fetchUserAuction";
 import useIsApp from "./UserPageApp";
 import AuctionItemCard from "../../components/auction/AuctionItemCard";
-import { getUserAuctionList } from "../../service/auction/user/fetchUserAuction";
+import {
+  deleteAuctionLike,
+  postAuctionLike,
+} from "../../service/auction/auctions/fetchAuctionLike";
 import type { ContentType } from "../../type/auction/auctions/auctionListType";
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 
 type SellingTab = "BEFORE" | "AFTER";
 
@@ -72,6 +76,7 @@ export default function SellingHistoryPage() {
   const isApp = useIsApp(768);
   const { userId } = useParams();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const observerRef = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState<SellingTab>("BEFORE");
 
@@ -124,6 +129,19 @@ export default function SellingHistoryPage() {
       .map(applyOpenedRule);
   }, [data, tab]);
 
+  const handleToggleLike = async (item: ContentType) => {
+    try {
+      if (item.isLiked) {
+        await deleteAuctionLike(item.id);
+      } else {
+        await postAuctionLike(item.id);
+      }
+      queryClient.invalidateQueries({ queryKey: ["userAuctions", userId] });
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
   const emptyText = "판매내역이 없습니다.";
 
   return (
@@ -152,6 +170,7 @@ export default function SellingHistoryPage() {
               >
                 <AuctionItemCard 
                     item={item} 
+                    onToggleLike={handleToggleLike}
                     variant="list" 
                     onClick={(clicked) => {
                         if (clicked.auctionStatus === "SOLD" && clicked.bid?.id) {

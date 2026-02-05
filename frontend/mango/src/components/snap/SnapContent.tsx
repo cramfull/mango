@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useState, forwardRef, memo } from "react";
 import { useInView } from "react-intersection-observer";
+import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import VideoPlayer from "../carousel/VideoPlayer";
 import { normalizeUrl } from "../../utils/urlUtils";
-import type { ContentItem } from "../../type/snap/snapType";
+import type { ContentItem, MixedContentResponse } from "../../type/snap/snapType";
 import type { AuctionData } from "../../type/snap/auctionSnapType";
 import type { BoardData } from "../../type/snap/boardSnapType";
 import {
@@ -32,6 +33,8 @@ import useAuthStore from "../../store/auth/useAuthStore";
 const SnapContent = forwardRef<HTMLElement, { content: ContentItem }>(
   ({ content }, ref) => {
     const navigate = useNavigate();
+    const queryClient = useQueryClient();
+    const { userType } = useAuthStore();
     const { ref: inViewRef, inView } = useInView({
       threshold: 0.7,
     });
@@ -66,6 +69,37 @@ const SnapContent = forwardRef<HTMLElement, { content: ContentItem }>(
     const [isReminded, setIsReminded] = useState(
       isAuction ? (data as AuctionData).isReminder : false,
     );
+
+    // [New] prop 변경 시 로컬 상태 동기화 (상세 페이지 다녀왔을 때 대응)
+    useEffect(() => {
+      setIsLiked(isAuction ? (data as AuctionData).isLiked : false);
+      setIsReminded(isAuction ? (data as AuctionData).isReminder : false);
+      setBoardVoteData(!isAuction ? (data as BoardData).vote : null);
+    }, [data, isAuction]);
+
+    // 캐시 동기화 함수
+    const updateCache = (updater: (item: any) => any) => {
+      queryClient.setQueryData<InfiniteData<MixedContentResponse>>(
+        ["snapList", userType],
+        (oldData) => {
+          if (!oldData) return oldData;
+          return {
+            ...oldData,
+            pages: oldData.pages.map((page) => ({
+              ...page,
+              contents: page.contents.map((c) => {
+                const cId = c.type === "AUCTION" ? (c.content as AuctionData).id : (c.content as BoardData).boardId;
+                const currentId = isAuction ? auctionData?.id : boardData?.boardId;
+                if (c.type === content.type && cId === currentId) {
+                  return { ...c, content: updater(c.content) };
+                }
+                return c;
+              }),
+            })),
+          };
+        },
+      );
+    };
 
     // 타입 가드를 사용한 안전한 타입 캐스팅
     const auctionData = (isAuction ? data : null) as AuctionData | null;
@@ -108,6 +142,7 @@ const SnapContent = forwardRef<HTMLElement, { content: ContentItem }>(
           await postAuctionLike(auctionData.id);
         }
         setIsLiked(nextValue);
+        updateCache((prev) => ({ ...prev, isLiked: nextValue }));
       } catch (err) {
         console.error("찜하기 실패", err);
       }
@@ -124,6 +159,7 @@ const SnapContent = forwardRef<HTMLElement, { content: ContentItem }>(
           await postAuctionReminder(auctionData.id);
         }
         setIsReminded(!isReminded);
+        updateCache((prev) => ({ ...prev, isReminder: !isReminded }));
       } catch (err) {
         console.error("알림 신청 실패", err);
       }
@@ -148,15 +184,24 @@ const SnapContent = forwardRef<HTMLElement, { content: ContentItem }>(
           updatedVote = await updateBoardVote(boardData.boardId, agree);
         }
 
+        const newMyChoice = agree === currentChoice ? null : agree;
         setBoardVoteData((prev) =>
           prev
             ? {
                 ...prev,
                 ...(updatedVote || {}),
-                myChoice: agree === currentChoice ? null : agree,
+                myChoice: newMyChoice,
               }
             : null,
         );
+        updateCache((prev) => ({
+          ...prev,
+          vote: {
+            ...prev.vote,
+            ...(updatedVote || {}),
+            myChoice: newMyChoice,
+          },
+        }));
       } catch (err) {
         console.error("투표 처리 실패", err);
       }
@@ -411,7 +456,6 @@ const SnapContent = forwardRef<HTMLElement, { content: ContentItem }>(
           <div className="flex flex-col items-center gap-1">
             <LinkButton
               title={data.title}
-              text={isAuction ? auctionData?.description : boardData?.content}
               url={
                 isAuction
                   ? `${window.location.origin}/auction/detail/${auctionData?.id}`
