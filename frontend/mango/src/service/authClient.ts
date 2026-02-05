@@ -57,11 +57,15 @@ authClient.interceptors.response.use(
         processQueue(null, newToken);
         originalRequest.headers.Authorization = "Bearer " + newToken;
         return authClient(originalRequest); // 원래 요청 재시도
-      } catch (refreshError) {
+      } catch (refreshError: any) {
         const { logout } = useAuthStore.getState();
         logout();
 
-        window.location.href = "/auth/signin";
+        // 로그아웃 요청 자체가 실패한 경우에는 알림을 띄우지 않음
+        if (!refreshError.config?.url?.includes("/auth/logout")) {
+          alert("로그인이 필요한 서비스입니다.");
+        }
+        window.location.replace("/auth/signin");
 
         return Promise.reject(refreshError);
       } finally {

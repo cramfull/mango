@@ -4,6 +4,7 @@ import {
   RouterProvider,
 } from "react-router-dom";
 import App from "../App";
+import ProtectedRoute from "../components/auth/ProtectedRoute";
 import MainPage from "../pages/Main";
 import SignupPage from "../pages/auth/signup/SignupPage";
 import SigninPage from "../pages/auth/signin/SigninPage";
@@ -74,8 +75,8 @@ const router = createBrowserRouter([
     element: <AuctionLayout />,
     children: [
       { index: true, element: <AuctionListPage /> },
-      { path: "upload", element: <AuctionUploadPage /> },
-      { path: "edit/:id", element: <AuctionEditPage /> },
+      { path: "upload", element: <ProtectedRoute><AuctionUploadPage /></ProtectedRoute> },
+      { path: "edit/:id", element: <ProtectedRoute><AuctionEditPage /></ProtectedRoute> },
       { path: "detail/:id", element: <AuctionDetailPage /> },
     ],
   },
@@ -87,16 +88,16 @@ const router = createBrowserRouter([
         path: ":userId",
         children: [
           { index: true, element: <UserPage /> },
-          { path: "edit", element: <UserEditPage /> },
-          { path: "likes", element: <UserLikedPage /> },
-          { path: "sells", element: <UserSellPage /> },
-          { path: "buys", element: <UserBuyPage /> },
-          { path: "posts", element: <UserPostsPage /> },
-          { path: "recent-auctions", element: <UserRecentAucPage /> },
-          { path: "recent-posts", element: <UserRecentPostsPage /> },
-          { path: "noti-auctions", element: <UserNotiAucPage /> },
-          { path: "settings", element: <UserSettingsPage /> },
-          { path: "settings/address", element: <AddressManagePage /> },
+          { path: "edit", element: <ProtectedRoute><UserEditPage /></ProtectedRoute> },
+          { path: "likes", element: <ProtectedRoute><UserLikedPage /></ProtectedRoute> },
+          { path: "sells", element: <ProtectedRoute><UserSellPage /></ProtectedRoute> },
+          { path: "buys", element: <ProtectedRoute><UserBuyPage /></ProtectedRoute> },
+          { path: "posts", element: <ProtectedRoute><UserPostsPage /></ProtectedRoute> },
+          { path: "recent-auctions", element: <ProtectedRoute><UserRecentAucPage /></ProtectedRoute> },
+          { path: "recent-posts", element: <ProtectedRoute><UserRecentPostsPage /></ProtectedRoute> },
+          { path: "noti-auctions", element: <ProtectedRoute><UserNotiAucPage /></ProtectedRoute> },
+          { path: "settings", element: <ProtectedRoute><UserSettingsPage /></ProtectedRoute> },
+          { path: "settings/address", element: <ProtectedRoute><AddressManagePage /></ProtectedRoute> },
         ],
       },
     ],
@@ -108,7 +109,7 @@ const router = createBrowserRouter([
       { path: "buy", element: <BuyBoardListPage /> },
       { path: "bye", element: <ByeBoardListPage /> },
 
-      { path: "upload", element: <BoardUploadPage /> },
+      { path: "upload", element: <ProtectedRoute><BoardUploadPage /></ProtectedRoute> },
 
       { path: "detail/:boardId", element: <BoardDetailPage /> },
     ],
@@ -121,7 +122,7 @@ const router = createBrowserRouter([
       // { index: true, element: <BidListPage /> },
 
       // 낙찰 상세(구매자/판매자 공용: role에 따라 화면 분기)
-      { path: "detail/:bidId", element: <BidDetailPage /> },
+      { path: "detail/:bidId", element: <ProtectedRoute><BidDetailPage /></ProtectedRoute> },
     ],
   },
   {
@@ -129,15 +130,15 @@ const router = createBrowserRouter([
     element: <MoneyLayout />,
     children: [
       // 망고머니 상세 / 내역 페이지
-      { index: true, element: <MoneyDetailPage /> },
+      { index: true, element: <ProtectedRoute><MoneyDetailPage /></ProtectedRoute> },
 
       // 인출
-      { path: "withdraw", element: <MoneyWithdrawPage /> },
+      { path: "withdraw", element: <ProtectedRoute><MoneyWithdrawPage /></ProtectedRoute> },
 
       // 충전
       {
         path: "charge",
-        element: <MoneyChargePage />,
+        element: <ProtectedRoute><MoneyChargePage /></ProtectedRoute>,
       },
     ],
   },
@@ -147,15 +148,15 @@ const router = createBrowserRouter([
     path: "notifications",
     element: <App />,
     children: [
-        { index: true, element: <NotificationPage /> }
+      { index: true, element: <NotificationPage /> }
     ]
   },
   {
-      path: "search",
-      element: <SearchPage />,
+    path: "search",
+    element: <SearchPage />,
   },
   {
-  path: "snap",
+    path: "snap",
     element: <SnapPage />,
   },
 ]);

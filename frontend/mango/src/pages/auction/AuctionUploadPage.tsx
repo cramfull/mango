@@ -5,7 +5,6 @@ import useCategories from "../../hooks/useCategories";
 import { postMedia, getMediaDetail } from "../../service/media/fetchMedia";
 import postAuction from "../../service/auction/auctions/fetchAuctionRegister";
 import { useNavigate } from "react-router-dom";
-import useAuthStore from "../../store/auth/useAuthStore";
 import { postAssistant } from "../../service/ai/fetchAssistant";
 
 interface PreviewProps {
@@ -20,14 +19,6 @@ type UploadItem = {
 
 const AuctionUploadPage = () => {
   const navigate = useNavigate();
-  const { accessToken } = useAuthStore();
-
-  useEffect(() => {
-    if (!accessToken) {
-      alert("로그인이 필요한 서비스입니다.");
-      navigate("/auth/signin", { replace: true });
-    }
-  }, [accessToken, navigate]);
 
   //#region 상태 관리
   const [isDisabled, setIsDisabled] = useState(true);
@@ -53,7 +44,7 @@ const AuctionUploadPage = () => {
   const [dateError, setDateError] = useState("");
   const [startPriceError, setStartPriceError] = useState("");
   const [minPriceError, setMinPriceError] = useState("");
-  
+
   // Refs
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
 
@@ -141,29 +132,29 @@ const AuctionUploadPage = () => {
       setIsAiLoading(true);
       // 1. Get detail of the first media (representative image)
       const mediaDetail = await getMediaDetail(mediaIds[0]);
-      
+
       // 2. Fetch AI draft
       const draft = await postAssistant(mediaDetail.path);
 
       // 3. Update Title & Content (Truncate if necessary)
       setTitle(draft.title.slice(0, 30));
       setDescription(draft.content.slice(0, 800));
-      
+
       // Auto-resize textarea after AI draft content fill
       if (descriptionRef.current) {
-         // Tiny delay/tick to allow value update (though React updates state async, ref might need to be set in effect, but usually manual DOM manipulation needs to follow render. For now, we rely on user interaction mostly, but for AI draft it might not auto-resize immediately without effect. However, user didn't critically request AI behavior fix, just input behavior. I will stick to basic requirements first.)
-         setTimeout(() => {
-             if(descriptionRef.current) {
-                 descriptionRef.current.style.height = "auto";
-                 descriptionRef.current.style.height = `${descriptionRef.current.scrollHeight}px`;
-             }
-         }, 0);
+        // Tiny delay/tick to allow value update (though React updates state async, ref might need to be set in effect, but usually manual DOM manipulation needs to follow render. For now, we rely on user interaction mostly, but for AI draft it might not auto-resize immediately without effect. However, user didn't critically request AI behavior fix, just input behavior. I will stick to basic requirements first.)
+        setTimeout(() => {
+          if (descriptionRef.current) {
+            descriptionRef.current.style.height = "auto";
+            descriptionRef.current.style.height = `${descriptionRef.current.scrollHeight}px`;
+          }
+        }, 0);
       }
 
       // 4. Map Category
       if (draft.category && categories) {
         // Find category by name (trimming whitespace and standardizing)
-        const matched = categories.find((c: any) => 
+        const matched = categories.find((c: any) =>
           c.name.replace(/\s+/g, "") === draft.category.replace(/\s+/g, "") ||
           draft.category.includes(c.name) ||
           c.name.includes(draft.category)
@@ -270,7 +261,7 @@ const AuctionUploadPage = () => {
       }
     }
 
-    const isFormFilled = 
+    const isFormFilled =
       items.length > 0 &&
       items[0].preview.FileType === "IMAGE" &&
       !!title.trim() &&
@@ -278,7 +269,7 @@ const AuctionUploadPage = () => {
       !!selected &&
       !!startDate &&
       startPrice > 0;
-    
+
     setIsDisabled(!isFormFilled || !isValid || uploading || isAiLoading);
   }, [items, title, description, selected, startDate, startPrice, minPrice, uploading, isAiLoading]);
 
@@ -419,7 +410,7 @@ const AuctionUploadPage = () => {
               <label htmlFor="title" className="text-left w-full flex justify-between">
                 <span>제목</span>
                 <span className={`text-xs font-normal ${title.length >= 30 ? "text-red-500" : "text-grayscale-default"}`}>
-                     ({title.length}/30)
+                  ({title.length}/30)
                 </span>
               </label>
               <input
@@ -436,7 +427,7 @@ const AuctionUploadPage = () => {
               <label htmlFor="description" className="text-left w-full flex justify-between">
                 <span>설명</span>
                 <span className={`text-xs font-normal ${description.length >= 800 ? "text-red-500" : "text-grayscale-default"}`}>
-                     ({description.length}/800)
+                  ({description.length}/800)
                 </span>
               </label>
               <textarea
@@ -446,11 +437,11 @@ const AuctionUploadPage = () => {
                 placeholder="설명을 입력해주세요."
                 className="p-3 min-h-[140px] max-h-[288px] overflow-y-auto resize-none border border-grayscale-light rounded-lg outline-none font-normal"
                 onChange={(e) => {
-                    setDescription(e.currentTarget.value.slice(0, 800));
-                    if (descriptionRef.current) {
-                        descriptionRef.current.style.height = "auto";
-                        descriptionRef.current.style.height = `${descriptionRef.current.scrollHeight}px`;
-                    }
+                  setDescription(e.currentTarget.value.slice(0, 800));
+                  if (descriptionRef.current) {
+                    descriptionRef.current.style.height = "auto";
+                    descriptionRef.current.style.height = `${descriptionRef.current.scrollHeight}px`;
+                  }
                 }}
               ></textarea>
               {descError && <p className="text-red-500 text-xs text-left px-1">{descError}</p>}

@@ -38,7 +38,6 @@ const formatTime = (iso: string) => {
   return `${h}:${min}`;
 };
 
-const INCOME_TYPES = ["CHARGE", "SETTLEMENT"];
 
 export default function MoneyDetailPage() {
   const isApp = useIsApp(768);
@@ -86,14 +85,15 @@ export default function MoneyDetailPage() {
   // Convert and Calculate balanceAfter
   const allLogs = useMemo(() => {
     if (!data) return [];
-    
+
     // Flatten contents (descending order)
     const rawItems: UserBalanceItemType[] = data.pages.flatMap((page) => page.contents);
-    
+
     // Calculate balanceAfter starting from the current balance (most recent item)
     let currentTotal = balance;
     const mapped: MoneyLog[] = rawItems.map((item) => {
-      const isIncome = INCOME_TYPES.includes(item.balanceType);
+      // API에서 부호가 포함되어 오므로 (인출 시 -5000), 0보다 큰 경우를 수입으로 간주
+      const isIncome = item.amount >= 0;
       const logItem: MoneyLog = {
         id: String(item.id),
         date: formatDate(item.createdAt),
@@ -103,12 +103,11 @@ export default function MoneyDetailPage() {
         amount: item.amount,
         balanceAfter: currentTotal,
       };
-      
-      // For the NEXT item in history (which is older), the balance was:
-      // if current was income: prev = current - amount
-      // if current was expense: prev = current + amount
-      currentTotal = isIncome ? currentTotal - item.amount : currentTotal + item.amount;
-      
+
+      // 히스토리 역순 계산: 
+      // 이전 잔액 = 현재 잔액 - (현재 변동분)
+      currentTotal = currentTotal - item.amount;
+
       return logItem;
     });
 
@@ -120,12 +119,11 @@ export default function MoneyDetailPage() {
     return allLogs.filter((l) => l.type === tab);
   }, [allLogs, tab]);
 
-  // ✅ 웹: URL에 withdraw=1이면 모달 오픈
+  // ✅ URL에 withdraw=1이면 모달 오픈
   useEffect(() => {
-    if (isApp) return;
     const shouldOpen = searchParams.get("withdraw") === "1";
     setWithdrawOpen(shouldOpen);
-  }, [isApp, searchParams]);
+  }, [searchParams]);
 
   const closeWithdraw = () => {
     setWithdrawOpen(false);
@@ -274,7 +272,6 @@ function MoneyLogList({ items }: { items: MoneyLog[] }) {
 
           <div className="mt-2 space-y-3">
             {rows.map((r) => {
-              const signed = r.type === "income" ? r.amount : -r.amount;
               return (
                 <div key={r.id} className="flex items-start justify-between">
                   <div>
@@ -291,8 +288,8 @@ function MoneyLogList({ items }: { items: MoneyLog[] }) {
                           : "text-gray-800",
                       ].join(" ")}
                     >
-                      {signed > 0 ? "+ " : "- "}
-                      {formatKrw(Math.abs(signed))}
+                      {r.amount > 0 ? "+ " : ""}
+                      {formatKrw(r.amount)}
                     </div>
                     <div className="mt-1 text-xs text-gray-400">
                       {formatKrw(r.balanceAfter)}

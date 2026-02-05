@@ -138,7 +138,7 @@ const AuctionDetailPage = () => {
     }, 1000);
 
     return () => clearInterval(timer);
-  }, []);
+  }, [id]);
 
   // 낙찰 결과 확인 (페이지 로드 시)
   useEffect(() => {
@@ -403,24 +403,24 @@ const AuctionDetailPage = () => {
                   </div>
                 )}
                 {auctionDetail.auctionStatus === "EXPIRED" && (
-                    <div className="flex flex-col gap-2">
-                      <div className="w-full flex flex-col justify-center items-center text-grayscale-dark border border-grayscale-light rounded-lg h-30 bg-grayscale-bg">
-                        <div className="font-semibold">판매 종료</div>
-                        <div className="text-2xl font-bold">
-                          {formatKrw(auctionDetail.minPrice)} (하한가)
-                        </div>
+                  <div className="flex flex-col gap-2">
+                    <div className="w-full flex flex-col justify-center items-center text-grayscale-dark border border-grayscale-light rounded-lg h-30 bg-grayscale-bg">
+                      <div className="font-semibold">판매 종료</div>
+                      <div className="text-2xl font-bold">
+                        {formatKrw(auctionDetail.minPrice)} (하한가)
                       </div>
                     </div>
+                  </div>
                 )}
                 {auctionDetail.auctionStatus === "SOLD" && (
-                    <div className="flex flex-col gap-2">
-                        <div className="w-full flex flex-col justify-center items-center text-primary-accent border border-grayscale-light rounded-lg h-30 bg-grayscale-bg">
-                        <div className="font-semibold">낙찰가</div>
-                        <div className="text-2xl font-bold">
-                            {formatKrw(auctionDetail.bid?.price || auctionDetail.minPrice)}
-                        </div>
-                        </div>
+                  <div className="flex flex-col gap-2">
+                    <div className="w-full flex flex-col justify-center items-center text-primary-accent border border-grayscale-light rounded-lg h-30 bg-grayscale-bg">
+                      <div className="font-semibold">낙찰가</div>
+                      <div className="text-2xl font-bold">
+                        {formatKrw(auctionDetail.bid?.price || auctionDetail.minPrice)}
+                      </div>
                     </div>
+                  </div>
                 )}
               </div>
               <AuctionDetailHeader
@@ -538,30 +538,30 @@ const AuctionDetailPage = () => {
                 </>
               )}
               {auctionDetail.auctionStatus === "EXPIRED" && (
-                  <div className="flex flex-col gap-2 py-4">
-                    <div className="w-full flex flex-col justify-center items-center text-grayscale-dark border border-grayscale-light rounded-lg lg:h-30 bg-grayscale-bg">
-                      <div className="font-semibold">판매 종료</div>
-                      <div className="text-2xl font-bold">
-                        {formatKrw(auctionDetail.minPrice)} (하한가)
-                      </div>
-                    </div>
-                    <div className="w-full h-100 flex justify-center items-center text-lg font-light text-grayscale-warm text-center">
-                      이미 종료된 경매입니다
+                <div className="flex flex-col gap-2 py-4">
+                  <div className="w-full flex flex-col justify-center items-center text-grayscale-dark border border-grayscale-light rounded-lg lg:h-30 bg-grayscale-bg">
+                    <div className="font-semibold">판매 종료</div>
+                    <div className="text-2xl font-bold">
+                      {formatKrw(auctionDetail.minPrice)} (하한가)
                     </div>
                   </div>
+                  <div className="w-full h-100 flex justify-center items-center text-lg font-light text-grayscale-warm text-center">
+                    이미 종료된 경매입니다
+                  </div>
+                </div>
               )}
               {auctionDetail.auctionStatus === "SOLD" && (
-                  <div className="flex flex-col gap-2 py-4">
-                    <div className="w-full flex flex-col justify-center items-center text-primary-accent border border-grayscale-light rounded-lg lg:h-30 bg-grayscale-bg">
-                      <div className="font-semibold">낙찰가</div>
-                      <div className="text-2xl font-bold">
-                        {formatKrw(auctionDetail.bid?.price || auctionDetail.minPrice)}
-                      </div>
-                    </div>
-                    <div className="w-full h-100 flex justify-center items-center text-lg font-light text-grayscale-warm text-center">
-                      이미 종료된 경매입니다
+                <div className="flex flex-col gap-2 py-4">
+                  <div className="w-full flex flex-col justify-center items-center text-primary-accent border border-grayscale-light rounded-lg lg:h-30 bg-grayscale-bg">
+                    <div className="font-semibold">낙찰가</div>
+                    <div className="text-2xl font-bold">
+                      {formatKrw(auctionDetail.bid?.price || auctionDetail.minPrice)}
                     </div>
                   </div>
+                  <div className="w-full h-100 flex justify-center items-center text-lg font-light text-grayscale-warm text-center">
+                    이미 종료된 경매입니다
+                  </div>
+                </div>
               )}
             </div>
             <div className="lg:h-128">

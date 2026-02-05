@@ -30,16 +30,6 @@ const TABS: { key: AuctionStatus; label: string }[] = [
   { key: "past", label: "지난 경매" },
 ];
 
-const formatScheduledText = (iso: string) => {
-  const d = new Date(iso);
-  const hh = d.getHours();
-  const mm = String(d.getMinutes()).padStart(2, "0");
-  return `오늘 ${hh}:${mm}`;
-};
-
-interface AuctionItemWithTime extends ContentType {
-  timeText?: string;
-}
 
 export default function AuctionListPage() {
   const navigate = useNavigate();
@@ -103,25 +93,8 @@ export default function AuctionListPage() {
   });
 
   const list = useMemo(() => {
-    const contents = data || [];
-
-    // 매핑: API ContentType -> Component AuctionItem
-    return contents.map((c): AuctionItemWithTime => {
-      // 시간 관련 텍스트 처리
-      let timeText = "";
-      // API openAt field
-      if (tab === "opened") {
-        timeText = c.openAt;
-      } else if (tab === "ready") {
-        timeText = formatScheduledText(c.openAt);
-      }
-
-      return {
-        ...c,
-        timeText,
-      };
-    });
-  }, [data, tab]);
+    return data || [];
+  }, [data]);
 
   const handleToggleLike = async (item: ContentType) => {
     try {
@@ -206,7 +179,7 @@ export default function AuctionListPage() {
             <button
               type="button"
               onClick={() => navigate("/auction/upload")}
-              className="rounded-full whitespace-nowrap text-primary-accent px-4 py-2 text-sm font-extrabold"
+              className="rounded-full whitespace-nowrap text-primary-accent px-4 py-2 text-sm font-extrabold cursor-pointer"
             >
               경매 등록
             </button>
@@ -244,7 +217,6 @@ export default function AuctionListPage() {
                     onToggleLike={() => handleToggleLike(item)}
                     onSetAlarm={() => handleSetAlarm(item)}
                     onJoin={(item) => navigate(`/auction/detail/${item.id}`)}
-                    openedCountdownText={item.timeText}
                     variant={isMobile ? "list" : "card"}
                   />
                 ))}

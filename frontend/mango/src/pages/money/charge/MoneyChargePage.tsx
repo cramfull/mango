@@ -105,6 +105,9 @@ const MoneyChargePage = () => {
                   // 결제 전 서버에 결제 준비 요청 (orderId 생성)
                   const readyData = await postChargeReady(amount.value);
                   
+                  // 뒤로가기 방지용 가짜 히스토리
+                  window.history.pushState(null, document.title, window.location.href);
+
                   // ------ '결제하기' 버튼 누르면 결제창 띄우기 ------
                   await widgets?.requestPayment({
                     orderId: readyData.orderId,
@@ -119,6 +122,9 @@ const MoneyChargePage = () => {
                   // 에러 처리하기
                   console.error(error);
                   alert("결제 준비 중 오류가 발생했습니다.");
+                  
+                  // 에러 시 가짜 히스토리 지움
+                  window.history.back();
                 }
               }}
             >
