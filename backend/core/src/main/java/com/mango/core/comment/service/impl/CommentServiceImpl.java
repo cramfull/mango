@@ -231,7 +231,8 @@ public class CommentServiceImpl implements CommentService {
             throw new CustomException(ErrorCode.FORBIDDEN, "댓글 작성자가 아닙니다.");
         }
 
+        long replyCount = comment.getChildren().size();
         commentRepository.delete(comment);
-        board.removeComment();
+        board.removeComment(1 + replyCount);
     }
 }

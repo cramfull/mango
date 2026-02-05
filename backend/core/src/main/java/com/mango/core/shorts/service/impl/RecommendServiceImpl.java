@@ -74,7 +74,7 @@ public class RecommendServiceImpl implements RecommendService {
         if (userId == null) {
             // 비회원: 랜덤 추천 (각 서버에서 10개씩)
             List<RecommendItemResponseDto> randomItems = new ArrayList<>();
-            
+
             // 1. Board 랜덤 10개
             List<Long> randomBoardIds = boardRepository.findRandomIds(10);
             randomItems.addAll(randomBoardIds.stream()
@@ -90,7 +90,7 @@ public class RecommendServiceImpl implements RecommendService {
             } catch (Exception e) {
                 log.error("Auction 서버 랜덤 조회 실패: {}", e.getMessage());
             }
-            
+
             // 섞기
             Collections.shuffle(randomItems);
 
@@ -141,6 +141,7 @@ public class RecommendServiceImpl implements RecommendService {
                 List<RecommendItemResponseDto> items = recommendClient.getRecommendList(aiRequest)
                     .recommendItemList();
 
+                log.info("AI가 준 ID 리스트 ({}개)", items.size()); // AI 응답 확인
                 return items;
             }, recommendTaskExecutor).join();
     }

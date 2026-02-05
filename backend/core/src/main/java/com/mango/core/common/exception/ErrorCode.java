@@ -71,6 +71,8 @@ public enum ErrorCode {
     INVALID_CODE(HttpStatus.BAD_REQUEST, "인증번호가 일치하지 않습니다."),
     INVALID_PHONE_FORMAT(HttpStatus.BAD_REQUEST, "휴대폰 번호 형식이 올바르지 않습니다."),
     PHONE_NOT_VERIFIED(HttpStatus.BAD_REQUEST, "휴대폰 인증이 완료되지 않았습니다."),
+    SMS_COOLDOWN(HttpStatus.TOO_MANY_REQUESTS, "잠시 후 다시 시도해주세요. (1분 이내 재요청 제한)"),
+    SMS_DAILY_LIMIT_EXCEEDED(HttpStatus.TOO_MANY_REQUESTS, "일일 인증번호 요청 횟수를 초과했습니다. (하루 최대 5회)"),
 
     // ============================================================
     // 4. ADDRESS (배송지)
@@ -86,6 +88,7 @@ public enum ErrorCode {
     ALREADY_VOTED(HttpStatus.CONFLICT, "이미 투표에 참여하셨습니다."),
     VOTE_NOT_FOUND(HttpStatus.NOT_FOUND, "투표 기록을 찾을 수 없습니다."),
     ALREADY_LIKED(HttpStatus.CONFLICT, "이미 좋아요를 누른 상태입니다."),
+    COMMENT_RATE_LIMIT(HttpStatus.TOO_MANY_REQUESTS, "댓글 작성은 잠시 후 가능합니다."),
 
     // ============================================================
     // 6. AUCTION (경매)
