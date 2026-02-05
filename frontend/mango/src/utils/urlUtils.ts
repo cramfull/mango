@@ -8,5 +8,7 @@ const FALLBACK_IMAGE = emptyImagePng;
  */
 export const normalizeUrl = (u?: string | null, fallback: string = FALLBACK_IMAGE) => {
   if (!u) return fallback;
-  return /^https?:\/\//i.test(u) ? u : `https://${u}`;
+  // http로 시작하거나 /로 시작하는 로컬 경로는 그대로 반환
+  if (/^https?:\/\//i.test(u) || u.startsWith("/")) return u;
+  return `https://${u}`;
 };
