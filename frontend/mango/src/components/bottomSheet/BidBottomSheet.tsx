@@ -61,7 +61,7 @@ const BidBottomSheet = ({
       fetchAddress();
       fetchUser();
     }
-  }, []);
+  }, [userInfo?.id, auctionDetail.id]);
 
   const handleCharge = () => {
     navigate("/money/charge");

@@ -100,10 +100,11 @@ export default function AuctionDetailHeader({
                 )}
               </div>
             )}
-            <div className="flex items-center gap-1">
-              <p className="text-2xl font-bold text-secondary-accent">
-                {`${freshness}%`}
-              </p>
+            <div className="flex items-end gap-1">
+              <div className="flex flex-col items-end text-2xl font-bold text-secondary-accent">
+                <span className="text-sm font-normal">신선도</span>
+                <p>{`${freshness}%`}</p>
+              </div>
               <LikeButton
                 active={isLiked}
                 onToggle={onToggleLike}

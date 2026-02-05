@@ -263,6 +263,11 @@ const AuctionUploadPage = () => {
       // 1. Get detail of the first media (representative image)
       const mediaDetail = await getMediaDetail(mediaIds[0]);
 
+      if (mediaDetail.status !== "COMPLETED") {
+        alert("미디어가 아직 처리 중입니다. 잠시 후 다시 시도해주세요.");
+        return;
+      }
+
       // 2. Fetch AI draft
       const draft = await postAssistant(mediaDetail.path);
 
@@ -534,23 +539,18 @@ const AuctionUploadPage = () => {
                   type="button"
                   onClick={handleAiDraft}
                   disabled={isAiLoading || uploading}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-primary-accent/10 text-primary-accent text-sm transition hover:bg-primary-accent/20 disabled:opacity-50"
+                  className="flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-accent text-white text-base font-bold transition hover:bg-primary-accent/90 disabled:opacity-50"
                 >
-                  {isAiLoading ? (
-                    <span className="animate-pulse">AI 분석 중...</span>
-                  ) : (
-                    <>
-                      <img
-                        src="/icons/auction/upload/aiIcon.svg"
-                        alt="ai"
-                        className="size-4"
-                        onError={(e) => (e.currentTarget.style.display = "none")}
-                      />
-                      <span>AI 초안 작성</span>
-                    </>
-                  )}
+                  <img
+                    src="/icons/auction/upload/aiIcon.svg"
+                    alt="ai"
+                    className="size-5 brightness-0 invert"
+                    onError={(e) => (e.currentTarget.style.display = "none")}
+                  />
+                  <span>AI 초안 작성</span>
                 </button>
               ) : (
+
                 <div className="flex items-center gap-1">
                   <span className="text-xs font-medium text-red-500">
                     * 사진을 1장 이상 등록해주세요
@@ -558,6 +558,10 @@ const AuctionUploadPage = () => {
                 </div>
               )}
             </div>
+
+            {/* AI Loading Modal directly in the section or at bottom, usually at bottom. 
+                But to avoid breaking layout here we just return the modal at the end of component. 
+            */}
 
             {/** 이미지 업로드 영역 */}
             <div className="flex flex-col gap-2">
@@ -829,6 +833,11 @@ const AuctionUploadPage = () => {
       <MediaUploadLoadingModal
         isOpen={uploading}
         message="파일을 업로드하는 중입니다..."
+        subMessage="잠시만 기다려주세요"
+      />
+      <MediaUploadLoadingModal
+        isOpen={isAiLoading}
+        message="AI가 내용을 작성 중입니다..."
         subMessage="잠시만 기다려주세요"
       />
     </>
