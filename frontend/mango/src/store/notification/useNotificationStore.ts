@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { getSSESubscribeUrl, getNotifications, getUnreadCount } from "../../service/notification/fetchNotifications";
+import { getSSESubscribeUrl, getNotifications, getUnreadCount, deleteNotifications } from "../../service/notification/fetchNotifications";
 import type { NotificationItem } from "../../type/notification/notificationType";
 import { fetchEventSource } from "@microsoft/fetch-event-source";
 import { jwtDecode } from "jwt-decode";
@@ -8,6 +8,7 @@ import { jwtDecode } from "jwt-decode";
 interface NotificationStore {
   // State
   isPushEnabled: boolean;
+  disabledAt: number | null;
   notifications: NotificationItem[];
   unreadCount: number;
   lastNotification: NotificationItem | null; // For toast
@@ -64,15 +65,50 @@ const useNotificationStore = create<NotificationStore>()(
   persist(
     (set, get) => ({
       isPushEnabled: true, // Default true
+      disabledAt: null, // Track when it was turned off
       notifications: [],
       unreadCount: 0,
       lastNotification: null,
       abortController: null,
 
-      setPushEnabled: (enabled) => {
-        set({ isPushEnabled: enabled });
+      setPushEnabled: async (enabled) => {
+        const { disabledAt } = get();
+        
+        // 1. Turning OFF
         if (!enabled) {
+          set({ isPushEnabled: false, disabledAt: Date.now() });
           get().disconnectSSE();
+        } 
+        // 2. Turning ON
+        else {
+          
+          // If we have a record of when it was turned off, purge notifications from that window
+          if (disabledAt) {
+              try {
+                  const res = await getNotifications();
+                  if (res && res.data && res.data.contents) {
+                      const idsToDelete = res.data.contents
+                          .filter((n) => {
+                              if (!n.createdAt) return false;
+                              return new Date(n.createdAt).getTime() > disabledAt;
+                          })
+                          .map((n) => n.id);
+
+                      if (idsToDelete.length > 0) {
+                          console.log("Purging notifications received while off:", idsToDelete);
+                          await deleteNotifications(idsToDelete);
+                          // No need to update local state here because we haven't enabled it yet (so local state is likely stale/empty or will be refreshed)
+                          // But strictly speaking, if we had old data, we might want to clean it, but usually fetchInitialData will overwrite.
+                      }
+                  }
+              } catch (e) {
+                  console.error("Failed to purge missed notifications:", e);
+              }
+              // Reset disabledAt after purging
+              set({ disabledAt: null });
+          }
+
+          set({ isPushEnabled: true });
         }
       },
       setNotifications: (notifications) => set({ 
@@ -120,6 +156,9 @@ const useNotificationStore = create<NotificationStore>()(
         if (!isPushEnabled || abortController) return;
 
         console.log("Attempting SSE Connect (Header Auth)...");
+
+        // Record connection start time to filter out old notifications (backlog)
+        const connectionStartTime = Date.now();
 
         const ctrl = new AbortController();
         set({ abortController: ctrl });
@@ -172,6 +211,19 @@ const useNotificationStore = create<NotificationStore>()(
                             data.message.toLowerCase().includes("connect")
                         )) {
                             return;
+                        }
+
+                        // Filter out old notifications (Backlog from server)
+                        // User wants to ignore messages that were generated while the setting was OFF.
+                        // We check if the notification was created significantly before this connection started.
+                        // Using a 1-minute buffer to account for clock skew/latency, but ignoring older history.
+                        if (data.createdAt) {
+                            const createdTime = new Date(data.createdAt).getTime();
+                            // If created > 1 minute before connection started, ignore it.
+                            if (createdTime < connectionStartTime - 60 * 1000) {
+                                console.log("Ignoring old notification:", data.message, data.createdAt);
+                                return;
+                            }
                         }
 
                         get().addNotification(data);
@@ -234,7 +286,7 @@ const useNotificationStore = create<NotificationStore>()(
     }),
     {
       name: "notification-storage",
-      partialize: (state) => ({ isPushEnabled: state.isPushEnabled }), // Only persist setting
+      partialize: (state) => ({ isPushEnabled: state.isPushEnabled, disabledAt: state.disabledAt }), // Persist setting and timestamp
     }
   )
 );
