@@ -1,7 +1,7 @@
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import useAuthStore from "../../store/auth/useAuthStore";
 import useNotificationStore from "../../store/notification/useNotificationStore";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { jwtDecode } from "jwt-decode";
 import NotificationDropdown from "../notification/NotificationDropdown";
 import SearchHistory, { addToSearchHistory } from "./SearchHistory";
@@ -23,6 +23,7 @@ const Header = ({ title }: { title?: string }) => {
   const location = useLocation();
 
   const [notiOpen, setNotiOpen] = useState(false);
+  const notiBtnRef = useRef<HTMLButtonElement>(null);
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [keyword, setKeyword] = useState("");
   const [showWarning, setShowWarning] = useState(false);
@@ -383,25 +384,27 @@ const Header = ({ title }: { title?: string }) => {
               {userType === "User" ? (
                 <div className="flex items-center gap-4">
                   {/* 알람 아이콘 */}
-                  {userType === "User" && (
-                    <button
-                      onClick={() => setNotiOpen((prev) => !prev)}
-                      className="relative"
-                    >
-                      <img
-                        src="/icons/header/bellIcon.svg"
-                        alt="알림"
-                        className="h-6 w-6 cursor-pointer"
-                      />
-                      {unreadCount > 0 && (
-                        <span className="absolute top-0 right-0 h-2.5 w-2.5 rounded-full bg-red-500 border-2 border-white transform translate-x-1/4 -translate-y-1/4"></span>
-                      )}
-                    </button>
-                  )}
+                  <button
+                    ref={notiBtnRef}
+                    onClick={() => setNotiOpen((prev) => !prev)}
+                    className="relative"
+                  >
+                    <img
+                      src="/icons/header/bellIcon.svg"
+                      alt="알림"
+                      className="h-6 w-6 cursor-pointer"
+                    />
+                    {unreadCount > 0 && (
+                      <span className="absolute top-0 right-0 h-2.5 w-2.5 rounded-full bg-red-500 border-2 border-white transform translate-x-1/4 -translate-y-1/4"></span>
+                    )}
+                  </button>
 
                   {/* 알림 드롭다운 */}
                   {notiOpen && userId && (
-                    <NotificationDropdown onClose={() => setNotiOpen(false)} />
+                    <NotificationDropdown 
+                      onClose={() => setNotiOpen(false)} 
+                      ignoreRef={notiBtnRef as React.RefObject<HTMLElement>}
+                    />
                   )}
 
                   {/* 유저 아이콘 */}
