@@ -508,6 +508,15 @@ const AuctionUploadPage = () => {
     setter(rounded);
   };
 
+  const handlePriceFocustAtZero = (e: React.FocusEvent<HTMLInputElement> | React.MouseEvent<HTMLInputElement>) => {
+    const input = e.currentTarget;
+    if (input.value === "0") {
+      setTimeout(() => {
+        input.setSelectionRange(0, 0);
+      }, 0);
+    }
+  };
+
   if (isLoading) return <div>로딩 중. . .</div>;
   return (
     <>
@@ -762,13 +771,15 @@ const AuctionUploadPage = () => {
               <div className="relative flex p-3 border border-grayscale-light rounded-lg outline-none font-normal">
                 <input
                   id="startPrice"
-                  type="number"
+                  type="text"
                   inputMode="numeric"
                   className="flex-1 outline-none mr-5"
-                  value={startPrice !== 0 ? startPrice : ""}
+                  value={startPrice}
                   onKeyDown={handlePriceKeyDown}
                   onChange={(e) => handlePriceChange(e.currentTarget.value, setStartPrice, 100000000)}
                   onBlur={() => handlePriceBlur(startPrice, setStartPrice)}
+                  onFocus={handlePriceFocustAtZero}
+                  onClick={handlePriceFocustAtZero}
                 />
                 <span className="absolute right-4">원</span>
               </div>
@@ -783,13 +794,15 @@ const AuctionUploadPage = () => {
               <div className="relative flex p-3 border border-grayscale-light rounded-lg outline-none font-normal">
                 <input
                   id="minPrice"
-                  type="number"
+                  type="text"
                   inputMode="numeric"
                   className="flex-1 outline-none mr-5"
-                  value={minPrice !== 0 ? minPrice : ""}
+                  value={minPrice}
                   onKeyDown={handlePriceKeyDown}
                   onChange={(e) => handlePriceChange(e.currentTarget.value, setMinPrice, 9000000)}
                   onBlur={() => handlePriceBlur(minPrice, setMinPrice)}
+                  onFocus={handlePriceFocustAtZero}
+                  onClick={handlePriceFocustAtZero}
                 />
                 <span className="absolute right-4">원</span>
               </div>
