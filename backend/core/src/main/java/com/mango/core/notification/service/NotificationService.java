@@ -14,8 +14,7 @@ public interface NotificationService {
      void createAndSendNotification(Long userId, NotificationCode type,
         NotificationPayload payload, String message);
 
-    void sendToClient(String emitterId, SseEmitter emitter, String eventName,
-        NotificationResponseDto data);
+    void sendToEmitter(SseEmitter emitter, String eventName, NotificationResponseDto data);
 
     ListResponseDto<NotificationResponseDto> getAllUsersNotifications(Long userId);
 
