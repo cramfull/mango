@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 type HeroSlide = {
   id: string;
@@ -6,9 +7,11 @@ type HeroSlide = {
   titleTop: string;
   titleMain: string;
   emoji?: string;
+  path: string;
 };
 
 export default function HeroBanner() {
+  const navigate = useNavigate();
   const slides: HeroSlide[] = useMemo(
     () => [
       {
@@ -17,6 +20,7 @@ export default function HeroBanner() {
         titleTop: "진행 예정인",
         titleMain: "HOT한 경매",
         emoji: "🔥",
+        path: "/auction",
       },
       {
         id: "h2",
@@ -24,6 +28,7 @@ export default function HeroBanner() {
         titleTop: "이 물건,",
         titleMain: "살까 말까?",
         emoji: "🤔",
+        path: "/board/buy",
       },
       {
         id: "h3",
@@ -31,6 +36,7 @@ export default function HeroBanner() {
         titleTop: "버리기 전에",
         titleMain: "한 번 물어보기",
         emoji: "👥💬",
+        path: "/board/bye",
       },
     ],
     [],
@@ -120,9 +126,11 @@ export default function HeroBanner() {
             return (
               <div
                 key={`${slide.id}-${index}`}
+                onClick={() => isCenter && navigate(slide.path)}
                 className={[
                   "relative shrink-0 overflow-hidden rounded-md",
                   !isCenter && "opacity-40",
+                  isCenter && "cursor-pointer",
                 ]
                   .filter(Boolean)
                   .join(" ")}
