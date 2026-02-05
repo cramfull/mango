@@ -128,20 +128,24 @@ export default function AuctionItemCard({
   const [now, setNow] = useState(Date.now());
 
   useEffect(() => {
-    if (!isProgress) return;
+    // 경매 중이면 종료시간(endAt)까지, 경매 임박이면 시작시간(startAt)까지 카운트다운
+    if (!isProgress && !isOpened) return;
+
+    const targetTime = isProgress ? item.endAt : item.startAt;
+    if (!targetTime) return;
 
     const timer = setInterval(() => {
-      const diff = new Date(item.endAt).getTime() - Date.now();
+      const diff = new Date(targetTime).getTime() - Date.now();
       if (diff <= 0) {
         clearInterval(timer);
-        setNow(new Date(item.endAt).getTime());
+        setNow(new Date(targetTime).getTime());
       } else {
         setNow(Date.now());
       }
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [isProgress, item.endAt]);
+  }, [isProgress, isOpened, item.endAt, item.startAt]);
 
   const progressEndsIn = useMemo(() => {
     if (!isProgress) return "";
@@ -156,6 +160,19 @@ export default function AuctionItemCard({
 
     return `종료까지 ${h}:${m}:${s}`;
   }, [isProgress, progressCountdownText, item.endAt, now]);
+
+  const openedStartsIn = useMemo(() => {
+    if (!isOpened) return "";
+    const diff = new Date(item.startAt).getTime() - now;
+    if (diff <= 0) return "시작까지 00:00:00";
+
+    const totalSec = Math.floor(diff / 1000);
+    const h = String(Math.floor(totalSec / 3600)).padStart(2, "0");
+    const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, "0");
+    const s = String(totalSec % 60).padStart(2, "0");
+
+    return `시작까지 ${h}:${m}:${s}`;
+  }, [isOpened, item.startAt, now]);
 
   const callToggleLike = (next: boolean) => {
     setLikedInner(next);
@@ -224,13 +241,6 @@ export default function AuctionItemCard({
                 <h3 className="font-semibold text-grayscale-dark line-clamp-1 leading-tight truncate break-all text-base md:text-sm">
                   {item.title}
                 </h3>
-                {isReady && (
-                  <div className="flex flex-col">
-                    <p className="font-bold text-primary-accent text-sm">
-                      {formatKrw(item.startPrice)}
-                    </p>
-                  </div>
-                )}
               </div>
             </div>
             {/* 가격 및 시간 정보 (카드 타입과 동기화) */}
@@ -265,8 +275,8 @@ export default function AuctionItemCard({
             {/* 하단 액션 영역 (정보와 버튼을 한 줄에) */}
             {!isExpired && (
               <div className="flex justify-between items-center mt-1">
-                {/* 2. 진행중 (Progress) / 오픈됨 (Opened) */}
-                {(isProgress || isOpened) && (
+                {/* 2. 진행중 (Progress) / 오픈됨 (Opened) / 준비중 (Ready) */}
+                {(isProgress || isOpened || isReady) && (
                   <div>
                     <div className="flex flex-col text-left">
                       <p className="font-bold text-primary-accent text-sm">
@@ -278,6 +288,16 @@ export default function AuctionItemCard({
                       {isProgress && progressEndsIn && (
                         <span className="text-xs text-alert-success font-medium">
                           {progressEndsIn}
+                        </span>
+                      )}
+                      {isOpened && openedStartsIn && (
+                        <span className="text-xs text-alert-error font-medium">
+                          {openedStartsIn}
+                        </span>
+                      )}
+                      {isReady && item.openAt && (
+                        <span className="text-xs text-primary-accent font-medium">
+                          공개 : {new Date(item.openAt).getHours()}시 {String(new Date(item.openAt).getMinutes()).padStart(2, "0")}분
                         </span>
                       )}
                     </div>
@@ -346,7 +366,7 @@ export default function AuctionItemCard({
               {toast}
             </div>
           )}
-        </div>
+        </div >
       </>
     );
   }
@@ -399,23 +419,10 @@ export default function AuctionItemCard({
             {item.title}
           </h3>
 
-          {/* 가격 / 시간 / 상태 텍스트 */}
           <div className="mt-1">
-            {/* 1. 준비중 (Ready) */}
-            {isReady && (
-              <div className="flex flex-col gap-1">
-                <p className="text-lg font-bold text-primary-accent">
-                  <span className="text-sm">시작가격</span>
-                  {` ${formatKrw(item.startPrice)}`}
-                </p>
-                <span className="text-xs text-secondary-accent font-medium">
-                  {item.reminderCount || 0}명 알림신청 중
-                </span>
-              </div>
-            )}
 
-            {/* 2. 진행중 (Progress) / 오픈됨 (Opened) */}
-            {(isProgress || isOpened) && (
+            {/* 2. 진행중 (Progress) / 오픈됨 (Opened) / 준비중 (Ready) */}
+            {(isProgress || isOpened || isReady) && (
               <div className="flex flex-col text-left">
                 <p className="text-lg font-bold text-primary-accent">
                   <span className="text-sm">시작가격</span>
@@ -425,6 +432,16 @@ export default function AuctionItemCard({
                 {isProgress && progressEndsIn && (
                   <span className="text-xs text-alert-success font-medium">
                     {progressEndsIn}
+                  </span>
+                )}
+                {isOpened && openedStartsIn && (
+                  <span className="text-xs text-alert-error font-medium">
+                    {openedStartsIn}
+                  </span>
+                )}
+                {isReady && item.openAt && (
+                  <span className="text-xs text-primary-accent font-medium">
+                    공개 : {new Date(item.openAt).getHours()}시 {String(new Date(item.openAt).getMinutes()).padStart(2, "0")}분
                   </span>
                 )}
               </div>
