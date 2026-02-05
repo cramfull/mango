@@ -14,11 +14,12 @@ type Role = "BUYER" | "SELLER";
 const BidDetailPage = () => {
   const { bidId } = useParams();
   const { state } = useLocation(); // Retrieve state passed from list
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const bidIdNum = Number(bidId);
 
   // 1. Fetch Bid Detail
-  const { data: bidResponse, isLoading: isBidLoading, isError: isBidError } = useQuery({
+  const { data: bidResponse, isLoading: isBidLoading, isError: isBidError, error: bidError } = useQuery({
     queryKey: ['bid', bidIdNum],
     queryFn: () => getBidDetail(bidIdNum),
     enabled: !!bidIdNum,
@@ -60,7 +61,32 @@ const BidDetailPage = () => {
        };
        recover();
     }
-  }, [isBidError, bidIdNum, queryClient, state]); // Added state dependency
+  }, [isBidError, bidIdNum, queryClient, state]);
+
+  // Handle API Errors
+  useEffect(() => {
+    if (isBidError && bidError) {
+        const err = bidError as any;
+        const code = err.response?.data?.code;
+        const status = err.response?.status;
+
+        // Ignore if currently recovering (unless it's a fatal error like 403/404 explicitly to be shown)
+        // But Usually recovery fixes 404 on delivery.
+        // The requested codes are: BID_NOT_FOUND, DELIVERY_NOT_FOUND (if critical), FORBIDDEN, BID_SELLER_NOT_FOUND
+        
+        let message = "";
+        
+        if (code === "BID_NOT_FOUND") message = "낙찰 정보를 찾을 수 없습니다.";
+        else if (code === "DELIVERY_NOT_FOUND") message = "배송 정보를 찾을 수 없습니다.";
+        else if (code === "FORBIDDEN" || status === 403) message = "접근 권한이 없습니다.";
+        else if (code === "BID_SELLER_NOT_FOUND") message = "판매자 정보를 찾을 수 없습니다.";
+        
+        if (message) {
+            alert(message);
+            navigate(-1);
+        }
+    }
+  }, [isBidError, bidError, navigate]);
 
   const bidData = bidResponse?.data;
 
@@ -151,7 +177,7 @@ const BidDetailPage = () => {
     }
   };
 
-  const navigate = useNavigate();
+
 
   return (
     <div className="space-y-6">
