@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from "react";
-import { useSearchParams, useNavigate } from "react-router-dom";
+import { useSearchParams, useNavigate, useBlocker } from "react-router-dom";
 import Button from "../../components/buttons/Button";
 import type { MediaType } from "../../type/media/mediaType";
 import useCategories from "../../hooks/useCategories";
@@ -26,6 +26,7 @@ type BoardType = "BUY" | "BYE";
 
 const BoardUploadPage = () => {
   const navigate = useNavigate();
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   //#region 상태 관리
   // 미디어 상태
@@ -427,9 +428,41 @@ const BoardUploadPage = () => {
     content,
     selected,
     type,
-    titleError,
     contentError
   ]);
+
+  const [hasEntered, setHasEntered] = useState(false);
+
+  // Navigation guard: Warn before leaving with unsaved content (including external navigation)
+  useEffect(() => {
+    const isDirty = (title.trim() !== "" || content.trim() !== "" || items.length > 0 || hasEntered) && !isSubmitting;
+
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (isDirty) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    };
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [title, content, items, isSubmitting, hasEntered]);
+
+  // Block React Router navigation using useBlocker
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => {
+    const isDirty = (title.trim() !== "" || content.trim() !== "" || items.length > 0 || hasEntered) && !isSubmitting;
+    return isDirty && currentLocation.pathname !== nextLocation.pathname;
+  });
+
+  useEffect(() => {
+    if (blocker.state === "blocked") {
+      if (window.confirm("작성 중이던 글이 지워집니다. 계속하시겠습니까?")) {
+        blocker.proceed();
+      } else {
+        blocker.reset();
+      }
+    }
+  }, [blocker]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -448,7 +481,7 @@ const BoardUploadPage = () => {
     }
 
     // Proceed with API Call (PROCESSING media is allowed)
-    // Proceed with API Call
+    setIsSubmitting(true);
     try {
       setGlobalLoading(true);
       const payload: UpdateBoardReq = {
@@ -469,11 +502,13 @@ const BoardUploadPage = () => {
       await postBoard(title, content, selected, type as BoardType, mediaIds);
 
       navigate(type === "BUY" ? "/board/buy" : "/board/bye", { replace: true });
-    } catch (err: any) {
-      console.error("게시글 등록/수정 실패", err);
+    } catch (error: any) {
+      setIsSubmitting(false);
+      console.error("게시글 등록 실패:", error);
+      alert("게시글 등록에 실패했습니다. 다시 시도해주세요.");
       // API Error Handling
-      const status = err.response?.status;
-      const code = err.response?.data?.code;
+      const status = error.response?.status;
+      const code = error.response?.data?.code;
 
       if (status === 400) {
         if (code === "MISSING_PARAMETER") {
@@ -623,6 +658,7 @@ const BoardUploadPage = () => {
                 placeholder="제목을 입력해주세요."
                 className="p-3 border border-grayscale-light rounded-lg outline-none font-normal"
                 onChange={(e) => setTitle(e.currentTarget.value.slice(0, 30))}
+                onFocus={() => setHasEntered(true)}
               />
               {titleError && <p className="text-red-500 text-xs text-left px-1">{titleError}</p>}
             </div>
@@ -648,6 +684,7 @@ const BoardUploadPage = () => {
                     contentRef.current.style.height = `${contentRef.current.scrollHeight}px`;
                   }
                 }}
+                onFocus={() => setHasEntered(true)}
               />
               {contentError && <p className="text-red-500 text-xs text-left px-1">{contentError}</p>}
             </div>

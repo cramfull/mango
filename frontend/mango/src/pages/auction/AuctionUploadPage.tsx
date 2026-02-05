@@ -4,7 +4,7 @@ import type { MediaType } from "../../type/media/mediaType";
 import useCategories from "../../hooks/useCategories";
 import { postMedia, getMediaDetail } from "../../service/media/fetchMedia";
 import postAuction from "../../service/auction/auctions/fetchAuctionRegister";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useBlocker } from "react-router-dom";
 import { postAssistant } from "../../service/ai/fetchAssistant";
 import MediaUploadLoadingModal from "../../components/modal/MediaUploadLoadingModal";
 
@@ -20,6 +20,7 @@ type UploadItem = {
 
 const AuctionUploadPage = () => {
   const navigate = useNavigate();
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   //#region 상태 관리
   const [isDisabled, setIsDisabled] = useState(true);
@@ -298,10 +299,44 @@ const AuctionUploadPage = () => {
     }
   };
 
+  const [hasEntered, setHasEntered] = useState(false);
+
+  // Navigation guard: Warn before leaving with unsaved content (including external navigation)
+  useEffect(() => {
+    const isDirty = (title.trim() !== "" || description.trim() || items.length > 0 || hasEntered) && !isSubmitting;
+
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (isDirty) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    };
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [title, description, items, isSubmitting, hasEntered]);
+
+  // Block React Router navigation using useBlocker
+  const blocker = useBlocker(({ currentLocation, nextLocation }: any) => {
+    const isDirty = !!(title.trim() || description.trim() || items.length > 0 || hasEntered) && !isSubmitting;
+    return isDirty && currentLocation.pathname !== nextLocation.pathname;
+  });
+
+  useEffect(() => {
+    if (blocker.state === "blocked") {
+      if (window.confirm("작성 중이던 글이 지워집니다. 계속하시겠습니까?")) {
+        blocker.proceed();
+      } else {
+        blocker.reset();
+      }
+    }
+  }, [blocker]);
+
   const handlePostItem = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (uploading || isAiLoading) return;
 
+    setIsSubmitting(true);
     try {
       await postAuction(
         selected,
@@ -311,12 +346,13 @@ const AuctionUploadPage = () => {
         minPrice,
         startDate,
         freshness,
-        mediaIds,
+        mediaIds
       );
       navigate("/auction", { replace: true });
-    } catch (err) {
-      console.error("경매 등록 실패", err);
-      alert("경매 등록에 실패했습니다.");
+    } catch (error) {
+      setIsSubmitting(false);
+      console.error("경매 등록 실패:", error);
+      alert("경매 등록에 실패했습니다. 다시 시도해주세요.");
     }
   };
 
@@ -547,6 +583,7 @@ const AuctionUploadPage = () => {
                 placeholder="제목을 입력해주세요."
                 className="p-3 border border-grayscale-light rounded-lg outline-none font-normal"
                 onChange={(e) => setTitle(e.currentTarget.value.slice(0, 30))}
+                onFocus={() => setHasEntered(true)}
               />
               {titleError && <p className="text-red-500 text-xs text-left px-1">{titleError}</p>}
             </div>
@@ -561,6 +598,7 @@ const AuctionUploadPage = () => {
                 id="description"
                 ref={descriptionRef}
                 value={description}
+                onFocus={() => setHasEntered(true)}
                 placeholder="설명을 입력해주세요."
                 className="p-3 min-h-[140px] max-h-[288px] overflow-y-auto resize-none border border-grayscale-light rounded-lg outline-none font-normal"
                 onChange={(e) => {
