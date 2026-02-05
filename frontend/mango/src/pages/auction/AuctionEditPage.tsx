@@ -8,6 +8,7 @@ import {
   getAuctionDetail,
   patchAuction,
 } from "../../service/auction/auctions/fetchAuctionById";
+import { postAssistant } from "../../service/ai/fetchAssistant";
 import MediaUploadLoadingModal from "../../components/modal/MediaUploadLoadingModal";
 
 interface PreviewProps {
@@ -33,6 +34,7 @@ const AuctionEditPage = () => {
   const [items, setItems] = useState<UploadItem[]>([]);
   const [mediaIds, setMediaIds] = useState<number[]>([]);
   const [uploading, setUploading] = useState(false);
+  const [isAiLoading, setIsAiLoading] = useState(false);
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -467,6 +469,60 @@ const AuctionEditPage = () => {
     }
   };
 
+  const handleAiDraft = async () => {
+    if (items.length === 0 || mediaIds.length === 0 || isAiLoading) return;
+
+    try {
+      setIsAiLoading(true);
+      
+      // 1. Check Media Status
+      // The first item in `items` corresponds to `mediaIds[0]` usually, 
+      // but to be safe we check the first mediaId which is the representative image.
+      const targetMediaId = mediaIds[0];
+      const mediaDetail = await getMediaDetail(targetMediaId);
+
+      if (mediaDetail.status !== "COMPLETED") {
+        alert("미디어가 아직 처리 중입니다. 잠시 후 다시 시도해주세요.");
+        return;
+      }
+
+      // 2. Fetch AI draft
+      const draft = await postAssistant(mediaDetail.path);
+
+      // 3. Update Title & Content (Truncate if necessary)
+      setTitle(draft.title.slice(0, 30));
+      setDescription(draft.content.slice(0, 800));
+
+      // Auto-resize textarea after AI draft content fill
+      if (descriptionRef.current) {
+        setTimeout(() => {
+          if (descriptionRef.current) {
+            descriptionRef.current.style.height = "auto";
+            descriptionRef.current.style.height = `${descriptionRef.current.scrollHeight}px`;
+          }
+        }, 0);
+      }
+
+      // 4. Map Category
+      if (draft.category && categories) {
+        const matched = categories.find((c: any) =>
+          c.name.replace(/\s+/g, "") === draft.category.replace(/\s+/g, "") ||
+          draft.category.includes(c.name) ||
+          c.name.includes(draft.category)
+        );
+        if (matched) {
+          setSelected(matched.id);
+        }
+      }
+    } catch (err) {
+      console.error("AI 초안 생성 실패", err);
+      alert("AI 초안을 생성하는 중 문제가 발생했습니다.");
+    } finally {
+      setIsAiLoading(false);
+    }
+  };
+
+
   // Navigation guard
   useEffect(() => {
     const isDirty = (title.trim() !== "" || description.trim() !== "" || items.length > 0 || hasEntered) && !isSubmitting;
@@ -539,8 +595,8 @@ const AuctionEditPage = () => {
   }, [items]);
 
   useEffect(() => {
-    setIsDisabled(isSubmitting || uploading);
-  }, [isSubmitting, uploading]);
+    setIsDisabled(isSubmitting || uploading || isAiLoading);
+  }, [isSubmitting, uploading, isAiLoading]);
 
   const { categories, isLoading: isCategoryLoading } = useCategories();
 
@@ -590,7 +646,31 @@ const AuctionEditPage = () => {
           className="w-full lg:max-w-150"
         >
           <section className="flex flex-col gap-4 py-3 font-bold border border-transparent border-b-grayscale-border">
-            <h1 className="text-xl text-left">상품정보 수정</h1>
+            <div className="flex items-center justify-between">
+              <h1 className="text-xl text-left">상품정보 수정</h1>
+              {items.length > 0 && items[0].preview.FileType === "IMAGE" ? (
+                <button
+                  type="button"
+                  onClick={handleAiDraft}
+                  disabled={isAiLoading || uploading}
+                  className="flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-accent text-white text-base font-bold transition hover:bg-primary-accent/90 disabled:opacity-50"
+                >
+                  {isAiLoading ? (
+                    <span className="animate-pulse">AI 분석 중...</span>
+                  ) : (
+                    <>
+                      <img
+                        src="/icons/auction/upload/aiIcon.svg"
+                        alt="ai"
+                        className="size-5 brightness-0 invert"
+                        onError={(e) => (e.currentTarget.style.display = "none")}
+                      />
+                      <span>AI 초안 작성</span>
+                    </>
+                  )}
+                </button>
+              ) : null}
+            </div>
 
             {/** 이미지 업로드 영역 */}
             <div className="flex gap-3 overflow-x-auto">
@@ -878,6 +958,11 @@ const AuctionEditPage = () => {
         </Button>
       </div>
       <MediaUploadLoadingModal isOpen={uploading} />
+      <MediaUploadLoadingModal 
+        isOpen={isAiLoading} 
+        message="AI가 내용을 작성 중입니다..." 
+        subMessage="잠시만 기다려주세요" 
+      />
     </>
   );
 };
