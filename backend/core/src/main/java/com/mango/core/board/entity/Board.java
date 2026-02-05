@@ -105,8 +105,14 @@ public class Board extends BaseTime {
     }
 
     public void removeComment() {
-        if (this.commentCount > 0) {
-            this.commentCount--;
+        removeComment(1);
+    }
+
+    public void removeComment(long count) {
+        if (this.commentCount >= count) {
+            this.commentCount -= count;
+        } else {
+            this.commentCount = 0L;
         }
     }
 
