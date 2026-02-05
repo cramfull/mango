@@ -99,6 +99,11 @@ solapi:
     apiKey: ${SMS_API_KEY}
     secretKey: ${SMS_SECRET}
     senderPhone: ${SMS_SENDER_PHONE}
+  rate-limit:
+    phone-cooldown-seconds: 60        # 휴대폰 번호 쿨다운 (1분)
+    phone-daily-limit: 5              # 휴대폰 번호 일일 제한
+    ip-cooldown-seconds: 3            # IP 쿨다운 (3초)
+    ip-daily-limit: ${SMS_IP_DAILY_LIMIT:100}  # IP 일일 제한 (기본 100, 환경변수로 조정 가능)
 
 client:
   url: ${CLIENT_URL}

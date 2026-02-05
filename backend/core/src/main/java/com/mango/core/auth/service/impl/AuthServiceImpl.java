@@ -25,6 +25,7 @@ import com.mango.core.user.repository.UserRepository;
 import java.time.Duration;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,6 +44,18 @@ public class AuthServiceImpl implements AuthService {
     private final SmsUtil smsUtil;
     private final SocialUnlinkService socialUnlinkService;
 
+    @Value("${solapi.rate-limit.phone-cooldown-seconds}")
+    private long phoneCooldownSeconds;
+
+    @Value("${solapi.rate-limit.phone-daily-limit}")
+    private long phoneDailyLimit;
+
+    @Value("${solapi.rate-limit.ip-cooldown-seconds}")
+    private long ipCooldownSeconds;
+
+    @Value("${solapi.rate-limit.ip-daily-limit}")
+    private long ipDailyLimit;
+
     @Override
     public void sendCode(String phone, String tempSocialId) {
         // 1. 쿠키 검증
@@ -57,7 +70,10 @@ public class AuthServiceImpl implements AuthService {
 
         String normalizedPhone = PhoneNumberUtil.format(phone);
 
-        // 6자리 난수 생성
+        // 3. Rate Limiting 검증
+        checkSmsRateLimit(normalizedPhone, null);
+
+        // 4. 6자리 난수 생성
         try {
             java.security.SecureRandom secureRandom = java.security.SecureRandom.getInstanceStrong();
             int randomInt = secureRandom.nextInt(900000) + 100000;
@@ -70,6 +86,9 @@ public class AuthServiceImpl implements AuthService {
 
             // SMS 발송
             smsUtil.sendOne(normalizedPhone, code);
+
+            // 5. Rate Limiting 카운트 증가
+            incrementSmsCount(normalizedPhone, null);
         } catch (java.security.NoSuchAlgorithmException e) {
             throw new CustomException(ErrorCode.INTERNAL_SERVER_ERROR, "인증 번호 생성 중 오류가 발생했습니다.");
         }
@@ -342,5 +361,71 @@ public class AuthServiceImpl implements AuthService {
 
         // 4. 서비스 내부 Refresh Token 삭제
         redisTemplate.delete("RT:" + user.getId());
+    }
+
+    /**
+     * SMS Rate Limiting 검증
+     * @param phone 정규화된 휴대폰 번호
+     * @param ip 클라이언트 IP (현재는 null, 향후 Controller에서 전달)
+     */
+    private void checkSmsRateLimit(String phone, String ip) {
+        // 1. 휴대폰 번호 쿨다운 체크 (1분)
+        String phoneCooldownKey = "SMS_COOLDOWN:PHONE:" + phone;
+        if (Boolean.TRUE.equals(redisTemplate.hasKey(phoneCooldownKey))) {
+            throw new CustomException(ErrorCode.SMS_COOLDOWN);
+        }
+
+        // 2. 휴대폰 번호 일일 제한 체크 (5회)
+        String phoneDailyKey = "SMS_DAILY:PHONE:" + phone;
+        String phoneCount = redisTemplate.opsForValue().get(phoneDailyKey);
+        if (phoneCount != null && Long.parseLong(phoneCount) >= phoneDailyLimit) {
+            throw new CustomException(ErrorCode.SMS_DAILY_LIMIT_EXCEEDED);
+        }
+
+        // 3. IP 쿨다운 체크 (3초) - IP가 전달되면 활성화
+        if (ip != null) {
+            String ipCooldownKey = "SMS_COOLDOWN:IP:" + ip;
+            if (Boolean.TRUE.equals(redisTemplate.hasKey(ipCooldownKey))) {
+                throw new CustomException(ErrorCode.SMS_COOLDOWN);
+            }
+
+            // 4. IP 일일 제한 체크 (50회 기본, 환경변수로 조정 가능)
+            String ipDailyKey = "SMS_DAILY:IP:" + ip;
+            String ipCount = redisTemplate.opsForValue().get(ipDailyKey);
+            if (ipCount != null && Long.parseLong(ipCount) >= ipDailyLimit) {
+                throw new CustomException(ErrorCode.SMS_DAILY_LIMIT_EXCEEDED);
+            }
+        }
+    }
+
+    /**
+     * SMS 발송 성공 시 Rate Limiting 카운트 증가
+     * @param phone 정규화된 휴대폰 번호
+     * @param ip 클라이언트 IP (현재는 null, 향후 Controller에서 전달)
+     */
+    private void incrementSmsCount(String phone, String ip) {
+        // 1. 휴대폰 번호 쿨다운 설정 (1분)
+        String phoneCooldownKey = "SMS_COOLDOWN:PHONE:" + phone;
+        redisTemplate.opsForValue().set(phoneCooldownKey, "1", Duration.ofSeconds(phoneCooldownSeconds));
+
+        // 2. 휴대폰 번호 일일 카운트 증가
+        String phoneDailyKey = "SMS_DAILY:PHONE:" + phone;
+        Long phoneCount = redisTemplate.opsForValue().increment(phoneDailyKey);
+        if (phoneCount != null && phoneCount == 1) {
+            redisTemplate.expire(phoneDailyKey, Duration.ofDays(1));
+        }
+
+        // 3. IP 쿨다운 설정 (3초) - IP가 전달되면 활성화
+        if (ip != null) {
+            String ipCooldownKey = "SMS_COOLDOWN:IP:" + ip;
+            redisTemplate.opsForValue().set(ipCooldownKey, "1", Duration.ofSeconds(ipCooldownSeconds));
+
+            // 4. IP 일일 카운트 증가
+            String ipDailyKey = "SMS_DAILY:IP:" + ip;
+            Long ipCount = redisTemplate.opsForValue().increment(ipDailyKey);
+            if (ipCount != null && ipCount == 1) {
+                redisTemplate.expire(ipDailyKey, Duration.ofDays(1));
+            }
+        }
     }
 }
