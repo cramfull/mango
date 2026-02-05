@@ -38,8 +38,8 @@ const AddressAddModal = ({
   const [nameError, setNameError] = useState(false);
   const [phoneError, setPhoneError] = useState(false);
 
-  // Regex for name: Only letters, numbers, korean, and whitespace
-  const nameRegex = /^[a-zA-Z0-9가-힣\s]*$/;
+  // Regex for name: Only letters, korean, and whitespace (No numbers)
+  const nameRegex = /^[a-zA-Z가-힣\s]*$/;
 
   // 휴대폰 번호 검증(숫자 외 입력 경고)
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -89,7 +89,7 @@ const AddressAddModal = ({
     if (!address.trim()) return false;
     // addressDetail is optional in some contexts, but user requirement says max 100. 
     // If it's required by backend, keep the check. Assuming required based on previous logic.
-    if (!addressDetail.trim()) return false; 
+    if (!addressDetail.trim()) return false;
     return true;
   }, [alias, name, nameError, phoneNumber, phoneError, zipcode, address, addressDetail]);
 
@@ -120,7 +120,7 @@ const AddressAddModal = ({
 
   const enabledInputClass =
     "border border-grayscale-border rounded-md outline-none";
-  
+
   // Error input class
   const errorInputClass = "border border-alert-error ring-1 ring-alert-error rounded-md outline-none";
 
@@ -149,12 +149,12 @@ const AddressAddModal = ({
           {/* 배송지 별칭 */}
           <div className="flex flex-col gap-2">
             <div className="flex justify-between items-center">
-                <label className="text-sm text-left font-medium">
+              <label className="text-sm text-left font-medium">
                 배송지 이름(별칭)
-                </label>
-                <span className="text-xs text-grayscale-muted">
-                    ({alias.length}/10)
-                </span>
+              </label>
+              <span className="text-xs text-grayscale-muted">
+                ({alias.length}/10)
+              </span>
             </div>
             <input
               className={`h-12 px-3 ${enabledInputClass}`}
@@ -169,20 +169,19 @@ const AddressAddModal = ({
           <div className="flex flex-col gap-2">
             <label className="text-sm text-left font-medium">받으실 분</label>
             <input
-              className={`h-12 px-3 rounded-md ${
-                 nameError 
-                        ? errorInputClass 
-                        : enabledInputClass
-              }`}
+              className={`h-12 px-3 rounded-md ${nameError
+                  ? errorInputClass
+                  : enabledInputClass
+                }`}
               placeholder="이름"
               value={name}
               onChange={handleNameChange}
               maxLength={20}
             />
             {nameError && (
-                <span className="text-xs text-alert-error text-left">
-                    이름에는 특수문자를 사용할 수 없습니다.
-                </span>
+              <span className="text-xs text-alert-error text-left">
+                이름에는 숫자나 특수문자를 사용할 수 없습니다.
+              </span>
             )}
           </div>
 
@@ -190,13 +189,12 @@ const AddressAddModal = ({
           <div className="flex flex-col gap-2">
             <label className="text-sm text-left font-medium">휴대폰 번호</label>
             <input
-                className={`h-12 px-3 rounded-md ${
-                    phoneError ? errorInputClass : enabledInputClass
+              className={`h-12 px-3 rounded-md ${phoneError ? errorInputClass : enabledInputClass
                 }`}
-                placeholder="'-' 없이 번호 입력"
-                inputMode="numeric"
-                value={phoneNumber}
-                onChange={handlePhoneChange}
+              placeholder="'-' 없이 번호 입력"
+              inputMode="numeric"
+              value={phoneNumber}
+              onChange={handlePhoneChange}
             />
             {phoneError && (
               <span className="text-xs text-alert-error text-left">
@@ -230,7 +228,7 @@ const AddressAddModal = ({
             />
 
             <div className="relative">
-                <input
+              <input
                 ref={detailRef}
                 type="text"
                 className={`h-12 w-full px-3 ${enabledInputClass}`}
@@ -238,10 +236,10 @@ const AddressAddModal = ({
                 value={addressDetail}
                 onChange={(e) => setAddressDetail(e.currentTarget.value)}
                 maxLength={100}
-                />
-                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-grayscale-muted">
-                    ({addressDetail.length}/100)
-                </span>
+              />
+              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-grayscale-muted">
+                ({addressDetail.length}/100)
+              </span>
             </div>
           </div>
 

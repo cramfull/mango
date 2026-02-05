@@ -9,7 +9,7 @@ import type {
   AuctionListType,
   ContentType,
 } from "../../type/auction/auctions/auctionListType";
-// import emptyImage from "../../assets/thumbnail/emptyImage.svg";
+// import emptyImage from "../../assets/thumbnail/emptyImage.png";
 import {
   deleteAuctionLike,
   postAuctionLike,

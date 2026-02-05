@@ -104,6 +104,18 @@ const ProfileSetupPage = () => {
         navigate("/auth/signin", { replace: true });
         return;
       }
+
+      // SMS Rate Limiting 에러 처리
+      if (err.response?.data?.code === "SMS_COOLDOWN") {
+        alert("잠시 후 다시 시도해주세요. (1분 이내 재요청 제한)");
+        return;
+      }
+
+      if (err.response?.data?.code === "SMS_DAILY_LIMIT_EXCEEDED") {
+        alert("일일 인증번호 요청 횟수를 초과했습니다. (하루 최대 5회)");
+        return;
+      }
+
       const msg = err.response?.data?.message || "인증번호 전송에 실패했습니다.";
       alert(msg);
     }
@@ -195,9 +207,9 @@ const ProfileSetupPage = () => {
     const value = e.target.value;
     setName(value);
 
-    const regex = /^[a-zA-Z0-9가-힣 ]*$/;
+    const regex = /^[a-zA-Z가-힣 ]*$/;
     if (!regex.test(value)) {
-      setNameMessage("이름에는 특수문자를 사용할 수 없습니다.");
+      setNameMessage("이름에는 숫자나 특수문자를 사용할 수 없습니다.");
     } else if (value.length > 20) {
       setNameMessage("이름은 20자 이하여야 합니다.");
     } else {
