@@ -41,7 +41,7 @@ public interface AuctionService {
     CursorPageResponseDto<AuctionReminderResponseDto> getAuctionReminderWithCursor(Long userId,
         CursorRequestDto cursorRequestDto);
 
-    void updateAuctionStatus();
+    void updateAuctionStatus(LocalDateTime now);
 
     void addAuctionReminder(Long userId, Long auctionId);
 
