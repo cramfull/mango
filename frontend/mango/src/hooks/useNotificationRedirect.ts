@@ -30,7 +30,7 @@ export const useNotificationRedirect = () => {
         }
         
         // DELIVERY
-        else if (type === "DELIVERY_OK") {
+        else if (type === "DELIVERY_NEW" || type === "DELIVERY_UPDATE") {
             if (payload.bidId) navigate(`/bid/detail/${payload.bidId}`);
         }
         

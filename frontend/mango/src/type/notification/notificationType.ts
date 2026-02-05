@@ -1,4 +1,4 @@
-export type NotificationType = "AUCTION" | "CHAT" | "DELIVERY" | "COMMENT";
+export type NotificationType = "AUCTION" | "CHAT" | "DELIVERY_NEW" | "DELIVERY_UPDATE" | "COMMENT";
 
 // API Response type for individual notification
 // Based on:
@@ -23,7 +23,7 @@ export interface NotificationPayload {
   auctionId?: number;
   auctionTitle?: string;
   auctionStatus?: string;
-  bidId?: number; // for SOLD, EXPIRED, DELIVERY_OK
+  bidId?: number; // for SOLD, EXPIRED, DELIVERY_NEW, DELIVERY_UPDATE
   
   // CHAT related
   senderId?: number;
