@@ -43,7 +43,13 @@ export default function UserRecentPostsPage() {
                 id: post.boardId,
                 title: post.title,
                 img: post.thumbnailUrl ? (post.thumbnailUrl.startsWith("http") ? post.thumbnailUrl : `https://${post.thumbnailUrl}`) : undefined,
+                img: post.thumbnailUrl ? (post.thumbnailUrl.startsWith("http") ? post.thumbnailUrl : `https://${post.thumbnailUrl}`) : undefined,
                 tags: [post.category.name], // Map category to tags for display
+                writer: {
+                    id: post.writer.userId,
+                    nickname: post.writer.nickname,
+                    profileImage: post.writer.profileImage ?? undefined,
+                },
                 // Add other mappings if BoardPostCard supports them
               }}
               variant="list"
