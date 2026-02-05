@@ -6,6 +6,7 @@ import { postMedia, getMediaDetail } from "../../service/media/fetchMedia";
 import postAuction from "../../service/auction/auctions/fetchAuctionRegister";
 import { useNavigate } from "react-router-dom";
 import { postAssistant } from "../../service/ai/fetchAssistant";
+import MediaUploadLoadingModal from "../../components/modal/MediaUploadLoadingModal";
 
 interface PreviewProps {
   url: string;
@@ -701,6 +702,12 @@ const AuctionUploadPage = () => {
           상품 등록하기
         </Button>
       </div>
+
+      <MediaUploadLoadingModal
+        isOpen={uploading}
+        message="파일을 업로드하는 중입니다..."
+        subMessage="잠시만 기다려주세요"
+      />
     </>
   );
 };

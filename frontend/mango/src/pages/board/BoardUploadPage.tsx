@@ -11,6 +11,7 @@ import updateBoard, {
 import postBoard from "../../service/core/boards/fetchBoardRegister";
 import useMediaStatus from "../../hooks/useMediaStatus";
 import SystemModal from "../../components/modal/SystemModal";
+import MediaUploadLoadingModal from "../../components/modal/MediaUploadLoadingModal";
 
 type UploadItem = {
   mediaId?: number;
@@ -348,7 +349,7 @@ const BoardUploadPage = () => {
   };
 
   const { categories, isLoading } = useCategories();
-  const { isAllCompleted, isAnyFailed, results: mediaStatusResults } = useMediaStatus(mediaIds);
+  const { isAnyFailed } = useMediaStatus(mediaIds);
 
   useEffect(() => {
     if (!isEdit) return;
@@ -434,34 +435,19 @@ const BoardUploadPage = () => {
     e.preventDefault();
     if (isDisabled) return;
 
-    // 0. Media Check (Wait if still uploading or processing)
-    if (uploading || !isAllCompleted) {
-      if (isAnyFailed) {
-        alert("일부 파일 업로드에 실패했습니다. 실패한 파일을 제거하고 다시 시도해 주세요.");
-        return;
-      }
-
-      setGlobalLoading(true); // Show global loading while waiting
-      let checkCount = 0;
-      // Wait up to 20 seconds (10 checks * 2s from useMediaStatus but useMediaStatus polls every 2s)
-      // We check every 500ms here for a bit more responsiveness
-      while ((uploading || !isAllCompleted) && checkCount < 40) {
-        await new Promise((res) => setTimeout(res, 500));
-        if (isAnyFailed) {
-          setGlobalLoading(false);
-          alert("일부 파일 업로드에 실패했습니다.");
-          return;
-        }
-        checkCount++;
-      }
-
-      if (!isAllCompleted) {
-        setGlobalLoading(false);
-        alert("파일 처리가 지연되고 있습니다. 잠시 후 다시 시도해 주세요.");
-        return;
-      }
+    // 0. Media Check (Wait only if still uploading to server)
+    if (uploading) {
+      alert("파일 업로드 중입니다. 잠시만 기다려주세요.");
+      return;
     }
 
+    // Check for failed uploads
+    if (isAnyFailed) {
+      alert("일부 파일 업로드에 실패했습니다. 실패한 파일을 제거하고 다시 시도해 주세요.");
+      return;
+    }
+
+    // Proceed with API Call (PROCESSING media is allowed)
     // Proceed with API Call
     try {
       setGlobalLoading(true);
@@ -578,12 +564,7 @@ const BoardUploadPage = () => {
                   key={item.mediaId ?? item.preview.url}
                   className="relative size-20 rounded-sm border border-grayscale-border overflow-hidden shrink-0"
                 >
-                  {/* If processing and no local file, show dummy */}
-                  {item.mediaId && !mediaStatusResults.find((r: any) => r.data?.id === item.mediaId)?.data?.status && !item.file ? (
-                    <div className="w-full h-full bg-grayscale-light/20 flex items-center justify-center p-4">
-                      <img src="/src/assets/thumbnail/emptyImage.svg" alt="loading" className="w-full h-full object-contain opacity-40" />
-                    </div>
-                  ) : item.preview.FileType === "IMAGE" ? (
+                  {item.preview.FileType === "IMAGE" ? (
                     <img
                       src={item.preview.url}
                       alt="preview"
@@ -591,20 +572,12 @@ const BoardUploadPage = () => {
                     />
                   ) : (
                     <div className="relative w-full h-full">
-                      {item.preview.url.includes("blob:") || /\.(jpg|jpeg|png|gif|webp)(\?.*)?$/i.test(item.preview.url) ? (
-                        <img
-                          src={item.preview.url}
-                          alt="video thumbnail"
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <video
-                          src={item.preview.url}
-                          className="w-full h-full object-cover"
-                          muted
-                          playsInline
-                        />
-                      )}
+                      <video
+                        src={item.preview.url}
+                        className="w-full h-full object-cover"
+                        muted
+                        playsInline
+                      />
                       <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                         <img
                           src="/icons/auction/upload/videoUploadIcon.svg"
@@ -750,6 +723,12 @@ const BoardUploadPage = () => {
         onClose={handleModalClose}
         title={modalConfig.title}
         content={modalConfig.content}
+      />
+
+      <MediaUploadLoadingModal
+        isOpen={uploading}
+        message="파일을 업로드하는 중입니다..."
+        subMessage="잠시만 기다려주세요"
       />
     </>
   );
