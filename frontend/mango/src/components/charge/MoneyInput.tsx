@@ -38,11 +38,17 @@ const MoneyInput = ({ amount, handleAmount }: MoneyInputProps) => {
   const currentBalance = userInfo?.balance || 0;
 
   const onChangeAmount = (e: React.ChangeEvent<HTMLInputElement>) => {
-    handleAmount(Number(e.target.value));
+    // 특수문자, 글자 제외하고 숫자만 남김
+    const val = e.target.value.replace(/[^0-9]/g, "");
+    const numericValue = val === "" ? 0 : parseInt(val, 10);
+    
+    // 최대 금액 200만원 제한
+    handleAmount(Math.min(numericValue, 2_000_000));
   };
 
   const onClickAddAmount = (value: number) => {
-    handleAmount(Math.max(0, amount.value + value));
+    // 최대 금액 200만원 제한
+    handleAmount(Math.min(2_000_000, amount.value + value));
   };
 
   return (
@@ -56,11 +62,23 @@ const MoneyInput = ({ amount, handleAmount }: MoneyInputProps) => {
 
       <div className="relative">
         <input
-          type="number"
-          value={amount.value === 0 ? "" : amount.value}
+          type="text"
+          inputMode="numeric"
+          value={amount.value === 0 ? "" : amount.value.toLocaleString()}
           onChange={onChangeAmount}
+          placeholder="충전할 금액을 입력해주세요"
           className="w-full border border-grayscale-default p-2 rounded-lg outline-none"
         />
+
+        <div className="mt-2 text-sm">
+          {amount.value >= 2_000_000 ? (
+            <p className="text-red-500">충전할 수 있는 최대 금액은 200만원입니다.</p>
+          ) : amount.value > 0 && amount.value < 1_000 ? (
+            <p className="text-orange-500">최소 충전 금액은 1,000원입니다.</p>
+          ) : (
+            ""
+          )}
+        </div>
 
         <div className="max-w-100 flex justify-around p-2">
           {chargeAmount.map((item) => (

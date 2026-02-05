@@ -1,6 +1,6 @@
 import { useMemo, useState, useEffect, useRef } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 
 import MyMoneyCard from "../../../components/user/MyMoneyCard";
 import WithdrawModal from "./MoneyWithdrawModal";
@@ -46,6 +46,7 @@ export default function MoneyDetailPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const observerRef = useRef<HTMLDivElement>(null);
 
+  const queryClient = useQueryClient();
   const { userInfo } = useAuthStore();
   const balance = userInfo?.balance ?? 0;
   const [withdrawOpen, setWithdrawOpen] = useState(false);
@@ -122,7 +123,9 @@ export default function MoneyDetailPage() {
   // ✅ URL에 withdraw=1이면 모달 오픈
   useEffect(() => {
     const shouldOpen = searchParams.get("withdraw") === "1";
-    setWithdrawOpen(shouldOpen);
+    if (shouldOpen) {
+      setWithdrawOpen(true);
+    }
   }, [searchParams]);
 
   const closeWithdraw = () => {
@@ -220,7 +223,12 @@ export default function MoneyDetailPage() {
           onClose={closeWithdraw}
           balance={balance}
           onWithdrawSuccess={() => {
-            window.location.reload();
+            // 인출 성공 시 쿼리 무효화 (내역 동기화)
+            queryClient.invalidateQueries({ queryKey: ["balanceHistory"] });
+            // URL 파라미터 제거 (새로고침 시 재오픈 방지)
+            const next = new URLSearchParams(searchParams);
+            next.delete("withdraw");
+            setSearchParams(next, { replace: true });
           }}
         />
       )}

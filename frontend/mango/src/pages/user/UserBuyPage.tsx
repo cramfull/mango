@@ -1,15 +1,20 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { useInfiniteQuery } from "@tanstack/react-query";
 import useIsApp from "./UserPageApp";
 import AuctionItemCard from "../../components/auction/AuctionItemCard";
 import { getMyBids } from "../../service/core/bid/fetchMyBids";
+import {
+  deleteAuctionLike,
+  postAuctionLike,
+} from "../../service/auction/auctions/fetchAuctionLike";
 import type { AuctionSimpleResponseDto } from "../../type/bid/bidType";
 import type { ContentType } from "../../type/auction/auctions/auctionListType";
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 
 export default function UserBuyPage() {
   const isApp = useIsApp(768);
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const observerRef = useRef<HTMLDivElement>(null);
 
   const {
@@ -62,6 +67,19 @@ export default function UserBuyPage() {
   }
 }
 
+const handleToggleLike = async (item: ContentType) => {
+  try {
+    if (item.isLiked) {
+      await deleteAuctionLike(item.id);
+    } else {
+      await postAuctionLike(item.id);
+    }
+    queryClient.invalidateQueries({ queryKey: ["myBids"] });
+  } catch (e) {
+    console.error(e);
+  }
+};
+
   return (
     <div className="w-full">
       {!isApp && (
@@ -95,6 +113,7 @@ export default function UserBuyPage() {
                 }}
                 // AuctionSimpleResponseDto를 ContentType으로 변환 (기존 로직 유지)
                 item={auction as unknown as ContentType}
+                onToggleLike={handleToggleLike}
                 variant="list"
                 hideStatus={false}
               />

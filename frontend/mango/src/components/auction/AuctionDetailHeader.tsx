@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import LikeButton from "../buttons/LikeButton";
 import { normalizeUrl } from "../../utils/urlUtils";
 
@@ -57,11 +58,11 @@ export default function AuctionDetailHeader({
           {categoryName || "카테고리"} &gt;
         </p>
         <div className="flex items-start justify-between gap-3">
-            <h1 className="text-xl font-bold">
-                {title}
-            </h1>
+          <h1 className="text-xl font-bold flex-1 min-w-0 break-all">
+            {title}
+          </h1>
 
-          <div className="flex gap-1 items-center">
+          <div className="flex gap-1 items-center shrink-0">
             {isOwner && isReady && (
               <div className="relative shrink-0" ref={boxRef}>
                 <button
@@ -99,12 +100,15 @@ export default function AuctionDetailHeader({
                 )}
               </div>
             )}
-            <div className="flex items-center">
-                <p className="text-2xl font-bold text-secondary-accent">{`${freshness}%`}</p>
-                <LikeButton
+            <div className="flex items-center gap-1">
+              <p className="text-2xl font-bold text-secondary-accent">
+                {`${freshness}%`}
+              </p>
+              <LikeButton
                 active={isLiked}
                 onToggle={onToggleLike}
-                />
+                size={36}
+              />
             </div>
           </div>
         </div>
@@ -118,11 +122,11 @@ export default function AuctionDetailHeader({
       </div>
 
       {/* 판매자 라인 */}
-      <a 
-        href={`/user/${sellerId}`} 
-        className="mt-4 pb-4 flex items-center justify-between border-b border-grayscale-border group"
-      >
-        <div className="flex items-center gap-3">
+      <div className="mt-4 pb-4 flex items-center justify-between border-b border-grayscale-border">
+        <Link 
+          to={`/user/${sellerId}`} 
+          className="flex items-center gap-3 group"
+        >
           <div className="w-10 h-10 rounded-full overflow-hidden bg-grayscale-light">
             <img
               src={normalizeUrl(sellerAvatarUrl, "/icons/user/defaultProfile.svg")}
@@ -136,8 +140,8 @@ export default function AuctionDetailHeader({
             </p>
             <p className="text-xs text-grayscale-default">판매자</p>
           </div>
-        </div>
-      </a>
+        </Link>
+      </div>
     </div>
   );
 }

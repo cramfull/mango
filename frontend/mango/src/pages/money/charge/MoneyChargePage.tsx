@@ -99,12 +99,12 @@ const MoneyChargePage = () => {
           <div className="w-full px-6 py-4">
             <button
               className="w-full p-2 bg-primary-accent text-white rounded-lg disabled:bg-grayscale-light"
-              disabled={!ready || amount.value <= 0}
+              disabled={!ready || amount.value < 1_000}
               onClick={async () => {
                 try {
                   // 결제 전 서버에 결제 준비 요청 (orderId 생성)
                   const readyData = await postChargeReady(amount.value);
-                  
+
                   // 뒤로가기 방지용 가짜 히스토리
                   window.history.pushState(null, document.title, window.location.href);
 
@@ -118,11 +118,12 @@ const MoneyChargePage = () => {
                     customerName: userInfo?.nickname || "고객",
                     customerMobilePhone: userInfo?.phoneNumber || "01000000000",
                   });
-                } catch (error) {
+                } catch (error: any) {
                   // 에러 처리하기
                   console.error(error);
-                  alert("결제 준비 중 오류가 발생했습니다.");
-                  
+                  const serverMessage = error.response?.data?.message;
+                  alert(serverMessage || "결제 준비 중 오류가 발생했습니다.");
+
                   // 에러 시 가짜 히스토리 지움
                   window.history.back();
                 }

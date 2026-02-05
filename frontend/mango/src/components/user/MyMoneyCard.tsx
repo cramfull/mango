@@ -26,7 +26,7 @@ const MyMoneyCard = ({
       <button
         type="button"
         onClick={() => onOpenDetail?.()}
-        className="text-left"
+        className="text-left transition-transform active:scale-95 flex items-center cursor-pointer"
       >
         {children}
       </button>
@@ -41,17 +41,17 @@ const MyMoneyCard = ({
           : "flex items-center justify-between"
       }
     >
-      <div className="flex items-center gap-4">
-        <div className="h-20 w-20 rounded-2xl">
-          <img src={MangoMoneyIcon} alt="망고 머니" className="h-20 w-20" />
-        </div>
-
-        <div>
-          <div className="text-md text-left font-semibold text-black/50">
-            망고 머니
+      <ClickWrapper>
+        <div className="flex items-center gap-4">
+          <div className="h-20 w-20 rounded-2xl">
+            <img src={MangoMoneyIcon} alt="망고 머니" className="h-20 w-20" />
           </div>
 
-          <ClickWrapper>
+          <div>
+            <div className="text-md text-left font-semibold text-black/50">
+              망고 머니
+            </div>
+
             <div className="flex items-center gap-1 text-xl font-extrabold text-primary-accent">
               {money.toLocaleString()}{" "}
               <span className="text-sm font-light">원</span>
@@ -59,9 +59,9 @@ const MyMoneyCard = ({
                 <ArrowButton dir="right" className="text-grayscale-light" />
               )}
             </div>
-          </ClickWrapper>
+          </div>
         </div>
-      </div>
+      </ClickWrapper>
 
       <div
         className={

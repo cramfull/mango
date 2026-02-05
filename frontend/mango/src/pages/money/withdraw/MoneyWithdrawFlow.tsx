@@ -163,9 +163,11 @@ export function WithdrawFlow({
     onClose: () => void;
     children: React.ReactNode;
   }) => (
-    <div className="fixed inset-0 z-50">
+    <div className="fixed inset-0 z-100 flex items-center justify-center">
       <div className="absolute inset-0 bg-black/40" onClick={onClose} />
-      {children}
+      <div className="relative z-10 w-full h-full pointer-events-none">
+        {children}
+      </div>
     </div>
   );
 
@@ -333,14 +335,14 @@ export function WithdrawFlow({
         {step === "amount" && (
           <Overlay onClose={() => setStep("form")}>
             {isWeb ? (
-              <div className="absolute inset-0 flex items-center justify-center px-6">
-                <div className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-lg">
+              <div className="absolute inset-0 flex items-center justify-center px-6 pointer-events-none">
+                <div className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-lg pointer-events-auto">
                   <Header title="인출" onClose={() => setStep("form")} />
                   <AmountPanel />
                 </div>
               </div>
             ) : (
-              <div className="absolute inset-x-0 bottom-0 mx-auto w-full max-w-md rounded-t-2xl bg-white shadow-lg">
+              <div className="absolute inset-x-0 bottom-0 mx-auto w-full max-w-md rounded-t-2xl bg-white shadow-lg pointer-events-auto">
                 <AmountPanel />
               </div>
             )}
@@ -348,12 +350,13 @@ export function WithdrawFlow({
         )}
 
         {step === "done" && (
-          <div className="fixed inset-0 z-50">
-            <div className="absolute inset-0 bg-black/40" />
-            <div className="absolute inset-0 flex items-center justify-center px-6">
-              <div className="w-full max-w-sm rounded-2xl bg-white p-8 shadow-lg">
-                <DonePanel />
-              </div>
+          <div className="fixed inset-0 z-100 flex items-center justify-center">
+            <div className="absolute inset-0 bg-black/40" onClick={done} />
+            <div 
+              className="relative z-10 w-full max-w-sm rounded-2xl bg-white p-8 shadow-lg"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <DonePanel />
             </div>
           </div>
         )}
@@ -365,11 +368,17 @@ export function WithdrawFlow({
   // modal presentation
   // -------------------------
   return (
-    <div className="fixed inset-0 z-50">
+    <div className="fixed inset-0 z-100">
       <div className="absolute inset-0 bg-black/40" onClick={requestClose} />
 
-      <div className="absolute inset-0 flex items-center justify-center px-6">
-        <div className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-lg">
+      <div 
+        className="absolute inset-0 flex items-center justify-center px-6"
+        onClick={requestClose}
+      >
+        <div 
+          className="relative z-10 w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-lg"
+          onClick={(e) => e.stopPropagation()}
+        >
           <Header title="인출" onClose={requestClose} />
 
           {step === "form" && (

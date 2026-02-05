@@ -115,7 +115,7 @@ export default function NotificationPage() {
                <div className="flex-1 min-w-0 cursor-pointer mr-4" onClick={() => handleNotificationClick(noti)}>
                    <div className="flex items-center gap-2">
                        {!noti.isRead && <div className="h-2 w-2 shrink-0 rounded-full bg-primary-accent"></div>}
-                       <p className={`text-base font-medium leading-relaxed break-keep ${noti.isRead ? 'text-grayscale-dark/70' : 'text-grayscale-dark'}`}>
+                       <p className={`text-base font-medium leading-relaxed break-keep text-left ${noti.isRead ? 'text-grayscale-dark/70' : 'text-grayscale-dark'}`}>
                            {noti.message}
                        </p>
                    </div>

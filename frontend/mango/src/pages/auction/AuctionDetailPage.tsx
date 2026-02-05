@@ -1,4 +1,5 @@
 import { useNavigate, useParams } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import ImageCarousel from "../../components/carousel/ImageCarousel";
 import Button from "../../components/buttons/Button";
 import BottomSheet from "../../components/bottomSheet/BottomSheet";
@@ -29,7 +30,6 @@ import {
 import useAuthStore from "../../store/auth/useAuthStore";
 
 const formatKrw = (n: number) => `${Math.floor(n).toLocaleString()}원`;
-const AUCTION_DURATION_SECONDS = 180;
 
 const CountingPrice = ({ price }: { price: number }) => {
   const [displayPrice, setDisplayPrice] = useState(price);
@@ -67,6 +67,7 @@ const CountingPrice = ({ price }: { price: number }) => {
 const AuctionDetailPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   // 결과 모달 상태
   const [resultModalOpen, setResultModalOpen] = useState(false);
@@ -171,7 +172,7 @@ const AuctionDetailPage = () => {
         <Button
           onClick={() => navigate("/auction")}
           variant="primary"
-          className="!w-fit px-6"
+          className="w-fit! px-6"
         >
           목록으로 돌아가기
         </Button>
@@ -202,7 +203,7 @@ const AuctionDetailPage = () => {
 
   const handleBidClick = () => {
     if (auctionDetail?.auctionStatus === "OPENED") {
-      alert("지금은 입찰할 수 없습니다.");
+      alert("경매 임박 상태(시작 10분 전)에는 입찰할 수 없습니다. 경매가 시작된 후에 참여해 주세요.");
     } else if (auctionDetail?.auctionStatus === "PROGRESS") {
       setFixedBidPrice(currentPrice);
       setBidOn(true);
@@ -245,8 +246,8 @@ const AuctionDetailPage = () => {
     const now = currentTime.getTime();
     const elapsedSeconds = Math.max(0, Math.floor((now - start) / 1000));
 
-    // 경매 시간 3분 (180초) 기준
-    const totalDuration = AUCTION_DURATION_SECONDS;
+    // 경매 시간 (종료 시간 - 시작 시간) 기준
+    const totalDuration = Math.max(1, Math.floor((new Date(auctionDetail.endAt).getTime() - start) / 1000));
     const priceRange = auctionDetail.startPrice - auctionDetail.minPrice;
     const priceDropPerSecond = priceRange / totalDuration;
 
@@ -261,16 +262,23 @@ const AuctionDetailPage = () => {
   const currentPrice = calculateCurrentPrice();
 
   const handleDelete = async () => {
-    if (!id) return;
-    if (!window.confirm("정말 이 경매를 삭제하시겠습니까?")) return;
+    const ok = window.confirm("경매를 삭제하시겠습니까?");
+    if (ok) {
+      try {
+        await deleteAuction(id!);
+        navigate("/auction", { replace: true });
+      } catch (err: any) {
+        console.error("삭제 실패", err);
+        const serverMessage = err.response?.data?.message;
+        const code = err.response?.data?.code;
 
-    try {
-      await deleteAuction(id);
-      alert("삭제되었습니다.");
-      navigate("/auction");
-    } catch (err) {
-      console.error("삭제 실패", err);
-      alert("삭제에 실패했습니다.");
+        alert(serverMessage || "삭제에 실패했습니다.");
+
+        // 이미 진행 중인 경우 페이지를 새로고침하여 바뀐 상태(STARTED/OPENED 등)를 보여줌
+        if (code === "AUCTION_IN_PROGRESS") {
+          window.location.reload();
+        }
+      }
     }
   };
 
@@ -284,8 +292,29 @@ const AuctionDetailPage = () => {
         await postAuctionLike(id);
       }
       setAuctionDetail((prev) =>
-        prev ? { ...prev, isLiked: !prev.isLiked } : null,
+        prev
+          ? {
+            ...prev,
+            isLiked: !prev.isLiked,
+            likeCount: prev.isLiked ? prev.likeCount - 1 : prev.likeCount + 1,
+          }
+          : null,
       );
+      queryClient.setQueryData(["snapList", useAuthStore.getState().userType], (old: any) => {
+        if (!old) return old;
+        return {
+          ...old,
+          pages: old.pages.map((page: any) => ({
+            ...page,
+            contents: page.contents.map((c: any) => {
+              if (c.type === "AUCTION" && String(c.content.id) === String(id)) {
+                return { ...c, content: { ...c.content, isLiked: !auctionDetail.isLiked } };
+              }
+              return c;
+            })
+          }))
+        };
+      });
     } catch (err) {
       console.error("찜하기 토글 실패", err);
     }
@@ -316,6 +345,21 @@ const AuctionDetailPage = () => {
           }
           : null,
       );
+      queryClient.setQueryData(["snapList", useAuthStore.getState().userType], (old: any) => {
+        if (!old) return old;
+        return {
+          ...old,
+          pages: old.pages.map((page: any) => ({
+            ...page,
+            contents: page.contents.map((c: any) => {
+              if (c.type === "AUCTION" && String(c.content.id) === String(id)) {
+                return { ...c, content: { ...c.content, isReminder: !auctionDetail.isReminder } };
+              }
+              return c;
+            })
+          }))
+        };
+      });
     } catch (err) {
       console.error("알림 토글 실패", err);
     }
@@ -339,7 +383,7 @@ const AuctionDetailPage = () => {
               <div className="flex flex-col p-4 gap-2 lg:hidden">
                 {auctionDetail.auctionStatus === "READY" && (
                   <div className="flex flex-col gap-2">
-                    <div className="text-xl font-bold text-alert-error text-left px-2">
+                    <div className="flex gap-2 text-xl font-bold text-alert-error text-left px-2">
                       <p>
                         {formatAuctionDate(auctionDetail.openAt)}
                       </p>
@@ -359,8 +403,14 @@ const AuctionDetailPage = () => {
                 )}
                 {auctionDetail.auctionStatus === "OPENED" && (
                   <div className="flex flex-col gap-2">
-                    <div className="text-2xl font-bold text-alert-error text-left px-2">
-                      {formatCountdown(auctionDetail.startAt)} 이후 시작 예정
+                    <div>
+                      <div className="text-xl font-bold text-alert-warning text-left px-2">경매 임박</div>
+                      <div className="flex gap-2 items-center text-2xl font-bold text-alert-error text-left px-2">
+                        {formatCountdown(auctionDetail.startAt)}
+                        <span className="text-xl">
+                          이후 시작 예정
+                        </span>
+                      </div>
                     </div>
                     <div className="w-full flex flex-col justify-center items-center text-alert-warning border border-grayscale-light rounded-lg h-30">
                       <div className="font-semibold">시작 가격</div>
@@ -372,8 +422,14 @@ const AuctionDetailPage = () => {
                 )}
                 {auctionDetail.auctionStatus === "PROGRESS" && (
                   <div className="flex flex-col gap-2">
-                    <div className="text-2xl font-bold text-alert-error text-left px-2">
-                      {formatCountdown(auctionDetail.endAt)}
+                    <div>
+                      <div className="text-xl font-bold text-alert-error text-left px-2">경매 중</div>
+                      <div className="flex gap-2 items-center text-2xl font-bold text-alert-error text-left px-2">
+                        <span className="text-xl">
+                          남은 시간 :
+                        </span>
+                        {formatCountdown(auctionDetail.endAt)}
+                      </div>
                     </div>
                     <div className="w-full flex flex-col justify-center items-center text-alert-warning border border-grayscale-light rounded-lg h-30 bg-primary-light/10">
                       <div className="font-semibold text-primary-accent">
@@ -434,7 +490,7 @@ const AuctionDetailPage = () => {
               </div>
             </section>
           </div>
-          <section className="hidden flex-2/5 lg:flex lg:flex-col lg:gap-4 lg:pr-10 lg:sticky lg:top-10 lg:self-start h-fit">
+          <section className="hidden flex-2/5 lg:flex lg:flex-col lg:gap-4 lg:pr-10 lg:py-10 h-fit">
             <div className="flex flex-col gap-5">
               {auctionDetail.auctionStatus === "READY" && (
                 <>
@@ -482,8 +538,14 @@ const AuctionDetailPage = () => {
               )}
               {auctionDetail.auctionStatus === "OPENED" && (
                 <>
-                  <div className="text-3xl font-bold text-alert-error text-left px-2">
-                    {formatCountdown(auctionDetail.startAt)}
+                  <div className="flex flex-col gap-1">
+                    <div className="text-xl font-bold text-alert-warning text-left px-2">경매 임박</div>
+                    <div className="flex gap-2 items-center text-3xl font-bold text-alert-error text-left px-2">
+                      {formatCountdown(auctionDetail.startAt)}
+                      <span className="text-2xl">
+                        이후 시작 예정
+                      </span>
+                    </div>
                   </div>
                   <div className="w-full flex flex-col justify-center items-center text-alert-warning border border-grayscale-light rounded-lg lg:h-30">
                     <div className="font-semibold">시작 가격</div>
@@ -495,8 +557,14 @@ const AuctionDetailPage = () => {
               )}
               {auctionDetail.auctionStatus === "PROGRESS" && (
                 <>
-                  <div className="text-3xl font-bold text-alert-error text-left px-2">
-                    {formatCountdown(auctionDetail.endAt)}
+                  <div className="flex flex-col gap-1">
+                    <div className="text-xl font-bold text-alert-error text-left px-2">경매 중</div>
+                    <div className="flex gap-2 items-center text-3xl font-bold text-alert-error text-left px-2">
+                      <span className="text-2xl">
+                        남은 시간 :
+                      </span>
+                      {formatCountdown(auctionDetail.endAt)}
+                    </div>
                   </div>
                   <div className="w-full flex flex-col justify-center items-center text-alert-warning border border-grayscale-light rounded-lg lg:h-30 bg-primary-light/10">
                     <div className="font-semibold text-primary-accent">
@@ -595,7 +663,7 @@ const AuctionDetailPage = () => {
                 </>
               ) : (
                 <>
-                  <LinkButton title={shareData.title} text={shareData.text} />
+                  <LinkButton title={shareData.title} />
                   <Button
                     onClick={handleToggleReminder}
                     variant={auctionDetail.isReminder ? "default" : "primary"}
@@ -634,6 +702,11 @@ const AuctionDetailPage = () => {
                 <button onClick={handleLinkButton} className="shrink-0">
                   <img src="/icons/common/linkIcon.svg" alt="share link" />
                 </button>
+                {auctionDetail.isOwner && auctionDetail.auctionStatus === "OPENED" && (
+                  <div className="flex-1 bg-grayscale-light/30 rounded-lg py-2 text-sm font-medium text-grayscale-default text-center">
+                    경매 임박 상태에서는 수정할 수 없습니다.
+                  </div>
+                )}
                 {!auctionDetail.isOwner && (
                   <Button onClick={handleBidClick} disabled={auctionDetail.auctionStatus === "OPENED"}>입찰하기</Button>
                 )}
