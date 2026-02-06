@@ -197,7 +197,7 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
                 eqAuctionStatus(auctionRequestDto.status()),
                 sortType.getCursorFilter().apply(auctionRequestDto)
             )
-            .orderBy(sortType.getOrderSpecifier().get())
+            .orderBy(sortType.getOrderSpecifier().apply(auctionRequestDto))
             .limit(auctionRequestDto.size() + 1)
             .fetch();
     }
