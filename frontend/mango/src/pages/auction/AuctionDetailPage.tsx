@@ -26,6 +26,7 @@ import {
   deleteAuctionReminder,
   postAuctionReminder,
 } from "../../service/auction/auctions/fetchAuctionReminder";
+import { safeAlert } from "../../utils/errorUtils";
 
 import useAuthStore from "../../store/auth/useAuthStore";
 
@@ -272,7 +273,7 @@ const AuctionDetailPage = () => {
         const serverMessage = err.response?.data?.message;
         const code = err.response?.data?.code;
 
-        alert(serverMessage || "삭제에 실패했습니다.");
+        safeAlert(serverMessage, "삭제에 실패했습니다.");
 
         // 이미 진행 중인 경우 페이지를 새로고침하여 바뀐 상태(STARTED/OPENED 등)를 보여줌
         if (code === "AUCTION_IN_PROGRESS") {
@@ -289,10 +290,10 @@ const AuctionDetailPage = () => {
     setAuctionDetail((prev) =>
       prev
         ? {
-            ...prev,
-            isLiked: !prev.isLiked,
-            likeCount: prev.isLiked ? prev.likeCount - 1 : prev.likeCount + 1,
-          }
+          ...prev,
+          isLiked: !prev.isLiked,
+          likeCount: prev.isLiked ? prev.likeCount - 1 : prev.likeCount + 1,
+        }
         : null,
     );
 
@@ -325,13 +326,13 @@ const AuctionDetailPage = () => {
       setAuctionDetail((prev) =>
         prev
           ? {
-              ...prev,
-              isLiked: !prev.isLiked, // 다시 원래대로
-              likeCount: prev.isLiked ? prev.likeCount + 1 : prev.likeCount - 1,
-            }
+            ...prev,
+            isLiked: !prev.isLiked, // 다시 원래대로
+            likeCount: prev.isLiked ? prev.likeCount + 1 : prev.likeCount - 1,
+          }
           : null,
       );
-      alert("찜하기 처리에 실패했습니다.");
+      safeAlert("찜하기 처리에 실패했습니다.");
     }
   };
 
@@ -347,12 +348,12 @@ const AuctionDetailPage = () => {
     setAuctionDetail((prev) =>
       prev
         ? {
-            ...prev,
-            isReminder: !prev.isReminder,
-            reminderCount: prev.isReminder
-              ? prev.reminderCount - 1
-              : prev.reminderCount + 1,
-          }
+          ...prev,
+          isReminder: !prev.isReminder,
+          reminderCount: prev.isReminder
+            ? prev.reminderCount - 1
+            : prev.reminderCount + 1,
+        }
         : null,
     );
 
@@ -380,19 +381,19 @@ const AuctionDetailPage = () => {
       });
     } catch (err) {
       console.error("알림 토글 실패", err);
-       // 실패 시 롤백
-       setAuctionDetail((prev) =>
+      // 실패 시 롤백
+      setAuctionDetail((prev) =>
         prev
           ? {
-              ...prev,
-              isReminder: !prev.isReminder,
-              reminderCount: prev.isReminder
-                ? prev.reminderCount + 1
-                : prev.reminderCount - 1,
-            }
+            ...prev,
+            isReminder: !prev.isReminder,
+            reminderCount: prev.isReminder
+              ? prev.reminderCount + 1
+              : prev.reminderCount - 1,
+          }
           : null,
       );
-      alert("알림 설정에 실패했습니다.");
+      safeAlert("알림 설정에 실패했습니다.");
     }
   };
 

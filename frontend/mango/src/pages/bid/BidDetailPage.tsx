@@ -8,6 +8,7 @@ import { getDefaultAddress } from "../../service/core/address/fetchDefaultAddres
 import type { DeliveryUpdateRequest } from "../../type/bid/bidType";
 import { normalizeUrl } from "../../utils/urlUtils";
 import useAuthStore from "../../store/auth/useAuthStore";
+import { safeAlert } from "../../utils/errorUtils";
 
 // Local UI Types (can be kept or refactored)
 type Role = "BUYER" | "SELLER";
@@ -70,7 +71,7 @@ const BidDetailPage = () => {
       const err = bidError as any;
       const serverMessage = err.response?.data?.message;
       if (serverMessage) {
-        alert(serverMessage);
+        safeAlert(serverMessage);
         navigate(-1);
       }
     }
@@ -123,27 +124,27 @@ const BidDetailPage = () => {
     mutationFn: (data: DeliveryUpdateRequest) => updateDelivery(bidIdNum, data),
     onSuccess: () => {
       const isUpdate = !!bidData?.delivery?.trackingNumber;
-      alert(isUpdate ? "운송장 번호가 수정되었습니다." : "운송장 번호가 등록되었습니다.");
+      safeAlert(isUpdate ? "운송장 번호가 수정되었습니다." : "운송장 번호가 등록되었습니다.");
       queryClient.invalidateQueries({ queryKey: ['bid', bidIdNum] });
     },
     onError: (err: any) => {
       console.error(err);
       const serverMessage = err.response?.data?.message;
-      alert(serverMessage || "운송 정보 등록에 실패했습니다.");
+      safeAlert(serverMessage, "운송 정보 등록에 실패했습니다.");
     }
   });
 
   const confirmPurchaseMutation = useMutation({
     mutationFn: () => confirmPurchase(bidIdNum, bidData?.delivery),
     onSuccess: () => {
-      alert("구매가 확정되었습니다.");
+      safeAlert("구매가 확정되었습니다.");
       setEscrowStatus("SETTLED"); // Manually update status to reflect confirmed state immediately
       queryClient.invalidateQueries({ queryKey: ['bid', bidIdNum] });
     },
     onError: (err: any) => {
       console.error(err);
       const serverMessage = err.response?.data?.message;
-      alert(serverMessage || "구매 확정에 실패했습니다.");
+      safeAlert(serverMessage, "구매 확정에 실패했습니다.");
     }
   });
 
@@ -161,7 +162,7 @@ const BidDetailPage = () => {
     if (!bidData.delivery.trackingNumber) return;
     try {
       await navigator.clipboard.writeText(bidData.delivery.trackingNumber);
-      alert("운송장 번호가 복사되었습니다.");
+      safeAlert("운송장 번호가 복사되었습니다.");
     } catch (e) {
       console.error(e);
     }
@@ -419,7 +420,7 @@ const SellerShippingSection = ({
     const value = e.target.value;
     // Enforce max length
     if (value.length > 20) return;
-    
+
     setCourier(value);
     setCourierError(validateCourier(value));
   };
@@ -429,7 +430,7 @@ const SellerShippingSection = ({
     const value = e.target.value;
     // Enforce max length
     if (value.length > 20) return;
-    
+
     setTrackingNumber(value);
     setTrackingError(validateTrackingNumber(value));
   };

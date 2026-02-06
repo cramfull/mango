@@ -6,13 +6,14 @@ import Header from "../../components/header/Header";
 import BottomNav from "../../components/nav/BottomNav";
 import SearchListItem from "../../components/search/SearchListItem";
 import { useQuery } from "@tanstack/react-query";
+import { safeAlert } from "../../utils/errorUtils";
 
 const SearchPage = () => {
     const [searchParams, setSearchParams] = useSearchParams();
     const keyword = searchParams.get("keyword") || "";
     // URL의 tab 파라미터가 있으면 사용, 없으면 기본값 logic
     const urlTab = searchParams.get("tab");
-    
+
     // 내부 상태 관리
     // UI 탭: "auction" | "buy" | "bye"
     const [activeUiTab, setActiveUiTab] = useState<"auction" | "buy" | "bye">("auction");
@@ -31,7 +32,7 @@ const SearchPage = () => {
         }
         else {
             setActiveUiTab("auction");
-             // auction-on이거나 없으면 기본
+            // auction-on이거나 없으면 기본
             if (urlTab === "auction-on") setShowPastAuctions(false);
         }
     }, [urlTab]);
@@ -55,7 +56,7 @@ const SearchPage = () => {
         if (isError && error) {
             const err = error as any;
             if (err.response?.data?.code === "INVALID_PARAMETER") {
-                alert(err.response.data.message);
+                safeAlert(err.response.data.message);
                 navigate("/");
             }
         }
@@ -94,38 +95,35 @@ const SearchPage = () => {
                 여기서 Header를 렌더링해야 함. 
                 AuctionLayout 등을 재사용하지 않고 독립적인 페이지로 구성하는 것이 안전.
             */}
-            <Header /> 
-            
+            <Header />
+
             <main className="flex-1 max-w-5xl mx-auto w-full px-4 pt-4">
                 {/* 탭 메뉴 */}
                 <div className="flex mb-4 border-b border-grayscale-light">
-                    <button 
-                        className={`pb-2 pt-3 px-4 flex-1 text-center font-medium transition-all ${
-                            activeUiTab === "auction" 
-                            ? "text-black bg-primary-main" 
-                            : "text-grayscale-warm hover:text-grayscale-dark"
-                        }`}
+                    <button
+                        className={`pb-2 pt-3 px-4 flex-1 text-center font-medium transition-all ${activeUiTab === "auction"
+                                ? "text-black bg-primary-main"
+                                : "text-grayscale-warm hover:text-grayscale-dark"
+                            }`}
                         onClick={() => handleTabChange("auction")}
                     >
                         경매
                     </button>
-                    <button 
-                         className={`pb-2 pt-3 px-4 flex-1 text-center font-medium transition-all ${
-                            activeUiTab === "buy" 
-                            ? "text-black bg-primary-main" 
-                            : "text-grayscale-warm hover:text-grayscale-dark"
-                        }`}
-                         onClick={() => handleTabChange("buy")}
+                    <button
+                        className={`pb-2 pt-3 px-4 flex-1 text-center font-medium transition-all ${activeUiTab === "buy"
+                                ? "text-black bg-primary-main"
+                                : "text-grayscale-warm hover:text-grayscale-dark"
+                            }`}
+                        onClick={() => handleTabChange("buy")}
                     >
                         살까말까
                     </button>
-                    <button 
-                         className={`pb-2 pt-3 px-4 flex-1 text-center font-medium transition-all ${
-                            activeUiTab === "bye" 
-                            ? "text-black bg-primary-main" 
-                            : "text-grayscale-warm hover:text-grayscale-dark"
-                        }`}
-                         onClick={() => handleTabChange("bye")}
+                    <button
+                        className={`pb-2 pt-3 px-4 flex-1 text-center font-medium transition-all ${activeUiTab === "bye"
+                                ? "text-black bg-primary-main"
+                                : "text-grayscale-warm hover:text-grayscale-dark"
+                            }`}
+                        onClick={() => handleTabChange("bye")}
                     >
                         버릴까말까
                     </button>
@@ -137,9 +135,9 @@ const SearchPage = () => {
                         <label className="flex items-center cursor-pointer gap-2 select-none">
                             <span className="text-sm text-grayscale-dark">지난 경매 보기</span>
                             <div className="relative">
-                                <input 
-                                    type="checkbox" 
-                                    className="sr-only" 
+                                <input
+                                    type="checkbox"
+                                    className="sr-only"
                                     checked={showPastAuctions}
                                     onChange={handleTogglePast}
                                 />
@@ -153,7 +151,7 @@ const SearchPage = () => {
                 {/* 결과 목록 */}
                 <div className="space-y-2 md:space-y-0 md:grid md:grid-cols-3 lg:grid-cols-5 md:gap-6">
                     {isLoading && <div className="col-span-full text-center py-10 text-grayscale-warm">검색 중...</div>}
-                    
+
                     {!isLoading && (!data?.contents || data.contents.length === 0) && (
                         <div className="col-span-full text-center py-20 text-grayscale-warm">
                             검색 결과가 없습니다.
@@ -162,9 +160,9 @@ const SearchPage = () => {
 
                     {!isLoading && data?.contents && data.contents.map((item) => (
                         <div key={item.id} className="w-full">
-                            <SearchListItem 
-                                item={item} 
-                                type={activeUiTab} 
+                            <SearchListItem
+                                item={item}
+                                type={activeUiTab}
                             />
                         </div>
                     ))}
