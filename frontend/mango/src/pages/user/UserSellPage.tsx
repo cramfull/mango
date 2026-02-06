@@ -44,7 +44,7 @@ function SegmentedTab({
           type="button"
           onClick={() => onChange("BEFORE")}
           className={[
-            "px-4 py-2 text-sm font-semibold rounded-md transition",
+            "px-3 py-1.5 rounded-md text-sm font-semibold transition",
             value === "BEFORE"
               ? "bg-primary-accent text-white"
               : "text-gray-700 hover:bg-gray-50",
@@ -56,7 +56,7 @@ function SegmentedTab({
           type="button"
           onClick={() => onChange("AFTER")}
           className={[
-            "px-4 py-2 text-sm font-semibold rounded-md transition",
+            "px-3 py-1.5 rounded-md text-sm font-semibold transition",
             value === "AFTER"
               ? "bg-primary-accent text-white"
               : "text-gray-700 hover:bg-gray-50",
@@ -145,14 +145,23 @@ export default function SellingHistoryPage() {
   const emptyText = "판매내역이 없습니다.";
 
   return (
-    <div className="w-full">
+    <div className="w-full overflow-x-hidden">
+      {isApp && (
+        <div className="flex items-center gap-2 mb-4 px-4">
+          <button onClick={() => navigate(`/user/${userId}`)} className="p-1 -ml-1">
+            <span className="text-xl">←</span>
+          </button>
+          <h1 className="text-lg font-bold">나의 판매내역</h1>
+        </div>
+      )}
+      
       {!isApp && (
         <h1 className="mb-4 text-2xl text-left font-extrabold text-black">
           나의 판매내역
         </h1>
       )}
 
-      <div className="mb-6 text-left">
+      <div className="mb-6 px-4 md:px-0 text-left">
         <SegmentedTab value={tab} onChange={setTab} />
       </div>
 
@@ -162,11 +171,11 @@ export default function SellingHistoryPage() {
         <div className="py-24 text-center text-gray-400">{emptyText}</div>
       ) : (
         <>
-          <div className="flex flex-col bg-white rounded-lg border border-grayscale-light overflow-hidden">
+          <div className="flex flex-col bg-white md:rounded-lg border border-grayscale-light overflow-hidden divide-y divide-grayscale-light">
             {list.map((item) => (
               <div
                 key={item.id}
-                className="border-b border-grayscale-light last:border-b-0"
+                className="min-w-0"
               >
                 <AuctionItemCard 
                     item={item} 

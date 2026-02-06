@@ -62,6 +62,9 @@ export default function UserNotiAucPage() {
                   auction: {
                     ...content.auction,
                     isReminder: !content.auction.isReminder,
+                    reminderCount: content.auction.isReminder
+                      ? content.auction.reminderCount - 1
+                      : content.auction.reminderCount + 1,
                   },
                 };
               }
@@ -131,7 +134,7 @@ export default function UserNotiAucPage() {
   };
 
   return (
-    <div className="w-full">
+    <div className="w-full overflow-x-hidden">
       {!isApp && (
         <h1 className="mb-6 text-2xl text-left font-extrabold text-black">
           알림 신청한 경매
@@ -144,7 +147,7 @@ export default function UserNotiAucPage() {
         </div>
       ) : (
         <div className="md:px-4 lg:px-0">
-          <div className="flex flex-col rounded-lg border border-grayscale-light bg-white overflow-hidden">
+          <div className="flex flex-col md:rounded-lg border border-grayscale-light bg-white overflow-hidden divide-y divide-grayscale-light">
             {list.map((reminderItem) => {
               // API 응답 구조: contents: [{ auction: {...}, ... }]
               const item = reminderItem.auction;
@@ -152,7 +155,7 @@ export default function UserNotiAucPage() {
               return (
                 <div
                   key={reminderItem.auctionReminderId}
-                  className="border-b border-grayscale-light last:border-b-0"
+                  className="min-w-0"
                 >
                   <AuctionItemCard
                     item={item}

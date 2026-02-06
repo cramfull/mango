@@ -68,7 +68,6 @@ export default function UserRecentPostsPage() {
                   {post.category.name}
                 </span>
               }
-              footerSlot={<div className="text-xs text-gray-500">조회 {post.viewCount}</div>}
             />
           ))}
         </div>
