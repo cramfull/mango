@@ -402,7 +402,7 @@ const AuctionUploadPage = () => {
   useEffect(() => {
     if (startPrice > 0 && startPrice < 1000) {
       setStartPriceError("시작가는 1,000원 이상이어야 합니다.");
-    } else if (startPrice > 10000000) {
+    } else if (startPrice >= 10000000) {
       setStartPriceError("최대 가능 금액은 10,000,000원입니다.");
     } else {
       setStartPriceError("");
@@ -561,7 +561,11 @@ const AuctionUploadPage = () => {
   const handlePriceChange = (value: string, setter: (n: number) => void, max: number) => {
     const cleanValue = value.replace(/\D/g, "");
     const num = Number(cleanValue) || 0;
-    setter(num > max ? max : num);
+    if (num > max) {
+      setter(max);
+    } else {
+      setter(num);
+    }
   };
 
   const handlePriceBlur = (value: number, setter: (n: number) => void) => {
@@ -837,7 +841,7 @@ const AuctionUploadPage = () => {
                   className="flex-1 outline-none mr-5"
                   value={startPrice}
                   onKeyDown={handlePriceKeyDown}
-                  onChange={(e) => handlePriceChange(e.currentTarget.value, setStartPrice, 100000000)}
+                  onChange={(e) => handlePriceChange(e.currentTarget.value, setStartPrice, 10000000)}
                   onBlur={() => handlePriceBlur(startPrice, setStartPrice)}
                   onFocus={handlePriceFocustAtZero}
                   onClick={handlePriceFocustAtZero}
