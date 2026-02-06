@@ -7,7 +7,7 @@ import WithdrawModal from "./MoneyWithdrawModal";
 import useIsApp from "../../user/UserPageApp";
 import useAuthStore from "../../../store/auth/useAuthStore";
 import { getUserBalance } from "../../../service/core/balance/fetchUserBalance";
-import type { UserBalanceItemType } from "../../../type/core/balance/userBalanceResType";
+import type { UserBalanceItemType, BalanceType } from "../../../type/core/balance/userBalanceResType";
 
 type Tab = "all" | "income" | "expense";
 
@@ -17,6 +17,7 @@ type MoneyLog = {
   time: string; // HH:MM
   title: string;
   type: "income" | "expense";
+  rawType: BalanceType;
   amount: number;
   balanceAfter: number;
 };
@@ -38,6 +39,20 @@ const formatTime = (iso: string) => {
   return `${h}:${min}`;
 };
 
+const getBalanceTypeLabel = (type: BalanceType) => {
+  switch (type) {
+    case "CHARGE":
+      return "충전";
+    case "BID":
+      return "구매";
+    case "SETTLEMENT":
+      return "판매"; // 정산 = 판매 수익
+    case "WITHDRAW":
+      return "인출";
+    default:
+      return "";
+  }
+};
 
 export default function MoneyDetailPage() {
   const isApp = useIsApp(768);
@@ -101,6 +116,7 @@ export default function MoneyDetailPage() {
         time: formatTime(item.createdAt),
         title: item.description,
         type: isIncome ? "income" : "expense",
+        rawType: item.balanceType,
         amount: item.amount,
         balanceAfter: currentTotal,
       };
@@ -282,12 +298,19 @@ function MoneyLogList({ items }: { items: MoneyLog[] }) {
             {rows.map((r) => {
               return (
                 <div key={r.id} className="flex items-start justify-between">
-                  <div>
-                    <div className="text-sm text-gray-800">{r.title}</div>
-                    <div className="mt-1 text-xs text-gray-400">{r.time}</div>
+                  <div className="flex">
+                    <span className={`text-sm font-semibold mr-2`}>
+                      {getBalanceTypeLabel(r.rawType)}
+                    </span>
+                    <div>
+                      <div className="text-sm text-gray-800 truncate break-all">
+                        {r.title}
+                      </div>
+                      <div className="mt-1 text-xs text-gray-400">{r.time}</div>
+                    </div>
                   </div>
 
-                  <div className="text-right">
+                  <div className="text-right shrink-0 ml-4">
                     <div
                       className={[
                         "text-sm font-semibold",
