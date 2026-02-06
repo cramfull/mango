@@ -3,13 +3,15 @@ import { useNavigate } from "react-router-dom";
 import auctionBanner from "../assets/banner/auctionBanner.svg";
 import buyBanner from "../assets/banner/buyBanner.svg";
 import byeBanner from "../assets/banner/byeBanner.svg";
+import rightArrowIcon from "/icons/common/rightArrowIcon.svg";
 
 type HeroSlide = {
   id: string;
   img: string;
-  titleTop: string;
-  titleMain: string;
-  emoji?: string;
+  title: string;
+  subtitle: string;
+  textColor: string;
+  showArrow?: boolean;
   path: string;
 };
 
@@ -20,25 +22,27 @@ export default function HeroBanner() {
       {
         id: "h1",
         img: auctionBanner,
-        titleTop: "",
-        titleMain: "",
-        emoji: "",
+        title: "망설이지 말고\n경매 입찰할 시간",
+        subtitle: "실시간으로 떨어지는 가격,\n두근두근 눈치싸움!",
+        textColor: "#463F34",
         path: "/auction",
       },
       {
         id: "h2",
         img: buyBanner,
-        titleTop: "",
-        titleMain: "",
-        emoji: "",
+        title: "장바구니에 담고,\n결제는 못하고 있다면?",
+        subtitle: "살까말까 게시판에 물어보기",
+        textColor: "#FFFFFF",
+        showArrow: true,
         path: "/board/buy",
       },
       {
         id: "h3",
         img: byeBanner,
-        titleTop: "",
-        titleMain: "",
-        emoji: "",
+        title: "쓸 곳은 없는데\n버리기는 아까워요",
+        subtitle: "버릴까말까 게시판에 물어보기",
+        textColor: "#FFFFFF",
+        showArrow: true,
         path: "/board/bye",
       },
     ],
@@ -155,11 +159,31 @@ export default function HeroBanner() {
                 )}
 
                 {isCenter && (
-                  <div className="absolute left-6 top-6 md:left-10 md:top-10 text-white drop-shadow-md">
-                    <div className="text-xl md:text-3xl font-extrabold leading-tight text-left">
-                      {slide.titleTop}
-                      <br />
-                      {slide.titleMain} {slide.emoji ?? ""}
+                  <div 
+                    className="absolute left-4 top-20 sm:left-10 sm:top-30 md:left-20 md:top-25 lg:left-20 lg:top-25"
+                    style={{ color: slide.textColor }}
+                  >
+                    {/* Title */}
+                    <h2 
+                      className="text-[18px] sm:text-[24px] md:text-[32px] text-left font-bold leading-tight whitespace-pre-line mb-1 sm:mb-2 md:mb-3"
+                    >
+                      {slide.title}
+                    </h2>
+                    
+                    {/* Subtitle with optional arrow */}
+                    <div className="flex items-center gap-1 sm:gap-2">
+                      <p 
+                        className="text-[12px] sm:text-[14px] md:text-[16px] text-left font-normal leading-tight whitespace-pre-line"
+                      >
+                        {slide.subtitle}
+                      </p>
+                      {slide.showArrow && (
+                        <img 
+                          src={rightArrowIcon} 
+                          alt="arrow" 
+                          className="w-2.5 h-2.5 sm:w-4 sm:h-4 flex-shrink-0"
+                        />
+                      )}
                     </div>
                   </div>
                 )}
