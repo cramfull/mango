@@ -28,11 +28,9 @@ export default function UserBuyPage() {
     queryFn: ({ pageParam }) => getMyBids({ cursorId: pageParam, size: 20 }),
     initialPageParam: undefined as number | undefined,
     getNextPageParam: (lastPage) => {
-      // API spec: cursor.nextCursorId, cursor.hasNext
-      if (lastPage.cursor.hasNext) {
-        return lastPage.cursor.nextCursorId ?? undefined; // null check
-      }
-      return undefined;
+      if (!lastPage.cursor.hasNext) return undefined;
+      const lastItem = lastPage.contents[lastPage.contents.length - 1];
+      return lastItem?.bid?.id ?? undefined;
     },
   });
 
@@ -54,7 +52,7 @@ export default function UserBuyPage() {
   }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
 
   const bidList = useMemo(() => {
-    return data?.pages.flatMap((page) => page.contents) || [];
+    return data?.pages.flatMap((page) => page.contents ?? []) || [];
   }, [data]);
 
   // Status mapping helper
@@ -135,7 +133,7 @@ const handleToggleLike = async (item: ContentType) => {
                   {/* auction.bid가 없을 경우를 대비해 ?? "" 처리하여 getEscrowLabel 에러 방지 */}
                   <span
                     className={`font-bold ${
-                      auction.bid?.escrowStatus === "CONFIRM"
+                      auction.bid?.escrowStatus === "HOLD"
                         ? "text-primary-accent"
                         : "text-grayscale-dark"
                     }`}
@@ -148,9 +146,13 @@ const handleToggleLike = async (item: ContentType) => {
           ))}
           
           {/* Sentinel for infinite scroll */}
-          <div ref={observerRef} className="h-10 flex items-center justify-center">
-             {isFetchingNextPage && <span className="text-gray-400 text-sm">더 불러오는 중...</span>}
-          </div>
+          {hasNextPage && (
+            <div ref={observerRef} className="h-10 flex items-center justify-center">
+              {isFetchingNextPage && (
+                <span className="text-gray-400 text-sm">더 불러오는 중...</span>
+              )}
+            </div>
+          )}
         </div>
       )}
     </div>

@@ -183,6 +183,7 @@ const BidDetailPage = () => {
         title={bidData.title}
         bidPrice={bidData.price}
         bidAt={new Date(bidData.createdAt).toLocaleString()}
+        onClick={() => navigate(`/auction/detail/${bidData.auctionId}`)}
       />
 
       {/* 배송지 정보 */}
@@ -282,15 +283,19 @@ const AuctionSummary = ({
   title,
   bidPrice,
   bidAt,
+  onClick,
 }: {
   thumbnailUrl?: string;
   title: string;
   bidPrice: number;
   bidAt?: string;
+  onClick?: () => void;
 }) => {
   return (
     <SectionShell title="낙찰 상품">
-      <div className="flex gap-4 md:gap-6">
+      <div 
+        className="flex gap-4 md:gap-6"
+      >
         {/* 좌: 이미지 */}
         <div
           className="
@@ -298,7 +303,9 @@ const AuctionSummary = ({
             md:h-36 md:w-36
             lg:h-48 lg:w-48
             shrink-0 overflow-hidden rounded-lg bg-gray-100
+            cursor-pointer
           "
+          onClick={onClick}
         >
           {thumbnailUrl ? (
             <img

@@ -1,3 +1,4 @@
+import type { MediaStatusType } from "../media/mediaType";
 
 // Common Auction Simple DTO (nested in BidItem)
 export interface AuctionSimpleResponseDto {
@@ -18,17 +19,19 @@ export interface AuctionSimpleResponseDto {
   isOwner: boolean;
   isLiked: boolean;
   isReminder: boolean;
-  mediaStatus: string; // "COMPLETED"
+  reminderCount: number;
+  likeCount: number;
+  mediaStatus: MediaStatusType;
   totalMediaCount: number;
   completedMediaCount: number;
   bid: BidItem | null;
 }
-1
+
 // Bid Item (The main item in the list)
 export interface BidItem {
   id: number; // bidId
   price: number; // My Bid Price
-  escrowStatus: string; // "HOLD" (결제완료/거래중), "SETTLED" (구매확정), "REFUNDED" (환불)
+  escrowStatus: 'HOLD' | 'SETTLED' | 'REFUNDED'; // "HOLD" (결제완료/거래중), "SETTLED" (구매확정), "REFUNDED" (환불)
   createdAt: string;
 }
 
@@ -37,11 +40,10 @@ export interface BidHistoryResponse {
   cursor: {
     hasNext: boolean;
     nextCursorId: number | null;
-    totalElements: number | null;
   };
   sort: {
     order: string;
-    field: string;
+    sortBy: string;
   };
   contents: AuctionSimpleResponseDto[];
 }

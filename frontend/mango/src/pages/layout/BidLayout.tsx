@@ -13,7 +13,7 @@ const BidLayout = () => {
       <NotificationToast />
 
       {!isApp ? (
-        <div className="mx-auto max-w-5xl px-4 md:px-12 lg:px-24 py-10">
+        <div className="mx-auto max-w-5xl px-4 md:px-12 md:mb-16 lg:mb-0 lg:px-24 py-10">
           <div className="min-h-[calc(100vh-160px)]">
             <Outlet />
           </div>
