@@ -2,7 +2,9 @@ import React, { useEffect, useMemo, useState, forwardRef, memo } from "react";
 import { useInView } from "react-intersection-observer";
 import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import VideoPlayer from "../carousel/VideoPlayer";
-import { normalizeUrl } from "../../utils/urlUtils";
+import { normalizeUrl, handleImgError, handleAvatarError } from "../../utils/urlUtils";
+import BuyIcon from "../../assets/buy.svg";
+import ByeIcon from "../../assets/bye.svg";
 import type { ContentItem, MixedContentResponse } from "../../type/snap/snapType";
 import type { AuctionData } from "../../type/snap/auctionSnapType";
 import type { BoardData } from "../../type/snap/boardSnapType";
@@ -188,10 +190,10 @@ const SnapContent = forwardRef<HTMLElement, { content: ContentItem }>(
         setBoardVoteData((prev) =>
           prev
             ? {
-                ...prev,
-                ...(updatedVote || {}),
-                myChoice: newMyChoice,
-              }
+              ...prev,
+              ...(updatedVote || {}),
+              myChoice: newMyChoice,
+            }
             : null,
         );
         updateCache((prev) => ({
@@ -267,6 +269,11 @@ const SnapContent = forwardRef<HTMLElement, { content: ContentItem }>(
               src={normalizeUrl(thumbnail.mediaUrl)}
               alt={data.title}
               className="w-full h-full object-contain overflow-hidden"
+              onError={(e) => {
+                const categoryName = data.category?.name || "";
+                const fallback = isAuction ? BuyIcon : (categoryName.includes("살") ? BuyIcon : ByeIcon);
+                handleImgError(e, fallback);
+              }}
             />
           )}
 
@@ -287,19 +294,12 @@ const SnapContent = forwardRef<HTMLElement, { content: ContentItem }>(
             className="flex items-center gap-2 w-fit group/profile"
             onClick={(e) => e.stopPropagation()}
           >
-            {writer?.profileImage ? (
-              <img
-                src={normalizeUrl(writer.profileImage, "/icons/user/defaultProfile.svg")}
-                alt={writer.nickname}
-                className="w-8 h-8 rounded-full object-cover bg-neutral-700 group-hover/profile:opacity-80 transition-opacity"
-              />
-            ) : (
-              <img
-                src="/icons/user/defaultProfile.svg"
-                alt="default profile"
-                className="size-8 group-hover/profile:opacity-80 transition-opacity"
-              />
-            )}
+            <img
+              src={normalizeUrl(writer.profileImage, "/icons/user/defaultProfile.svg")}
+              alt={writer.nickname}
+              className="w-8 h-8 rounded-full object-cover bg-neutral-700 group-hover/profile:opacity-80 transition-opacity"
+              onError={handleAvatarError}
+            />
             <span className="font-semibold text-base group-hover/profile:underline">
               {writer?.nickname || "사용자"}
             </span>
@@ -355,7 +355,7 @@ const SnapContent = forwardRef<HTMLElement, { content: ContentItem }>(
               className="rounded-xl font-bold"
               variant={
                 auctionData.status === "PROGRESS" ||
-                auctionData.status === "OPENED"
+                  auctionData.status === "OPENED"
                   ? "primary"
                   : isReminded
                     ? "default"
@@ -373,7 +373,7 @@ const SnapContent = forwardRef<HTMLElement, { content: ContentItem }>(
               }}
             >
               {auctionData.status === "PROGRESS" ||
-              auctionData.status === "OPENED" ? (
+                auctionData.status === "OPENED" ? (
                 "입장하기"
               ) : isReminded ? (
                 <div className="flex justify-center items-center gap-1">
@@ -397,11 +397,10 @@ const SnapContent = forwardRef<HTMLElement, { content: ContentItem }>(
                     flex: boardVoteData.myChoice !== null ? agreePct : 1,
                     minWidth: boardVoteData.myChoice !== null ? "40px" : "auto",
                   }}
-                  className={`flex flex-col items-center justify-center gap-1 transition-all ${
-                    boardVoteData.myChoice === true
-                      ? "bg-pros-color text-white"
-                      : "bg-white text-pros-color"
-                  }`}
+                  className={`flex flex-col items-center justify-center gap-1 transition-all ${boardVoteData.myChoice === true
+                    ? "bg-pros-color text-white"
+                    : "bg-white text-pros-color"
+                    }`}
                 >
                   <ThumbsUpIcon state={getIconState(true)} />
                   {boardVoteData.myChoice !== null && (
@@ -419,11 +418,10 @@ const SnapContent = forwardRef<HTMLElement, { content: ContentItem }>(
                     flex: boardVoteData.myChoice !== null ? disagreePct : 1,
                     minWidth: boardVoteData.myChoice !== null ? "40px" : "auto",
                   }}
-                  className={`flex flex-col items-center justify-center gap-1 transition-all ${
-                    boardVoteData.myChoice === false
-                      ? "bg-cons-color text-white"
-                      : "bg-white text-cons-color"
-                  }`}
+                  className={`flex flex-col items-center justify-center gap-1 transition-all ${boardVoteData.myChoice === false
+                    ? "bg-cons-color text-white"
+                    : "bg-white text-cons-color"
+                    }`}
                 >
                   <ThumbsDownIcon state={getIconState(false)} />
                   {boardVoteData.myChoice !== null && (

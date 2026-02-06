@@ -45,14 +45,15 @@ export default function UserRecentPostsPage() {
                 img: post.thumbnailUrl ? (post.thumbnailUrl.startsWith("http") ? post.thumbnailUrl : `https://${post.thumbnailUrl}`) : undefined,
                 tags: [post.category.name], // Map category to tags for display
                 writer: {
-                    id: post.writer.userId,
-                    nickname: post.writer.nickname,
-                    profileImage: post.writer.profileImage ?? undefined,
+                  id: post.writer.userId,
+                  nickname: post.writer.nickname,
+                  profileImage: post.writer.profileImage ?? undefined,
                 },
                 // Add other mappings if BoardPostCard supports them
               }}
               variant="list"
-              onClick={() => navigate(`/board/detail/${post.boardId}`)} 
+              type={post.category.name.includes("살") ? "buy" : "bye"}
+              onClick={() => navigate(`/board/detail/${post.boardId}`)}
               // Routing: category.name might be Korean "살까말까", need mapping if so. 
               // Or use `category.id`?
               // Existing code used `/community/posts/${id}` but user req says `board/buy` or `board/bye` in search previously.
@@ -63,9 +64,9 @@ export default function UserRecentPostsPage() {
               // Safest: `/board/buy/${id}` if name contains '살', else `bye`.
               className="border-b border-grayscale-light last:border-b-0"
               headerSlot={
-                 <span className="text-[11px] px-2 py-0.5 rounded-full bg-grayscale-light/40 text-gray-700">
-                    {post.category.name}
-                 </span>
+                <span className="text-[11px] px-2 py-0.5 rounded-full bg-grayscale-light/40 text-gray-700">
+                  {post.category.name}
+                </span>
               }
               footerSlot={<div className="text-xs text-gray-500">조회 {post.viewCount}</div>}
             />

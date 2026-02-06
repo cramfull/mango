@@ -1,6 +1,6 @@
-import React from "react";
 import BuyIcon from "../../assets/buy.svg";
 import ByeIcon from "../../assets/bye.svg";
+import { normalizeUrl, handleImgError, emptyImagePng } from "../../utils/urlUtils";
 
 export type CommunityPost = {
   id: number;
@@ -17,6 +17,8 @@ export type CommunityPost = {
     nickname: string;
     profileImage?: string;
   };
+  /** 미디어 처리 중 여부 */
+  isPending?: boolean;
 };
 
 type Variant = "block" | "list";
@@ -71,9 +73,10 @@ export default function BoardPostCard({
         {/* 썸네일 */}
         <div className="h-20 w-20 shrink-0 overflow-hidden rounded-md bg-grayscale-light/30">
           <img
-            src={post.img || defaultImg}
+            src={normalizeUrl(post.img, post.isPending ? emptyImagePng : defaultImg)}
             alt={post.title}
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+            onError={(e) => handleImgError(e, defaultImg)}
           />
         </div>
 
@@ -130,9 +133,10 @@ export default function BoardPostCard({
     >
       <div className="aspect-square bg-black shrink-0 rounded-xl overflow-hidden">
         <img
-          src={post.img || defaultImg}
+          src={normalizeUrl(post.img, post.isPending ? emptyImagePng : defaultImg)}
           alt={post.title}
-          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+          onError={(e) => handleImgError(e, defaultImg)}
         />
       </div>
 

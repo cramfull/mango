@@ -331,9 +331,8 @@ const Header = ({ title }: { title?: string }) => {
 
                 {showWarning && (
                   <div
-                    className={`absolute left-full ml-4 top-2.5 w-max text-red-500 text-xs font-medium transition-opacity duration-1000 ${
-                      fading ? "opacity-0" : "opacity-100"
-                    }`}
+                    className={`absolute left-full ml-4 top-2.5 w-max text-red-500 text-xs font-medium transition-opacity duration-1000 ${fading ? "opacity-0" : "opacity-100"
+                      }`}
                   >
                     검색어는 30자까지만 입력 가능합니다.
                   </div>
@@ -376,9 +375,9 @@ const Header = ({ title }: { title?: string }) => {
                       }}
                     >
                       로그아웃
-                    </span>         
+                    </span>
                     <span> | </span>
-                 </>
+                  </>
                 )
               }
               {userType === "User" ? (
@@ -401,8 +400,8 @@ const Header = ({ title }: { title?: string }) => {
 
                   {/* 알림 드롭다운 */}
                   {notiOpen && userId && (
-                    <NotificationDropdown 
-                      onClose={() => setNotiOpen(false)} 
+                    <NotificationDropdown
+                      onClose={() => setNotiOpen(false)}
                       ignoreRef={notiBtnRef as React.RefObject<HTMLElement>}
                     />
                   )}

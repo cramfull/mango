@@ -26,10 +26,10 @@ export default function UserPostsPage() {
     queryFn: ({ pageParam }) => getUserBoards(pageParam, 20, tab),
     initialPageParam: undefined as number | null | undefined,
     getNextPageParam: (lastPage) => {
-        if (lastPage.cursor.hasNext) {
-            return lastPage.cursor.nextCursorId ?? undefined;
-        }
-        return undefined;
+      if (lastPage.cursor.hasNext) {
+        return lastPage.cursor.nextCursorId ?? undefined;
+      }
+      return undefined;
     },
   });
 
@@ -94,7 +94,7 @@ export default function UserPostsPage() {
 
       {isLoading ? (
         <div className="py-24 text-center text-gray-400">
-           불러오는 중...
+          불러오는 중...
         </div>
       ) : list.length === 0 ? (
         <div className="py-24 text-center text-gray-400">
@@ -107,37 +107,38 @@ export default function UserPostsPage() {
               <BoardPostCard
                 key={String(post.boardId)}
                 post={{
-                    id: post.boardId,
-                    title: post.title,
-                    img: post.thumbnailUrl ? (post.thumbnailUrl.startsWith("http") ? post.thumbnailUrl : `https://${post.thumbnailUrl}`) : undefined,
-                    tags: [post.category.name],
-                    writer: {
-                        id: post.writer.userId,
-                        nickname: post.writer.nickname,
-                        profileImage: post.writer.profileImage ?? undefined,
-                    },
+                  id: post.boardId,
+                  title: post.title,
+                  img: post.thumbnailUrl ? (post.thumbnailUrl.startsWith("http") ? post.thumbnailUrl : `https://${post.thumbnailUrl}`) : undefined,
+                  tags: [post.category.name],
+                  writer: {
+                    id: post.writer.userId,
+                    nickname: post.writer.nickname,
+                    profileImage: post.writer.profileImage ?? undefined,
+                  },
                 }}
                 variant="list"
+                type={tab === "BUY" ? "buy" : "bye"}
                 onClick={() => navigate(`/board/detail/${post.boardId}`)}
                 className="border-b border-grayscale-light last:border-b-0"
                 headerSlot={
-                   <span className="text-[11px] px-2 py-0.5 rounded-full bg-grayscale-light/40 text-gray-700">
-                      {post.category.name}
-                   </span>
+                  <span className="text-[11px] px-2 py-0.5 rounded-full bg-grayscale-light/40 text-gray-700">
+                    {post.category.name}
+                  </span>
                 }
                 footerSlot={
-                    <div className="flex gap-2 text-xs text-gray-500">
-                        <span>조회 {post.viewCount}</span>
-                        <span>댓글 {post.commentCount}</span>
-                    </div>
+                  <div className="flex gap-2 text-xs text-gray-500">
+                    <span>조회 {post.viewCount}</span>
+                    <span>댓글 {post.commentCount}</span>
+                  </div>
                 }
               />
             ))}
           </div>
-          
+
           {/* Sentinel */}
           <div ref={observerRef} className="h-10 flex items-center justify-center">
-             {isFetchingNextPage && <span className="text-gray-400 text-sm">더 불러오는 중...</span>}
+            {isFetchingNextPage && <span className="text-gray-400 text-sm">더 불러오는 중...</span>}
           </div>
         </>
       )}

@@ -5,7 +5,7 @@ import { useNavigate } from "react-router-dom";
 import type { ContentType } from "../../type/auction/auctions/auctionListType";
 import type { AuctionType } from "../../type/auction/auctions/auctionType";
 import BellIcon from "../../assets/common/BellIcon";
-import { normalizeUrl } from "../../utils/urlUtils";
+import { normalizeUrl, handleImgError } from "../../utils/urlUtils";
 
 export type AuctionStatus = AuctionType;
 
@@ -225,6 +225,7 @@ export default function AuctionItemCard({
               src={normalizeUrl(item.thumbnailUrl)}
               alt={item.title}
               className="w-full h-full object-cover"
+              onError={handleImgError}
             />
             {badge && (
               <div className="absolute top-1 left-1">
@@ -398,6 +399,7 @@ export default function AuctionItemCard({
             src={normalizeUrl(item.thumbnailUrl)}
             alt={item.title}
             className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+            onError={handleImgError}
           />
           {/* 뱃지 */}
           {badge && (

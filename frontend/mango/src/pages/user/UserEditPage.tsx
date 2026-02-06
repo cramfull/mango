@@ -10,6 +10,7 @@ import { checkNickname } from "../../service/core/users/fetchNickname";
 import { postMedia, getMediaDetail } from "../../service/media/fetchMedia";
 import useAuthStore from "../../store/auth/useAuthStore";
 import { jwtDecode } from "jwt-decode";
+import { handleAvatarError } from "../../utils/urlUtils";
 
 const UserEditPage: React.FC = () => {
   const isApp = useIsApp(768);
@@ -450,6 +451,7 @@ const UserEditPage: React.FC = () => {
                   src={getProfileSrc(previewImage)}
                   alt="프로필"
                   className="w-full h-full object-cover"
+                  onError={handleAvatarError}
                 />
               </button>
 

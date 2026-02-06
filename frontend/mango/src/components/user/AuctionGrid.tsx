@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { type AuctionStatus } from "../auction/AuctionItemCard";
-import { normalizeUrl } from "../../utils/urlUtils";
+import { normalizeUrl, handleImgError } from "../../utils/urlUtils";
 
 export type AuctionItem = {
   id: string | number;
@@ -70,6 +70,7 @@ const AuctionGrid = ({ title, items, onItemClick }: Props) => {
                   alt={item.title}
                   className="h-full w-full object-cover"
                   draggable={false}
+                  onError={handleImgError}
                 />
                 {isEnded && (
                   <div className="absolute inset-0 flex items-center justify-center bg-black/50">

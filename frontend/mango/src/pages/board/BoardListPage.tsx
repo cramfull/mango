@@ -72,11 +72,13 @@ export default function BoardListPage({ type }: Props) {
       categoryName: it.category?.name ?? null,
       writer: it.writer
         ? {
-            id: it.writer.userId,
-            nickname: it.writer.nickname,
-            profileImage: it.writer.profileImage,
-          }
+          id: it.writer.userId,
+          nickname: it.writer.nickname,
+          profileImage: it.writer.profileImage,
+        }
         : undefined,
+      /** 이미지는 없는데 미디어 개수가 0보다 크면 처리 중(Pending)으로 간주 */
+      isPending: !it.thumbnailUrl && (it.totalMediaCount ?? 0) > 0,
     }));
     return mapped;
   }, [data]);
