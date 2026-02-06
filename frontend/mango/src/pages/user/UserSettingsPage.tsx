@@ -11,7 +11,7 @@ type SettingRow = {
   key: string;
   label: string;
   type: RowType;
-  valueText?: string; // 우측 값(버전, 언어 등)
+  valueText?: string;
   onClick?: () => void;
   toggleValue?: boolean;
   onToggle?: (next: boolean) => void;
@@ -89,24 +89,6 @@ export default function UserSettingsPage() {
           type: "toggle",
           toggleValue: isPushEnabled,
           onToggle: setPushEnabled,
-        },
-      ],
-    },
-    {
-      title: "앱 정보",
-      rows: [
-        {
-          key: "notice",
-          label: "공지사항",
-          type: "link",
-          onClick: () => console.log("공지사항"),
-        },
-        {
-          key: "version",
-          label: "버전",
-          type: "link",
-          valueText: "v1.0.0",
-          onClick: () => console.log("버전"),
         },
       ],
     },
