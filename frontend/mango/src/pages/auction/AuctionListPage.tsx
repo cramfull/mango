@@ -67,21 +67,42 @@ export default function AuctionListPage() {
     Error,
     ContentType[],
     any[],
-    number | undefined
+    number | { cursorId: number | null; cursorValue?: string } | undefined
   >({
     queryKey: ["auctionList", tab, selectedCategoryIds],
-    queryFn: ({ pageParam }) =>
-      getAuctionList({
+    queryFn: ({ pageParam }) => {
+      // pageParam이 객체인 경우와 숫자인 경우(기존 호환) 모두 처리
+      const param = pageParam as { cursorId?: number; cursorValue?: string } | number | undefined;
+      const cursorId = typeof param === 'number' ? param : param?.cursorId;
+      const cursorValue = typeof param === 'object' ? param.cursorValue : undefined;
+
+      // TODO: 현재 UI엔 정렬 선택이 없고 기본 'SOON' (User requirement)
+      // 만약 정렬 기능이 추가된다면 by State를 추가해야 함.
+      // 여기서는 User 요구사항대로 기본 동작(SOON)에 맞춰 구현.
+      return getAuctionList({
         isUser: userType === "User",
         status: tab,
         categoryIds:
           selectedCategoryIds.length > 0 ? selectedCategoryIds : undefined,
         size: 20,
-        cursorId: pageParam,
-      }),
+        cursorId: cursorId ?? undefined, // null -> undefined 변환
+        cursorValue,
+        by: 'SOON'
+      });
+    },
     initialPageParam: undefined,
-    getNextPageParam: (lastPage) =>
-      lastPage.cursor?.hasNext ? lastPage.cursor.nextCursorId : undefined,
+    getNextPageParam: (lastPage) => {
+      if (!lastPage.cursor?.hasNext) return undefined;
+      
+      const nextCursorId = lastPage.cursor.nextCursorId;
+      
+      // SOON 정렬일 경우 endAt을 cursorValue로 사용
+      // 마지막 아이템의 endAt 가져오기
+      const lastItem = lastPage.contents[lastPage.contents.length - 1];
+      const nextCursorValue = lastItem?.endAt;
+
+      return { cursorId: nextCursorId, cursorValue: nextCursorValue };
+    },
     select: (data) => data.pages.flatMap((page) => page.contents),
   });
 

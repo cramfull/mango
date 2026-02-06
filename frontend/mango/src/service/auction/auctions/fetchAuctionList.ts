@@ -4,17 +4,22 @@ import authClient from "../../authClient";
 import client from "../../client";
 
 interface AuctionListProps {
+  by?: 'SOON' | 'LATEST'
   cursorId?: number;
+  cursorValue?: string;
   size?: number;
   categoryIds?: number[];
   status?: "ready" | "opened" | "progress" | "past";
+
 
   isUser: boolean;
 }
 
 // 경매 리스트 조회
 export const getAuctionList = async ({
+  by = 'SOON',
   cursorId,
+  cursorValue,
   size = 20,
   categoryIds,
   status,
@@ -25,8 +30,10 @@ export const getAuctionList = async ({
       "/auction/api/v1/auctions",
       {
         params: {
+          by,
           size,
           ...(cursorId !== undefined && { cursorId }),
+          ...(by === 'SOON' && cursorValue && { cursorValue }),
           ...(categoryIds?.length && { categoryIds: categoryIds.join(",") }),
           ...(status && { status }),
         },
@@ -40,8 +47,10 @@ export const getAuctionList = async ({
       "/auction/api/v1/auctions",
       {
         params: {
+          by,
           size,
           ...(cursorId !== undefined && { cursorId }),
+          ...(by === 'SOON' && cursorValue && { cursorValue }),
           ...(categoryIds?.length && { categoryIds }),
           ...(status && { status }),
         },
