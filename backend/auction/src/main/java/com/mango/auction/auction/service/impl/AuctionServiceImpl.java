@@ -711,8 +711,8 @@ public class AuctionServiceImpl implements AuctionService {
         Auction auction = auctionRepository.findById(auctionId)
             .orElseThrow(() -> new CustomException(ErrorCode.AUCTION_NOT_FOUND));
 
-        boolean isExistsAuctionReminder = auctionReminderRepository.existsByUserIdAndAuctionIdAndReminderStatus(
-            userId, auctionId, ReminderStatus.PENDING);
+        boolean isExistsAuctionReminder = auctionReminderRepository.existsByUserIdAndAuctionId(
+            userId, auctionId);
 
         if (!isExistsAuctionReminder) {
             throw new CustomException(ErrorCode.AUCTION_REMINDER_NOT_FOUND);

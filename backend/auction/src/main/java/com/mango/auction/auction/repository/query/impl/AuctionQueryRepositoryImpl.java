@@ -27,6 +27,7 @@ import com.mango.auction.auction.dto.response.SellerResponseDto;
 import com.mango.auction.auction.entity.Auction;
 import com.mango.auction.auction.entity.AuctionStatus;
 import com.mango.auction.auction.entity.ReminderStatus;
+import com.mango.auction.auction.entity.ReminderType;
 import com.mango.auction.auction.repository.query.AuctionQueryRepository;
 import com.mango.auction.bid.dto.response.BidSimpleResponseDto;
 import com.mango.auction.bid.entity.EscrowStatus;
@@ -395,9 +396,9 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
             .select(
                 Projections.constructor(
                     AuctionReminderResponseDto.class,
-                    auctionReminder.id.max(),
-                    auctionReminder.reminderType.max(),
-                    auctionReminder.notifyAt.min(),
+                    auctionReminder.id,
+                    auctionReminder.reminderType,
+                    auctionReminder.notifyAt,
                     auctionReminder.reminderStatus,
                     Projections.constructor(
                         AuctionSimpleResponseDto.class,
@@ -439,9 +440,9 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
             .where(
                 auctionReminder.user.id.eq(userId),
                 auctionReminder.reminderStatus.eq(ReminderStatus.PENDING),
+                auctionReminder.reminderType.eq(ReminderType.OPEN),
                 sortType.getCursorFilter().apply(auctionReminderRequestDto)
             )
-            .groupBy(auction.id)
             .orderBy(sortType.getOrderSpecifier().get())
             .limit(auctionReminderRequestDto.size() + 1)
             .fetch();

@@ -1,8 +1,8 @@
 package com.mango.auction.bid.service.impl;
 
 
-import com.mango.auction.auction.constant.AuctionSortType;
-import com.mango.auction.auction.dto.request.AuctionRequestDto;
+import com.mango.auction.auction.constant.BidSortType;
+import com.mango.auction.bid.dto.request.BidListRequestDto;
 import com.mango.auction.auction.dto.response.AuctionSimpleResponseDto;
 import com.mango.auction.auction.entity.Auction;
 import com.mango.auction.balance.entity.AdminBalanceHistory;
@@ -20,7 +20,6 @@ import com.mango.auction.bid.repository.DeliveryRepository;
 import com.mango.auction.bid.service.BidService;
 import com.mango.auction.common.dto.CursorInfo;
 import com.mango.auction.common.dto.CursorPageResponseDto;
-import com.mango.auction.common.dto.CursorRequestDto;
 import com.mango.auction.common.dto.SortInfo;
 import com.mango.auction.common.exception.CustomException;
 import com.mango.auction.common.exception.ErrorCode;
@@ -31,7 +30,6 @@ import com.mango.auction.user.entity.User;
 import com.mango.auction.user.repository.AddressRepository;
 import com.mango.auction.user.repository.UserRepository;
 import java.util.List;
-import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -157,25 +155,25 @@ public class BidServiceImpl implements BidService {
 
     @Override
     public CursorPageResponseDto<AuctionSimpleResponseDto> getUsersBids(Long userId,
-        AuctionRequestDto auctionRequestDto) {
+        BidListRequestDto bidListRequestDto) {
         User user = userRepository.findById(userId)
             .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
 
-        List<AuctionSimpleResponseDto> auctions = bidRepository.findAllUsersBids(userId, auctionRequestDto);
+        List<AuctionSimpleResponseDto> auctions = bidRepository.findAllUsersBids(userId, bidListRequestDto);
 
-        boolean hasNext = auctions.size() > auctionRequestDto.size();
-        List<AuctionSimpleResponseDto> contents = hasNext ? auctions.subList(0, auctionRequestDto.size()) : auctions;
+        boolean hasNext = auctions.size() > bidListRequestDto.size();
+        List<AuctionSimpleResponseDto> contents = hasNext ? auctions.subList(0, bidListRequestDto.size()) : auctions;
 
         if (contents.isEmpty()) {
             return new CursorPageResponseDto<>(
                 new CursorInfo(false, null, null),
-                new SortInfo(auctionRequestDto.by().name(), "SERVER_DEFAULT"),
+                new SortInfo(bidListRequestDto.by().name(), "SERVER_DEFAULT"),
                 List.of()
             );
         }
 
         AuctionSimpleResponseDto lastItem = contents.get(contents.size() - 1);
-        AuctionSortType sortType = auctionRequestDto.by();
+        BidSortType sortType = bidListRequestDto.by();
 
         return new CursorPageResponseDto<>(
             new CursorInfo(

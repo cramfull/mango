@@ -6,14 +6,13 @@ import static com.mango.auction.auction.entity.QAuctionReminder.auctionReminder;
 import static com.mango.auction.bid.entity.QBid.bid;
 import static com.mango.auction.category.entity.QCategory.category;
 
-import com.mango.auction.auction.constant.AuctionSortType;
-import com.mango.auction.auction.dto.request.AuctionRequestDto;
+import com.mango.auction.auction.constant.BidSortType;
+import com.mango.auction.bid.dto.request.BidListRequestDto;
 import com.mango.auction.auction.dto.response.AuctionSimpleResponseDto;
 import com.mango.auction.bid.dto.response.BidSimpleResponseDto;
 import com.mango.auction.bid.entity.Bid;
 import com.mango.auction.bid.repository.query.BidQueryRepository;
 import com.mango.auction.category.dto.response.CategoryResponseDto;
-import com.mango.auction.common.dto.CursorRequestDto;
 import com.mango.auction.media.entity.QMedia;
 import com.mango.auction.media.entity.QProductMedia;
 import com.querydsl.core.types.Expression;
@@ -34,8 +33,8 @@ public class BidQueryRepositoryImpl implements BidQueryRepository {
 
     private final JPAQueryFactory jpaQueryFactory;
     @Override
-    public List<AuctionSimpleResponseDto> findAllUsersBids(Long userId, AuctionRequestDto auctionRequestDto) {
-        AuctionSortType sortType = auctionRequestDto.by();
+    public List<AuctionSimpleResponseDto> findAllUsersBids(Long userId, BidListRequestDto bidListRequestDto) {
+        BidSortType sortType = bidListRequestDto.by();
         QProductMedia subProductMedia = new QProductMedia("subProductMedia");
         QMedia subMedia = new QMedia("subMedia");
 
@@ -84,10 +83,10 @@ public class BidQueryRepositoryImpl implements BidQueryRepository {
             .join(auction.category, category)
             .where(
                 bid.user.id.eq(userId),
-                sortType.getCursorFilter().apply(auctionRequestDto)
+                sortType.getCursorFilter().apply(bidListRequestDto)
             )
             .orderBy(sortType.getOrderSpecifier().get())
-            .limit(auctionRequestDto.size() + 1)
+            .limit(bidListRequestDto.size() + 1)
             .fetch();
     }
 

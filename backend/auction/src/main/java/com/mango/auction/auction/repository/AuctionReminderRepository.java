@@ -14,7 +14,5 @@ public interface AuctionReminderRepository extends JpaRepository<AuctionReminder
 
     boolean existsByUserIdAndAuctionId(Long userId, Long auctionId);
 
-    boolean existsByUserIdAndAuctionIdAndReminderStatus(Long userId, Long auctionId, ReminderStatus reminderStatus);
-
     void deleteAllByUserIdAndAuctionId(Long userId, Long auctionId);
 }
