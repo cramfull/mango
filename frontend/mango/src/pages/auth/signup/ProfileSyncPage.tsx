@@ -1,7 +1,9 @@
 import { useLocation, useNavigate } from "react-router-dom";
 import Button from "../../../components/buttons/Button";
 import { fetchSyncSocialCompletion } from "../../../service/core/auth/fetchSocial";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import useAuthStore from "../../../store/auth/useAuthStore";
+import SystemModal from "../../../components/modal/SystemModal";
 
 const ProfileSyncPage = () => {
   const navigate = useNavigate();
@@ -9,15 +11,24 @@ const ProfileSyncPage = () => {
   const location = useLocation();
   const phoneNum = location.state?.phoneNum;
 
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const { login } = useAuthStore();
+
   const handleSyncSocial = async (phone: string) => {
     try {
       await fetchSyncSocialCompletion(phone);
-      navigate("/", { state: { syncSuccess: true } });
+      await login();
+      setIsModalOpen(true);
     } catch (err: any) {
       console.log(err);
       const serverMessage = err.response?.data?.message;
       alert(serverMessage || "계정 통합에 실패했습니다.");
     }
+  };
+
+  const handleConfirm = () => {
+    setIsModalOpen(false);
+    navigate("/", { state: { syncSuccess: true }, replace: true });
   };
 
   useEffect(() => {
@@ -43,6 +54,16 @@ const ProfileSyncPage = () => {
           로그인하기
         </Button>
       </div>
+
+      {isModalOpen && (
+        <SystemModal
+          isOpen={isModalOpen}
+          onClose={handleConfirm}
+          title="계정 통합 완료"
+          content="계정 통합이 완료되었습니다."
+          buttonText="확인"
+        />
+      )}
     </main>
   );
 };
