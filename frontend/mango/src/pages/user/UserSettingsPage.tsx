@@ -5,7 +5,7 @@ import useAuthStore from "../../store/auth/useAuthStore";
 import { deleteUser } from "../../service/core/users/fetchUsers";
 import { safeAlert } from "../../utils/errorUtils";
 
-type RowType = "link" | "toggle" | "danger";
+type RowType = "link" | "toggle" | "danger" | "readonly";
 
 type SettingRow = {
   key: string;
@@ -96,17 +96,10 @@ export default function UserSettingsPage() {
       title: "앱 정보",
       rows: [
         {
-          key: "notice",
-          label: "공지사항",
-          type: "link",
-          onClick: () => console.log("공지사항"),
-        },
-        {
           key: "version",
           label: "버전",
-          type: "link",
+          type: "readonly",
           valueText: "v1.0.0",
-          onClick: () => console.log("버전"),
         },
       ],
     },
@@ -163,17 +156,20 @@ export default function UserSettingsPage() {
 }
 
 function SettingRowItem({ row, isLast }: { row: SettingRow; isLast: boolean }) {
-  // link/danger
+  // link/danger/readonly
   if (row.type !== "toggle") {
+    const isReadonly = row.type === "readonly";
+    const Component = isReadonly ? "div" : "button";
+
     return (
-      <button
-        type="button"
-        onClick={row.onClick}
+      <Component
+        type={isReadonly ? undefined : "button"}
+        onClick={isReadonly ? undefined : row.onClick}
         className={[
           "w-full flex items-center",
           "px-4 md:px-6 py-4 text-left",
           row.type === "danger" ? "text-red-600" : "text-black",
-          "hover:bg-gray-50",
+          !isReadonly && "hover:bg-gray-50 cursor-pointer",
         ].join(" ")}
       >
         <div className="text-sm font-medium">{row.label}</div>
@@ -183,7 +179,7 @@ function SettingRowItem({ row, isLast }: { row: SettingRow; isLast: boolean }) {
         ) : (
           <div className="ml-auto" />
         )}
-      </button>
+      </Component>
     );
   }
 
