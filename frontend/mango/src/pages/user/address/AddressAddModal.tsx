@@ -170,8 +170,8 @@ const AddressAddModal = ({
             <label className="text-sm text-left font-medium">받으실 분</label>
             <input
               className={`h-12 px-3 rounded-md ${nameError
-                  ? errorInputClass
-                  : enabledInputClass
+                ? errorInputClass
+                : enabledInputClass
                 }`}
               placeholder="이름"
               value={name}
@@ -231,7 +231,7 @@ const AddressAddModal = ({
               <input
                 ref={detailRef}
                 type="text"
-                className={`h-12 w-full px-3 ${enabledInputClass}`}
+                className={`h-12 w-full px-3 pr-16 ${enabledInputClass}`}
                 placeholder="상세 주소"
                 value={addressDetail}
                 onChange={(e) => setAddressDetail(e.currentTarget.value)}
