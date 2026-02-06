@@ -78,9 +78,9 @@ public class BalanceServiceImpl implements BalanceService {
 
         for (Balance b : balances) {
             switch (b.getBalanceType()) {
-                case BID -> bidIds.add(b.getTypeRefId());
+                case BID, SETTLEMENT -> bidIds.add(b.getTypeRefId());
                 case CHARGE -> chargeIds.add(b.getTypeRefId());
-                case SETTLEMENT, WITHDRAW -> adminHistoryIds.add(b.getTypeRefId());
+                case WITHDRAW -> adminHistoryIds.add(b.getTypeRefId());
             }
         }
 
@@ -166,11 +166,8 @@ public class BalanceServiceImpl implements BalanceService {
                 }
                 break;
             case SETTLEMENT:
-                if (adminMap.containsKey(refId)) {
-                    AdminBalanceHistory history = adminMap.get(refId);
-                    if (history.getAdminBalanceType() == AdminBalanceType.PAY) {
-                        amount = history.getAmount(); // 정산 (+)
-                    }
+                if (bidMap.containsKey(refId)) {
+                    amount = bidMap.get(refId).getPrice(); // 정산
                 }
                 break;
             case WITHDRAW:
