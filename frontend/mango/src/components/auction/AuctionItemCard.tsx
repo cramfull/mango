@@ -99,7 +99,7 @@ export default function AuctionItemCard({
   const isSold = item.auctionStatus === "SOLD";
 
   // Use isOwner to control visibility
-  const showLike = isReady || isProgress || isOpened;
+  const showLike = isReady || isProgress || isOpened || isExpired || isSold;
   const showAlarm = isReady;
 
   const [likedInner, setLikedInner] = useState(!!item.isLiked);
@@ -316,7 +316,7 @@ export default function AuctionItemCard({
                 )}
 
                 <div className="flex items-center gap-1">
-                  {showLike && (
+                  {showLike && !isSold && !isExpired && (
                     <div
                       onClick={(e) => e.stopPropagation()}
                       className="shrink-0"
