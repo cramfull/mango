@@ -1,15 +1,13 @@
 package com.mango.auction.bid.controller;
 
-import com.mango.auction.auction.dto.request.AuctionRequestDto;
+import com.mango.auction.bid.dto.request.BidListRequestDto;
 import com.mango.auction.auction.dto.response.AuctionSimpleResponseDto;
 import com.mango.auction.bid.dto.request.DeliveryUpdateRequestDto;
 import com.mango.auction.bid.dto.response.BidResponseDto;
 import com.mango.auction.bid.service.BidService;
 import com.mango.auction.common.dto.BaseResponse;
 import com.mango.auction.common.dto.CursorPageResponseDto;
-import com.mango.auction.common.dto.CursorRequestDto;
 import jakarta.validation.Valid;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -65,10 +63,10 @@ public class BidController {
     @GetMapping("/users")
     public ResponseEntity<BaseResponse<CursorPageResponseDto<AuctionSimpleResponseDto>>> getUsersBids(
         @RequestHeader("X-USER-ID") Long userId,
-        @ModelAttribute AuctionRequestDto auctionRequestDto
+        @ModelAttribute BidListRequestDto bidListRequestDto
     ) {
         CursorPageResponseDto<AuctionSimpleResponseDto> bids =
-            bidService.getUsersBids(userId, auctionRequestDto);
+            bidService.getUsersBids(userId, bidListRequestDto);
 
         return ResponseEntity.ok(BaseResponse.success("낙찰 내역 조회 성공", bids));
     }
