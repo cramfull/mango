@@ -98,7 +98,7 @@ export default function AuctionItemCard({
   const isExpired = item.auctionStatus === "EXPIRED";
   const isSold = item.auctionStatus === "SOLD";
 
-  // Use isOwner to control visibility -> Now clickable but restricted action
+  // Use isOwner to control visibility
   const showLike = isReady || isProgress || isOpened;
   const showAlarm = isReady;
 
@@ -215,7 +215,7 @@ export default function AuctionItemCard({
     return (
       <>
         <div
-          className={`w-full flex items-center gap-4 p-4 bg-white border-b border-grayscale-light hover:bg-grayscale-light/5 transition-colors cursor-pointer ${isExpired ? "opacity-60 grayscale" : ""
+          className={`flex items-center gap-4 p-4 min-h-34 bg-white hover:bg-grayscale-light/5 transition-colors cursor-pointer ${isExpired ? "opacity-60 grayscale" : ""
             }`}
           onClick={() =>
             onClick ? onClick(item) : navigate(`/auction/detail/${item.id}`)
@@ -243,19 +243,16 @@ export default function AuctionItemCard({
 
           {/* 정보 섹션 */}
           <div className="flex-1 text-sm min-w-0 flex flex-col justify-between self-stretch py-0.5">
-            <div>
+            <div className="min-w-0 flex-1 overflow-hidden">
               {/* 카테고리 */}
-              <div className="text-left text-[10px] text-grayscale-default/70 mb-0.5 truncate break-all">
+              <div className="text-left text-[10px] text-grayscale-default/70 mb-0.5 truncate">
                 {item.category?.name || "카테고리"}
               </div>
 
-              <div className="w-full min-w-0 flex flex-col md:flex-row text-left justify-between items-start md:items-center">
-                {/* 제목 */}
-                <h3 className="font-semibold text-grayscale-dark line-clamp-1 leading-tight truncate break-all text-base md:text-sm w-full min-w-0">
-                  {item.title}
-                </h3>
-
-              </div>
+              {/* 제목 */}
+              <h3 className="text-left font-semibold text-grayscale-dark leading-tight truncate text-base md:text-sm max-w-[280px] lg:max-w-none">
+                {item.title}
+              </h3>
             </div>
             {/* 가격 및 시간 정보 (카드 타입과 동기화) */}
             <div className="mt-1">
@@ -343,7 +340,8 @@ export default function AuctionItemCard({
                           e.stopPropagation();
                           handleSetAlarm(e);
                         }}
-                        className="h-7 px-3 flex items-center justify-center rounded-lg border transition-colors text-[10px] font-bold border-primary-accent/30"
+                        disabled={item.isOwner}
+                        className={`h-7 px-3 flex items-center justify-center rounded-lg border transition-colors text-[10px] font-bold ${item.isOwner ? "" : "border-primary-accent/30"}`}
                       >
                         <BellIcon color={alarmSet ? "primary" : "white"} />
                       </Button>
@@ -487,6 +485,7 @@ export default function AuctionItemCard({
                   size="sm"
                   variant={alarmSet ? "default" : "primary"}
                   onClick={handleSetAlarm}
+                  disabled={item.isOwner}
                   className="w-full h-8"
                 >
                   <div className="flex items-center justify-center gap-1">

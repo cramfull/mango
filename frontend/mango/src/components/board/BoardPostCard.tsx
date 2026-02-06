@@ -61,9 +61,9 @@ export default function BoardPostCard({
     return (
       <article
         className={[
-          "w-full flex items-center gap-4",
+          "flex items-center gap-4",
           "bg-white",
-          "py-4 px-4 md:px-6 group",
+          "py-4 px-4 md:px-6 min-h-34 group",
           clickable ? "cursor-pointer" : "",
           className,
         ].join(" ")}
@@ -89,12 +89,12 @@ export default function BoardPostCard({
             </div>
           ) : null}
 
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
+          <div className="flex items-start justify-between gap-2 overflow-hidden">
+            <div className="min-w-0 overflow-hidden">
               <div className="text-xs text-grayscale-default/70 mb-0.5">
                 {post.writer?.nickname || "알 수 없음"}
               </div>
-              <div className="text-base md:text-sm font-semibold truncate">
+              <div className="text-base md:text-sm font-semibold truncate max-w-[280px] lg:max-w-none">
                 {post.title}
               </div>
             </div>

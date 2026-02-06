@@ -55,15 +55,15 @@ export default function UserPostsPage() {
   }, [data]);
 
   return (
-    <div className="w-full">
+    <div className="w-full overflow-x-hidden">
       {!isApp && (
-        <h1 className="mb-6 text-2xl text-left font-extrabold text-black">
+        <h1 className="mb-4 text-2xl text-left font-extrabold text-black">
           내가 쓴 글
         </h1>
       )}
 
       {/* 카테고리 탭 */}
-      <div className="mb-4">
+      <div className="mb-4 px-4 md:px-0 text-left">
         <div className="inline-flex rounded-lg border border-grayscale-light bg-white p-1">
           <button
             type="button"
@@ -102,7 +102,7 @@ export default function UserPostsPage() {
         </div>
       ) : (
         <>
-          <div className="flex flex-col bg-white rounded-lg border border-grayscale-light overflow-hidden">
+          <div className="flex flex-col bg-white md:rounded-lg border border-grayscale-light overflow-hidden divide-y divide-grayscale-light">
             {list.map((post: UserBoardItem) => (
               <BoardPostCard
                 key={String(post.boardId)}
@@ -120,17 +120,10 @@ export default function UserPostsPage() {
                 variant="list"
                 type={tab === "BUY" ? "buy" : "bye"}
                 onClick={() => navigate(`/board/detail/${post.boardId}`)}
-                className="border-b border-grayscale-light last:border-b-0"
                 headerSlot={
                   <span className="text-[11px] px-2 py-0.5 rounded-full bg-grayscale-light/40 text-gray-700">
                     {post.category.name}
                   </span>
-                }
-                footerSlot={
-                  <div className="flex gap-2 text-xs text-gray-500">
-                    <span>조회 {post.viewCount}</span>
-                    <span>댓글 {post.commentCount}</span>
-                  </div>
                 }
               />
             ))}

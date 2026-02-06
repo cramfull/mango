@@ -1,4 +1,4 @@
-import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate, useParams } from "react-router-dom";
 import useAuthStore from "../../store/auth/useAuthStore";
 import useNotificationStore from "../../store/notification/useNotificationStore";
 import { useEffect, useMemo, useState, useRef } from "react";
@@ -21,6 +21,7 @@ const Header = ({ title }: { title?: string }) => {
   const { unreadCount } = useNotificationStore();
   const navigate = useNavigate();
   const location = useLocation();
+  const { userId: routeUserId } = useParams();
 
   const [notiOpen, setNotiOpen] = useState(false);
   const notiBtnRef = useRef<HTMLButtonElement>(null);
@@ -48,6 +49,18 @@ const Header = ({ title }: { title?: string }) => {
   const isBuy = location.pathname.startsWith("/board/buy");
   const isBye = location.pathname.startsWith("/board/bye");
 
+  // Route Detection for User Sub-pages
+  const isUserSubPage = location.pathname.startsWith("/user/") &&
+    (location.pathname.includes("/likes") ||
+      location.pathname.includes("/sells") ||
+      location.pathname.includes("/buys") ||
+      location.pathname.includes("/posts") ||
+      location.pathname.includes("/recent-auctions") ||
+      location.pathname.includes("/recent-posts") ||
+      location.pathname.includes("/noti-auctions") ||
+      location.pathname.includes("/settings") ||
+      location.pathname.includes("/edit"));
+
   // Determine Title for Lists
   let mobileTitle = title;
   if (!mobileTitle) {
@@ -57,6 +70,18 @@ const Header = ({ title }: { title?: string }) => {
       mobileTitle = "살까말까";
     else if (isBye && !location.pathname.includes("detail"))
       mobileTitle = "버릴까말까";
+    else if (isUserSubPage) {
+      if (location.pathname.endsWith("/likes")) mobileTitle = "관심 경매";
+      else if (location.pathname.endsWith("/sells")) mobileTitle = "판매 내역";
+      else if (location.pathname.endsWith("/buys")) mobileTitle = "구매 내역";
+      else if (location.pathname.endsWith("/posts")) mobileTitle = "내가 쓴 글";
+      else if (location.pathname.endsWith("/recent-auctions")) mobileTitle = "최근 본 경매";
+      else if (location.pathname.endsWith("/recent-posts")) mobileTitle = "최근 본 게시글";
+      else if (location.pathname.endsWith("/noti-auctions")) mobileTitle = "알림 신청한 경매";
+      else if (location.pathname.endsWith("/settings")) mobileTitle = "설정";
+      else if (location.pathname.endsWith("/edit")) mobileTitle = "프로필 수정";
+      else if (location.pathname.endsWith("/settings/address")) mobileTitle = "주소 관리";
+    }
   }
 
   // Sync keyword with URL
@@ -217,7 +242,13 @@ const Header = ({ title }: { title?: string }) => {
     <header className="flex items-center justify-between p-4 bg-background-default md:hidden sticky top-0 z-50">
       <div className="w-20 flex justify-start shrink-0">
         <button
-          onClick={() => navigate(-1)}
+          onClick={() => {
+            if (isUserSubPage && routeUserId) {
+              navigate(`/user/${routeUserId}`);
+            } else {
+              navigate(-1);
+            }
+          }}
           className="shrink-0 w-7 h-7 flex items-center justify-center"
         >
           <img

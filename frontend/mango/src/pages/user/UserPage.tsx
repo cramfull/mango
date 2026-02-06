@@ -10,7 +10,6 @@ import UserCard from "../../components/user/UserCard";
 import AuctionGrid from "../../components/user/AuctionGrid";
 import type { AuctionItem } from "../../components/user/AuctionGrid";
 import useIsApp from "./UserPageApp";
-import SettingsIcon from "/icons/user/setting.svg";
 import useAuthStore from "../../store/auth/useAuthStore";
 import { getUsers } from "../../service/core/users/fetchUsers";
 import { getUserAuctionList } from "../../service/auction/user/fetchUserAuction";
@@ -174,9 +173,6 @@ const AppMain = ({
     <div className="min-h-screen px-4 py-4">
       <div className="flex items-center justify-between mb-4">
         <h1 className="text-lg font-extrabold pl-2 text-left">MY</h1>
-        <button type="button" className="p-1" aria-label="설정">
-          <img src={SettingsIcon} alt="설정" className="w-6 h-6" />
-        </button>
       </div>
 
       <SideMenu

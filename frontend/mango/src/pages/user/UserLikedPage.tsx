@@ -6,6 +6,10 @@ import {
   deleteAuctionLike,
   postAuctionLike,
 } from "../../service/auction/auctions/fetchAuctionLike";
+import {
+  deleteAuctionReminder,
+  postAuctionReminder,
+} from "../../service/auction/auctions/fetchAuctionReminder";
 // import DefaultImage from "/icons/logo/orangeLogo.svg"; // Fallback image if needed
 import type { ContentType } from "../../type/auction/auctions/auctionListType";
 
@@ -77,8 +81,49 @@ export default function LikedAuctionPage() {
     }
   };
 
+  const handleToggleAlarm = async (item: ContentType) => {
+    // 낙관적 업데이트
+    setList((prev) =>
+      prev.map((p) =>
+        p.id === item.id 
+          ? { 
+              ...p, 
+              isReminder: !p.isReminder,
+              reminderCount: p.isReminder
+                ? p.reminderCount - 1
+                : p.reminderCount + 1,
+            } 
+          : p,
+      ),
+    );
+
+    try {
+      if (item.isReminder) {
+        await deleteAuctionReminder(item.id);
+      } else {
+        await postAuctionReminder(item.id);
+      }
+    } catch (error) {
+      console.error("Toggle alarm failed", error);
+      // 실패 시 롤백
+      setList((prev) =>
+        prev.map((p) =>
+          p.id === item.id 
+            ? { 
+                ...p, 
+                isReminder: !p.isReminder,
+                reminderCount: p.isReminder
+                  ? p.reminderCount + 1
+                  : p.reminderCount - 1,
+              } 
+            : p,
+        ),
+      );
+    }
+  };
+
   return (
-    <div className="w-full">
+    <div className="w-full overflow-x-hidden">
       {!isApp && (
         <h1 className="mb-6 text-2xl text-left font-extrabold text-black">
           내 관심경매 목록
@@ -92,16 +137,17 @@ export default function LikedAuctionPage() {
           관심 경매가 없습니다.
         </div>
       ) : (
-        <div className="flex flex-col rounded-lg border border-grayscale-light bg-white overflow-hidden">
+        <div className="flex flex-col md:rounded-lg border border-grayscale-light bg-white overflow-hidden divide-y divide-grayscale-light">
           {list.map((item) => (
             <div
               key={item.id}
-              className="border-b border-grayscale-light last:border-b-0"
+              className="min-w-0"
             >
               <AuctionItemCard
                 item={item}
                 variant="list"
                 onToggleLike={handleToggleLike}
+                onSetAlarm={handleToggleAlarm}
               />
             </div>
           ))}

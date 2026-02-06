@@ -8,6 +8,10 @@ import {
   deleteAuctionLike,
   postAuctionLike,
 } from "../../service/auction/auctions/fetchAuctionLike";
+import {
+  deleteAuctionReminder,
+  postAuctionReminder,
+} from "../../service/auction/auctions/fetchAuctionReminder";
 import type { AuctionHistoryRes } from "../../service/auction/auctions/fetchAuctionHistory";
 
 const OPENED_MINUTES = 10;
@@ -68,12 +72,44 @@ export default function UserRecentAucPage() {
     }
   };
 
+  const handleToggleAlarm = async (item: ContentType) => {
+    // 낙관적 업데이트
+    queryClient.setQueryData<AuctionHistoryRes>(["auctionHistory"], (old) => {
+      if (!old) return old;
+      return {
+        ...old,
+        contents: old.contents.map((c) =>
+          c.id === item.id
+            ? {
+                ...c,
+                isReminder: !c.isReminder,
+                reminderCount: c.isReminder
+                  ? c.reminderCount - 1
+                  : c.reminderCount + 1,
+              }
+            : c,
+        ),
+      };
+    });
+
+    try {
+      if (item.isReminder) {
+        await deleteAuctionReminder(item.id);
+      } else {
+        await postAuctionReminder(item.id);
+      }
+    } catch (error) {
+      console.error(error);
+      queryClient.invalidateQueries({ queryKey: ["auctionHistory"] });
+    }
+  };
+
   const list = useMemo(() => {
     return (data?.contents || []).map(applyOpenedRule);
   }, [data]);
 
   return (
-    <div className="w-full">
+    <div className="w-full overflow-x-hidden">
       {!isApp && (
         <h1 className="mb-6 text-2xl text-left font-extrabold text-black">
           최근 본 경매
@@ -88,17 +124,18 @@ export default function UserRecentAucPage() {
         </div>
       ) : (
         <div className="md:px-0 lg:px-0">
-          <div className="flex flex-col rounded-lg border border-grayscale-light bg-white">
+          <div className="flex flex-col md:rounded-lg border border-grayscale-light bg-white divide-y divide-grayscale-light">
             {list.map((item) => (
               <div
                 key={item.id}
-                className="border-b border-grayscale-light last:border-b-0"
+                className="min-w-0"
               >
                 <AuctionItemCard
                   item={item}
                   variant="list"
                   hideStatus
                   onToggleLike={() => handleToggleLike(item)}
+                  onSetAlarm={() => handleToggleAlarm(item)}
                 />
               </div>
             ))}
