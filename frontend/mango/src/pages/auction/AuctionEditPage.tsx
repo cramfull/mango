@@ -421,9 +421,15 @@ const AuctionEditPage = () => {
     } else {
       const selectedDate = new Date(startDate);
       const minValidDate = new Date();
-      minValidDate.setMinutes(minValidDate.getMinutes() + 2);
+      minValidDate.setMinutes(minValidDate.getMinutes() + 2); // 2 min buffer
+      const maxValidDate = new Date();
+      maxValidDate.setMonth(maxValidDate.getMonth() + 3);
+
       if (selectedDate < minValidDate) {
         setDateError("경매 시작은 현재로부터 최소 2분 이후여야 합니다.");
+        isValid = false;
+      } else if (selectedDate > maxValidDate) {
+        setDateError("경매 시작일은 현재로부터 3개월 이내여야 합니다.");
         isValid = false;
       } else {
         setDateError("");
@@ -597,7 +603,9 @@ const AuctionEditPage = () => {
       const selectedDate = new Date(startDate);
       const minValidDate = new Date();
       minValidDate.setMinutes(minValidDate.getMinutes() + 2);
-      if (selectedDate >= minValidDate) setDateError("");
+      const maxValidDate = new Date();
+      maxValidDate.setMonth(maxValidDate.getMonth() + 3);
+      if (selectedDate >= minValidDate && selectedDate <= maxValidDate) setDateError("");
     }
   }, [startDate]);
 
