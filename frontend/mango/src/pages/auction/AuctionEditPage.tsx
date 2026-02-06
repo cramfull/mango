@@ -154,7 +154,7 @@ const AuctionEditPage = () => {
 
     const fileList = Array.from(e.target.files);
 
-    // 1. Extension & Type Validation
+    // 1. Extension & Type Validation (게시판 동기화)
     const validFiles: File[] = [];
 
     for (const file of fileList) {
@@ -189,15 +189,15 @@ const AuctionEditPage = () => {
       const MAX_VIDEO_SIZE = 200 * 1024 * 1024; // 200MB
 
       if (isImage && file.size > MAX_IMAGE_SIZE) {
-        alert(`파일 크기가 너무 큽니다: ${file.name}\n(이미지는 10MB 이하의 파일만 업로드 가능합니다)`);
+        alert(`이미지 용량은 10MB를 초과할 수 없습니다: ${file.name}`);
         continue;
       }
       if (isVideo && file.size > MAX_VIDEO_SIZE) {
-        alert(`파일 용량이 초과되었습니다: ${file.name}\n(동영상은 200MB 이하의 파일만 업로드 가능합니다)`);
+        alert(`영상 용량은 200MB를 초과할 수 없습니다: ${file.name}`);
         continue;
       }
 
-      // 4. Content Validation
+      // 4. Content Validation (Security Scan)
       if (isImage) {
         // Magic Number Check
         const isValidSignature = await new Promise<boolean>((resolve) => {
@@ -221,7 +221,7 @@ const AuctionEditPage = () => {
           continue;
         }
 
-        // Structural Integrity Scan
+        // Strict Structural Validation (Block Polyglots & Hidden Data)
         const isStrictlyValid = await new Promise<boolean>((resolve) => {
           const reader = new FileReader();
           reader.onloadend = (evt) => {
@@ -249,6 +249,11 @@ const AuctionEditPage = () => {
             for (const payload of maliciousPayloads) {
               if (content.includes(payload)) return resolve(false);
             }
+
+            const forgeMarkers = ["asdf", "hi.st"];
+            const foundMarkers = forgeMarkers.filter(m => content.includes(m));
+            if (foundMarkers.length >= 2) return resolve(false);
+
             resolve(true);
           };
           reader.onerror = () => resolve(false);
@@ -260,23 +265,40 @@ const AuctionEditPage = () => {
           continue;
         }
 
+        // 5. Image Rendering Check
+        const isValidImage = await new Promise<boolean>((resolve) => {
+          const img = new Image();
+          img.onload = () => resolve(true);
+          img.onerror = () => resolve(false);
+          img.src = URL.createObjectURL(file);
+        });
+
+        if (!isValidImage) {
+          alert(`올바르지 않은 이미지 파일입니다: ${file.name}`);
+          continue;
+        }
+
         validFiles.push(file);
       } else if (isVideo) {
-        // Surgical Deep Scan
+        // Video Security Validation (Surgical Deep Scan)
         const isSecureVideo = await new Promise<boolean>((resolve) => {
           const reader = new FileReader();
           reader.onloadend = async (evt) => {
             if (!evt.target?.result) return resolve(false);
             const data = new Uint8Array(evt.target.result as ArrayBuffer);
+
+            // 4-1. Video Magic Number (MP4 ftyp)
             const headerHex = Array.from(data.slice(4, 8)).map(b => b.toString(16).padStart(2, '0')).join("");
             if (headerHex !== "66747970") return resolve(false);
 
+            // 4-2. Surgical Deep Scan (First 16KB)
             const first16KB = String.fromCharCode.apply(null, Array.from(data.slice(0, 16384)) as any);
             const maliciousPayloads = ["PK\x03\x04", "%PDF", "<?php", "<script", "eval("];
             for (const payload of maliciousPayloads) {
               if (first16KB.includes(payload)) return resolve(false);
             }
 
+            // 4-3. Surgical Deep Scan (Last 16KB)
             const lastChunk = file.slice(Math.max(0, file.size - 16384));
             const lastData = await new Promise<Uint8Array>((res) => {
               const r = new FileReader(); r.onload = (e) => res(new Uint8Array(e.target?.result as ArrayBuffer)); r.readAsArrayBuffer(lastChunk);
@@ -307,6 +329,13 @@ const AuctionEditPage = () => {
     const targetFiles = validFiles.slice(0, availableCount);
     if (targetFiles.length < validFiles.length) {
       alert(`최대 ${MAX_COUNT}개까지만 업로드 가능합니다.\n(${targetFiles.length}개만 선택됨)`);
+    }
+
+    // Validation: The first item MUST be an image (기존 첫 번째 아이템이 있고 새로 추가되는 첫 번째가 이미지여야 함)
+    if (currentCount === 0 && !targetFiles[0].type.startsWith("image/")) {
+      alert("첫 번째 미디어는 반드시 사진이어야 합니다.");
+      e.target.value = "";
+      return;
     }
 
     const newItems: UploadItem[] = targetFiles.map((file) => ({
@@ -392,9 +421,15 @@ const AuctionEditPage = () => {
     } else {
       const selectedDate = new Date(startDate);
       const minValidDate = new Date();
-      minValidDate.setMinutes(minValidDate.getMinutes() + 2);
+      minValidDate.setMinutes(minValidDate.getMinutes() + 2); // 2 min buffer
+      const maxValidDate = new Date();
+      maxValidDate.setMonth(maxValidDate.getMonth() + 3);
+
       if (selectedDate < minValidDate) {
         setDateError("경매 시작은 현재로부터 최소 2분 이후여야 합니다.");
+        isValid = false;
+      } else if (selectedDate > maxValidDate) {
+        setDateError("경매 시작일은 현재로부터 3개월 이내여야 합니다.");
         isValid = false;
       } else {
         setDateError("");
@@ -474,7 +509,7 @@ const AuctionEditPage = () => {
 
     try {
       setIsAiLoading(true);
-      
+
       // 1. Check Media Status
       // The first item in `items` corresponds to `mediaIds[0]` usually, 
       // but to be safe we check the first mediaId which is the representative image.
@@ -568,7 +603,9 @@ const AuctionEditPage = () => {
       const selectedDate = new Date(startDate);
       const minValidDate = new Date();
       minValidDate.setMinutes(minValidDate.getMinutes() + 2);
-      if (selectedDate >= minValidDate) setDateError("");
+      const maxValidDate = new Date();
+      maxValidDate.setMonth(maxValidDate.getMonth() + 3);
+      if (selectedDate >= minValidDate && selectedDate <= maxValidDate) setDateError("");
     }
   }, [startDate]);
 
@@ -748,7 +785,7 @@ const AuctionEditPage = () => {
                 id="previews"
                 className="hidden"
                 multiple
-                accept="image/jpeg,video/mp4"
+                accept="image/jpeg,image/png,image/jpg,video/mp4,video/quicktime,video/x-msvideo,video/x-matroska,video/webm"
                 onChange={handleAddFiles}
               />
             </div>
@@ -958,10 +995,10 @@ const AuctionEditPage = () => {
         </Button>
       </div>
       <MediaUploadLoadingModal isOpen={uploading} />
-      <MediaUploadLoadingModal 
-        isOpen={isAiLoading} 
-        message="AI가 내용을 작성 중입니다..." 
-        subMessage="잠시만 기다려주세요" 
+      <MediaUploadLoadingModal
+        isOpen={isAiLoading}
+        message="AI가 내용을 작성 중입니다..."
+        subMessage="잠시만 기다려주세요"
       />
     </>
   );

@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import Button from "../../components/buttons/Button";
 import type { MediaType } from "../../type/media/mediaType";
 import useCategories from "../../hooks/useCategories";
@@ -69,29 +69,76 @@ const AuctionUploadPage = () => {
 
     const currentCount = items.length;
     const availableCount = MAX_COUNT - currentCount;
-    const selectedFiles = Array.from(e.target.files).slice(0, availableCount);
+    const fileList = Array.from(e.target.files);
 
-    // Filter valid files (standard images or video, NO SVG)
-    const filteredFiles = selectedFiles.filter(
-      (file) => file.type === "image/jpeg" || file.type === "video/mp4",
-    );
+    // 1. Extension & Type Validation (게시판 동기화)
+    const validFiles: File[] = [];
 
-    if (filteredFiles.length === 0) {
-      alert("이미지나 영상 파일만 업로드 가능합니다.");
-      return;
-    }
+    for (const file of fileList) {
+      if (file.size === 0) {
+        alert(`빈 파일은 업로드할 수 없습니다: ${file.name}`);
+        continue;
+      }
 
-    // 4단계 보안 검증 (Zero-Tolerance)
-    const secureFiles: File[] = [];
-    for (const file of filteredFiles) {
-      if (file.type.startsWith("image/")) {
-        // 1. Size Check (10MB)
-        if (file.size > 10 * 1024 * 1024) {
-          alert(`이미지 용량은 10MB를 초과할 수 없습니다: ${file.name}`);
+      const isImage = file.type.startsWith("image/");
+      const isVideo = file.type.startsWith("video/");
+
+      if (!isImage && !isVideo) {
+        alert(`지원하지 않는 파일 형식입니다: ${file.name}\n(이미지: jpg, jpeg, png / 동영상: mp4, mov, avi, webm)`);
+        continue;
+      }
+
+      // 2. Detail Type Validation (MIME)
+      const allowedImageTypes = ["image/jpeg", "image/png", "image/jpg"];
+      const allowedVideoTypes = ["video/mp4", "video/quicktime", "video/x-msvideo", "video/x-matroska", "video/webm"];
+
+      if (isImage && !allowedImageTypes.includes(file.type)) {
+        alert(`지원하지 않는 이미지 형식입니다: ${file.name} (JPG, PNG만 가능)`);
+        continue;
+      }
+      if (isVideo && !allowedVideoTypes.includes(file.type)) {
+        alert(`지원하지 않는 영상 형식입니다: ${file.name} (MP4, MOV, AVI, WEBM 가능)`);
+        continue;
+      }
+
+      // 3. Size Validation
+      const MAX_IMAGE_SIZE = 10 * 1024 * 1024; // 10MB
+      const MAX_VIDEO_SIZE = 200 * 1024 * 1024; // 200MB
+
+      if (isImage && file.size > MAX_IMAGE_SIZE) {
+        alert(`이미지 용량은 10MB를 초과할 수 없습니다: ${file.name}`);
+        continue;
+      }
+      if (isVideo && file.size > MAX_VIDEO_SIZE) {
+        alert(`영상 용량은 200MB를 초과할 수 없습니다: ${file.name}`);
+        continue;
+      }
+
+      // 4. Content Validation (Security Scan)
+      if (isImage) {
+        // Magic Number Check
+        const isValidSignature = await new Promise<boolean>((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = (evt) => {
+            if (!evt.target?.result) return resolve(false);
+            const arr = new Uint8Array(evt.target.result as ArrayBuffer).subarray(0, 4);
+            const header = Array.from(arr).map(byte => byte.toString(16).padStart(2, "0")).join("");
+            if (header.startsWith("ffd8") || header === "89504e47") {
+              resolve(true);
+            } else {
+              resolve(false);
+            }
+          };
+          reader.onerror = () => resolve(false);
+          reader.readAsArrayBuffer(file.slice(0, 4));
+        });
+
+        if (!isValidSignature) {
+          alert(`올바르지 않은 이미지 파일입니다: ${file.name}`);
           continue;
         }
 
-        // 2. Magic Number & Structural Integrity
+        // Strict Structural Validation (Block Polyglots & Hidden Data)
         const isStrictlyValid = await new Promise<boolean>((resolve) => {
           const reader = new FileReader();
           reader.onloadend = (evt) => {
@@ -99,7 +146,7 @@ const AuctionUploadPage = () => {
             const data = new Uint8Array(evt.target.result as ArrayBuffer);
             const hex = Array.from(data.slice(0, 100)).map(b => b.toString(16).padStart(2, '0')).join("");
 
-            // 2-1. PNG/JPEG Header & Structural Check
+            // 4-1. PNG Structural Integrity
             if (hex.startsWith("89504e47")) {
               let iendPos = -1;
               for (let i = data.length - 8; i >= 0; i--) {
@@ -109,14 +156,14 @@ const AuctionUploadPage = () => {
                 }
               }
               if (iendPos === -1 || iendPos + 8 < data.length) return resolve(false);
-            } else if (hex.startsWith("ffd8")) {
-              if (data[data.length - 2] !== 0xff || data[data.length - 1] !== 0xd9) return resolve(false);
-            } else {
-              // Not a standard PNG/JPG header despite MIME type
-              return resolve(false);
             }
 
-            // 3. Signature Combination Scan (Forgery Block)
+            // 4-2. JPEG Structural Integrity
+            if (hex.startsWith("ffd8")) {
+              if (data[data.length - 2] !== 0xff || data[data.length - 1] !== 0xd9) return resolve(false);
+            }
+
+            // 4-3. Specific Signature Block (Malicious Payloads & Fake Markers)
             const scanBuffer = data.slice(0, 16384);
             const content = String.fromCharCode.apply(null, Array.from(scanBuffer) as any);
 
@@ -140,7 +187,7 @@ const AuctionUploadPage = () => {
           continue;
         }
 
-        // 4. Rendering Check
+        // 5. Final Image Rendering Check
         const isValidImage = await new Promise<boolean>((resolve) => {
           const img = new Image();
           img.onload = () => resolve(true);
@@ -153,14 +200,9 @@ const AuctionUploadPage = () => {
           continue;
         }
 
-        secureFiles.push(file);
-      } else {
-        // 4. Video Security Validation (Surgical Deep Scan)
-        if (file.size > 200 * 1024 * 1024) {
-          alert(`영상 용량은 200MB를 초과할 수 없습니다: ${file.name}`);
-          continue;
-        }
-
+        validFiles.push(file);
+      } else if (isVideo) {
+        // Video Security Validation (Surgical Deep Scan)
         const isSecureVideo = await new Promise<boolean>((resolve) => {
           const reader = new FileReader();
           reader.onloadend = async (evt) => {
@@ -201,20 +243,29 @@ const AuctionUploadPage = () => {
           continue;
         }
 
-        secureFiles.push(file);
+        validFiles.push(file);
       }
     }
 
-    if (secureFiles.length === 0) return;
+    if (validFiles.length === 0) {
+      e.target.value = "";
+      return;
+    }
 
-    // Validation: The first item MUST be an image
-    if (currentCount === 0 && !secureFiles[0].type.startsWith("image/")) {
+    const targetFiles = validFiles.slice(0, availableCount);
+    if (targetFiles.length < validFiles.length) {
+      alert(`최대 ${MAX_COUNT}개까지만 업로드 가능합니다.\n(${targetFiles.length}개만 선택됨)`);
+    }
+
+    // Validation: The first item MUST be an image (기존 첫 번째 아이템이 없고 새로 추가되는 첫 번째가 이미지여야 함)
+    if (currentCount === 0 && !targetFiles[0].type.startsWith("image/")) {
       alert("첫 번째 미디어는 반드시 사진이어야 합니다.");
+      e.target.value = "";
       return;
     }
 
     // 5. UploadItem 생성 (preview)
-    const newItems: UploadItem[] = secureFiles.map((file) => ({
+    const newItems: UploadItem[] = targetFiles.map((file) => ({
       file,
       preview: {
         url: URL.createObjectURL(file),
@@ -228,7 +279,7 @@ const AuctionUploadPage = () => {
     // 6. 파일 업로드
     try {
       setUploading(true);
-      const uploadedMediaIds = await postMedia(secureFiles);
+      const uploadedMediaIds = await postMedia(targetFiles);
       setMediaIds((prev: number[]) => [...prev, ...uploadedMediaIds]);
     } catch (err) {
       console.error("미디어 업로드 실패", err);
@@ -277,7 +328,6 @@ const AuctionUploadPage = () => {
 
       // Auto-resize textarea after AI draft content fill
       if (descriptionRef.current) {
-        // Tiny delay/tick to allow value update (though React updates state async, ref might need to be set in effect, but usually manual DOM manipulation needs to follow render. For now, we rely on user interaction mostly, but for AI draft it might not auto-resize immediately without effect. However, user didn't critically request AI behavior fix, just input behavior. I will stick to basic requirements first.)
         setTimeout(() => {
           if (descriptionRef.current) {
             descriptionRef.current.style.height = "auto";
@@ -288,7 +338,6 @@ const AuctionUploadPage = () => {
 
       // 4. Map Category
       if (draft.category && categories) {
-        // Find category by name (trimming whitespace and standardizing)
         const matched = categories.find((c: any) =>
           c.name.replace(/\s+/g, "") === draft.category.replace(/\s+/g, "") ||
           draft.category.includes(c.name) ||
@@ -343,7 +392,9 @@ const AuctionUploadPage = () => {
       const selectedDate = new Date(startDate);
       const minValidDate = new Date();
       minValidDate.setMinutes(minValidDate.getMinutes() + 2);
-      if (selectedDate >= minValidDate) setDateError("");
+      const maxValidDate = new Date();
+      maxValidDate.setMonth(maxValidDate.getMonth() + 3);
+      if (selectedDate >= minValidDate && selectedDate <= maxValidDate) setDateError("");
     }
   }, [startDate]);
 
@@ -431,8 +482,14 @@ const AuctionUploadPage = () => {
       const selectedDate = new Date(startDate);
       const minValidDate = new Date();
       minValidDate.setMinutes(minValidDate.getMinutes() + 2); // 2 min buffer
+      const maxValidDate = new Date();
+      maxValidDate.setMonth(maxValidDate.getMonth() + 3);
+
       if (selectedDate < minValidDate) {
         setDateError("경매 시작은 현재로부터 최소 2분 이후여야 합니다.");
+        isValid = false;
+      } else if (selectedDate > maxValidDate) {
+        setDateError("경매 시작일은 현재로부터 3개월 이내여야 합니다.");
         isValid = false;
       } else {
         setDateError("");
@@ -633,7 +690,7 @@ const AuctionUploadPage = () => {
                   id="previews"
                   className="hidden"
                   multiple
-                  accept="image/jpeg,video/mp4"
+                  accept="image/jpeg,image/png,image/jpg,video/mp4,video/quicktime,video/x-msvideo,video/x-matroska,video/webm"
                   onChange={handleAddFiles}
                 />
                 <div className="min-h-[1.25rem]">
