@@ -4,6 +4,8 @@ import type { UserType } from "../../type/user/userType";
 
 import fetchLogout from "../../service/core/auth/logout";
 import refreshToken from "../../service/core/auth/refreshToken";
+import { jwtDecode } from "jwt-decode";
+import { getUsers } from "../../service/core/users/fetchUsers";
 
 type AuthUserType = "User" | null;
 
@@ -29,9 +31,13 @@ const useAuthStore = create<AuthStore>()(
         try {
           const response = await refreshToken();
 
+          const decoded = jwtDecode<{ userId: number }>(response.accessToken);
+          const userInfo = await getUsers(String(decoded.userId), true);
+
           set({
             accessToken: response.accessToken,
             userType: "User",
+            userInfo,
           });
           return response.accessToken;
         } catch (err) {
@@ -68,10 +74,13 @@ const useAuthStore = create<AuthStore>()(
 
           try {
             const response = await refreshToken();
+            const decoded = jwtDecode<{ userId: number }>(response.accessToken);
+            const userInfo = await getUsers(String(decoded.userId), true);
 
             useAuthStore.setState({
               accessToken: response.accessToken,
               userType: "User",
+              userInfo,
             });
           } catch (err) {
             useAuthStore.setState({
