@@ -45,11 +45,6 @@ const SigninPage = () => {
                 <img src="\icons\auth\googleIcon.svg" alt="" />
               </a>
             </div>
-            <div className="flex gap-4 text-grayscale-warm text-sm">
-              <Link to="/auth/signup">회원가입</Link>
-              <span className="w-px bg-grayscale-light my-1" />
-              <div>문의하기</div>
-            </div>
           </div>
         </div>
       </section>
