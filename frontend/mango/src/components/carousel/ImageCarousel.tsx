@@ -103,8 +103,13 @@ const ImageCarousel = ({
       )}
 
       {auctionStatus === "EXPIRED" && (
-        <div className="absolute inset-0 flex justify-center items-center bg-black/30 text-primary-main text-6xl font-bold overflow-auto pointer-events-none">
-          종료된 경매입니다.
+        <div className="absolute inset-0 flex flex-col gap-2 justify-center items-center bg-black/30 text-primary-main text-6xl font-bold md:flex-row md:gap-4 overflow-auto pointer-events-none">
+          <span>
+            종료된
+          </span>
+          <span>
+            경매입니다.
+          </span>
         </div>
       )}
 

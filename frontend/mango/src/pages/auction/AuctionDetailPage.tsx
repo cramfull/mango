@@ -450,6 +450,7 @@ const AuctionDetailPage = () => {
                         {formatKrw(auctionDetail.startPrice)}
                       </div>
                     </div>
+                    <span className="text-[11px] text-grayscale-warm">※ 입찰 금액은 서버시간 기준으로, 실제 금액과 약간의 차이가 있을 수 있습니다.</span>
                   </div>
                 )}
                 {auctionDetail.auctionStatus === "PROGRESS" && (
@@ -463,22 +464,27 @@ const AuctionDetailPage = () => {
                         {formatCountdown(auctionDetail.endAt)}
                       </div>
                     </div>
-                    <div className="w-full flex flex-col justify-center items-center text-alert-warning border border-grayscale-light rounded-lg h-30 bg-primary-light/10">
-                      <div className="font-semibold text-primary-accent">
-                        현재 가격
+                    <div className="flex flex-col gap-1">
+                      <div className="w-full flex flex-col justify-center items-center text-alert-warning border border-grayscale-light rounded-lg h-30 bg-primary-light/10">
+                        <div className="font-semibold text-primary-accent">
+                          현재 가격
+                        </div>
+                        <div className="text-3xl font-bold text-primary-accent">
+                          <CountingPrice price={currentPrice} />
+                        </div>
                       </div>
-                      <div className="text-3xl font-bold text-primary-accent">
-                        <CountingPrice price={currentPrice} />
-                      </div>
+                      <span className="text-[11px] text-grayscale-warm">※ 입찰 금액은 서버시간 기준으로, 실제 금액과 약간의 차이가 있을 수 있습니다.</span>
                     </div>
                   </div>
                 )}
                 {auctionDetail.auctionStatus === "EXPIRED" && (
                   <div className="flex flex-col gap-2">
-                    <div className="w-full flex flex-col justify-center items-center text-grayscale-dark border border-grayscale-light rounded-lg h-30 bg-grayscale-bg">
-                      <div className="font-semibold">판매 종료</div>
-                      <div className="text-2xl font-bold">
-                        {formatKrw(auctionDetail.minPrice)} (하한가)
+                    <div>
+                      <div className="w-full flex flex-col justify-center items-center text-grayscale-dark border border-grayscale-light rounded-lg h-30 bg-grayscale-bg">
+                        <div className="font-semibold">판매 종료</div>
+                        <div className="text-2xl font-bold">
+                          {formatKrw(auctionDetail.minPrice)} (하한가)
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -538,6 +544,7 @@ const AuctionDetailPage = () => {
                         {formatKrw(auctionDetail.startPrice)}
                       </span>
                     </div>
+                    
                   </div>
                   <div className="w-full flex gap-2 p-6 justify-between items-center border border-grayscale-light rounded-lg lg:h-28">
                     <div className="w-full flex flex-col">
@@ -579,11 +586,14 @@ const AuctionDetailPage = () => {
                       </span>
                     </div>
                   </div>
-                  <div className="w-full flex flex-col justify-center items-center text-alert-warning border border-grayscale-light rounded-lg lg:h-30">
-                    <div className="font-semibold">시작 가격</div>
-                    <div className="text-2xl font-bold">
-                      {formatKrw(auctionDetail.startPrice)}
+                  <div className="flex flex-col gap-1">
+                    <div className="w-full flex flex-col justify-center items-center text-alert-warning border border-grayscale-light rounded-lg lg:h-30">
+                      <div className="font-semibold">시작 가격</div>
+                      <div className="text-2xl font-bold">
+                        {formatKrw(auctionDetail.startPrice)}
+                      </div>
                     </div>
+                    <span className="text-[11px] text-grayscale-warm">※ 입찰 금액은 서버시간 기준으로, 실제 금액과 약간의 차이가 있을 수 있습니다.</span>
                   </div>
                 </>
               )}
@@ -598,13 +608,16 @@ const AuctionDetailPage = () => {
                       {formatCountdown(auctionDetail.endAt)}
                     </div>
                   </div>
-                  <div className="w-full flex flex-col justify-center items-center text-alert-warning border border-grayscale-light rounded-lg lg:h-30 bg-primary-light/10">
-                    <div className="font-semibold text-primary-accent">
-                      현재 가격
+                  <div className="flex flex-col gap-1">
+                    <div className="w-full flex flex-col justify-center items-center text-alert-warning border border-grayscale-light rounded-lg lg:h-30 bg-primary-light/10">
+                      <div className="font-semibold text-primary-accent">
+                        현재 가격
+                      </div>
+                      <div className="text-3xl font-bold text-primary-accent">
+                        <CountingPrice price={currentPrice} />
+                      </div>
                     </div>
-                    <div className="text-3xl font-bold text-primary-accent">
-                      <CountingPrice price={currentPrice} />
-                    </div>
+                    <span className="text-[11px] text-grayscale-warm">※ 입찰 금액은 서버시간 기준으로, 실제 금액과 약간의 차이가 있을 수 있습니다.</span>
                   </div>
                 </>
               )}
