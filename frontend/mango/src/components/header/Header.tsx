@@ -423,22 +423,37 @@ const Header = ({ title }: { title?: string }) => {
             </div>
 
             {/* Icons */}
-            <div className="flex items-center gap-6">
+            <div className="flex items-center gap-4 text-sm text-grayscale-warm relative">
               <Link
                 to={"/auction/upload"}
-                className="cursor-pointer whitespace-nowrap text-sm text-grayscale-warm hover:text-black"
+                className="cursor-pointer whitespace-nowrap hover:text-black"
               >
                 경매 물품 등록
               </Link>
-              <span className="text-grayscale-warm text-sm"> | </span>
+              <span className="text-grayscale-warm"> | </span>
+              {userType === "User" && (
+                <>
+                  <span
+                    className="cursor-pointer whitespace-nowrap hover:text-black"
+                    onClick={() => {
+                      logout();
+                      navigate("/");
+                    }}
+                  >
+                    로그아웃
+                  </span>
+                  <span className="text-grayscale-warm"> | </span>
+                </>
+              )}
+
               {userId ? (
-                <div className="flex items-center gap-5">
-                  {/* 알림 아이콘 */}
+                <div className="flex items-center gap-4">
+                  {/* 알람 아이콘 */}
                   {userType === "User" && (
                     <div className="relative">
                       <button
                         type="button"
-                        className="cursor-pointer relative flex items-center justify-center p-1"
+                        className="cursor-pointer relative flex items-center justify-center"
                         onClick={() => setNotiOpen(!notiOpen)}
                         ref={notiBtnRef}
                       >
@@ -448,9 +463,7 @@ const Header = ({ title }: { title?: string }) => {
                           className="h-6 w-6"
                         />
                         {unreadCount > 0 && (
-                          <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[10px] text-white">
-                            {unreadCount > 99 ? "99+" : unreadCount}
-                          </span>
+                          <span className="absolute top-0 right-0 h-2.5 w-2.5 rounded-full bg-red-500 border-2 border-white transform translate-x-1/4 -translate-y-1/4" />
                         )}
                       </button>
 
@@ -464,33 +477,17 @@ const Header = ({ title }: { title?: string }) => {
                   )}
 
                   {/* 유저 아이콘 */}
-                  <div className="flex items-center gap-3">
-                    <Link to={`/user/${userId}`}>
-                      <img
-                        src="/icons/header/userIcon.svg"
-                        alt="마이페이지"
-                        className="h-6 w-6 cursor-pointer"
-                      />
-                    </Link>
-                    {userType === "User" && (
-                      <>
-                        <span className="text-grayscale-warm text-sm"> | </span>
-                        <span
-                          className="cursor-pointer whitespace-nowrap text-sm text-grayscale-warm hover:text-black"
-                          onClick={() => {
-                            logout();
-                            navigate("/");
-                          }}
-                        >
-                          로그아웃
-                        </span>
-                      </>
-                    )}
-                  </div>
+                  <Link to={`/user/${userId}`}>
+                    <img
+                      src="/icons/header/userIcon.svg"
+                      alt="마이페이지"
+                      className="h-6 w-6 cursor-pointer"
+                    />
+                  </Link>
                 </div>
               ) : (
                 <span
-                  className="cursor-pointer text-sm text-grayscale-warm hover:text-black"
+                  className="cursor-pointer hover:text-black"
                   onClick={() => navigate("/auth/signin")}
                 >
                   로그인 / 회원가입
