@@ -20,7 +20,7 @@ import org.springframework.util.StringUtils;
 public enum AuctionSortType {
     LATEST("최신등록순",
         (dto) -> dto.cursorId() == null ? null : auction.id.lt(dto.cursorId()),
-        () -> new OrderSpecifier[]{new OrderSpecifier<>(Order.DESC, auction.id)},
+        (dto) -> new OrderSpecifier[]{new OrderSpecifier<>(Order.DESC, auction.id)},
         (item) -> null),
 
     SOON("마감임박순",
@@ -29,18 +29,34 @@ public enum AuctionSortType {
                 return null;
             }
             LocalDateTime cursorEndAt = LocalDateTime.parse(dto.cursorValue());
-            // endAt > cursorEndAt OR (endAt == cursorEndAt AND id > cursorId)
-            return auction.endAt.gt(cursorEndAt)
-                .or(auction.endAt.eq(cursorEndAt).and(auction.id.gt(dto.cursorId())));
+            boolean isPast = "PAST".equalsIgnoreCase(dto.status());
+
+            if (isPast) {
+                return auction.endAt.lt(cursorEndAt)
+                    .or(auction.endAt.eq(cursorEndAt).and(auction.id.lt(dto.cursorId())));
+            } else {
+                return auction.endAt.gt(cursorEndAt)
+                    .or(auction.endAt.eq(cursorEndAt).and(auction.id.gt(dto.cursorId())));
+            }
         },
-        () -> new OrderSpecifier[]{
-            new OrderSpecifier<>(Order.DESC, auction.endAt),
-            new OrderSpecifier<>(Order.DESC, auction.id)
+        (dto) -> {
+            boolean isPast = "PAST".equalsIgnoreCase(dto.status());
+            if (isPast) {
+                return new OrderSpecifier[]{
+                    new OrderSpecifier<>(Order.DESC, auction.endAt),
+                    new OrderSpecifier<>(Order.DESC, auction.id)
+                };
+            } else {
+                return new OrderSpecifier[]{
+                    new OrderSpecifier<>(Order.ASC, auction.endAt),
+                    new OrderSpecifier<>(Order.ASC, auction.id)
+                };
+            }
         },
         (item) -> item.endAt().toString());
 
     private final String description;
     private final Function<AuctionRequestDto, BooleanExpression> cursorFilter;
-    private final Supplier<OrderSpecifier<?>[]> orderSpecifier;
+    private final Function<AuctionRequestDto, OrderSpecifier<?>[]> orderSpecifier;
     private final Function<AuctionSimpleResponseDto, String> valueExtractor;
 }

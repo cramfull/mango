@@ -33,8 +33,8 @@ public enum AuctionReminderSortType {
                 .or(auction.endAt.eq(cursorEndAt).and(auctionReminder.id.gt(dto.cursorId())));
         },
         () -> new OrderSpecifier[]{
-            new OrderSpecifier<>(Order.DESC, auction.endAt),
-            new OrderSpecifier<>(Order.DESC, auctionReminder.id)
+            new OrderSpecifier<>(Order.ASC, auction.endAt),
+            new OrderSpecifier<>(Order.ASC, auctionReminder.id)
         },
         (item) -> item.auction().endAt().toString());
 
