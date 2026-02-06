@@ -33,6 +33,7 @@ import CommentPanel, {
 import ImageCarousel from "../../components/carousel/ImageCarousel";
 import type { MediaResType } from "../../type/media/mediaType";
 import { normalizeUrl } from "../../utils/urlUtils";
+import useBoardStore from "../../store/board/useBoardStore";
 
 type BoardType = "BUY" | "BYE";
 
@@ -94,6 +95,8 @@ export default function BoardDetailPage() {
     cons: 0,
   });
 
+  const { setActiveType } = useBoardStore();
+
   useEffect(() => {
     if (!boardId) return;
 
@@ -151,6 +154,9 @@ export default function BoardDetailPage() {
 
         setPost(mapped);
 
+        // 헤더 강조를 위한 Store 업데이트
+        setActiveType(d.type);
+
         setVoteCounts({
           pros: d.vote?.agreeCount ?? 0,
           cons: d.vote?.disagreeCount ?? 0,
@@ -172,8 +178,9 @@ export default function BoardDetailPage() {
 
     return () => {
       alive = false;
+      setActiveType(null); // 언마운트 시 초기화
     };
-  }, [boardId]);
+  }, [boardId, setActiveType]);
 
   const handleDelete = async () => {
     if (!boardId || !post) return;
