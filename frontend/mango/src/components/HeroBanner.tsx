@@ -67,23 +67,30 @@ export default function HeroBanner() {
   const [isAnimating, setIsAnimating] = useState(true);
   const timerRef = useRef<number | null>(null);
 
+  const startTimer = () => {
+    if (timerRef.current) clearInterval(timerRef.current);
+
+    timerRef.current = window.setInterval(() => {
+      setIsAnimating(true);
+      setCurrentIndex((prev) => prev + 1);
+    }, INTERVAL_MS);
+  };
+
   const next = () => {
+    startTimer();
     setIsAnimating(true);
     setCurrentIndex((prev) => prev + 1);
   };
 
   const prev = () => {
+    startTimer();
     setIsAnimating(true);
     setCurrentIndex((prev) => prev - 1);
   };
 
   // 자동 슬라이드
   useEffect(() => {
-    if (timerRef.current) clearInterval(timerRef.current);
-
-    timerRef.current = window.setInterval(() => {
-      next();
-    }, INTERVAL_MS);
+    startTimer();
 
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
