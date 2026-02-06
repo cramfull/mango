@@ -14,23 +14,7 @@ import {
 } from "../../service/auction/auctions/fetchAuctionReminder";
 import type { AuctionHistoryRes } from "../../service/auction/auctions/fetchAuctionHistory";
 
-const OPENED_MINUTES = 10;
 
-const minutesDiff = (iso?: string) => {
-  if (!iso) return Infinity;
-  const ms = new Date(iso).getTime() - Date.now();
-  return Math.floor(ms / 60000);
-};
-
-const applyOpenedRule = (item: ContentType): ContentType => {
-  if (item.auctionStatus === "READY" && item.startAt) {
-    const m = minutesDiff(item.startAt);
-    if (m > 0 && m <= OPENED_MINUTES) {
-      return { ...item, auctionStatus: "OPENED" };
-    }
-  }
-  return item;
-};
 
 export default function UserRecentAucPage() {
   const isApp = useIsApp(768);
@@ -105,7 +89,7 @@ export default function UserRecentAucPage() {
   };
 
   const list = useMemo(() => {
-    return (data?.contents || []).map(applyOpenedRule);
+    return (data?.contents || []);
   }, [data]);
 
   return (

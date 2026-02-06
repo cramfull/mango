@@ -13,23 +13,7 @@ import {
 // import DefaultImage from "/icons/logo/orangeLogo.svg"; // Fallback image if needed
 import type { ContentType } from "../../type/auction/auctions/auctionListType";
 
-const OPENED_MINUTES = 10;
 
-const minutesDiff = (iso?: string) => {
-  if (!iso) return Infinity;
-  const ms = new Date(iso).getTime() - Date.now();
-  return Math.floor(ms / 60000);
-};
-
-const applyOpenedRule = (item: ContentType): ContentType => {
-  if (item.auctionStatus === "READY" && item.startAt) {
-    const m = minutesDiff(item.startAt);
-    if (m > 0 && m <= OPENED_MINUTES) {
-      return { ...item, auctionStatus: "OPENED" };
-    }
-  }
-  return item;
-};
 
 export default function LikedAuctionPage() {
   const isApp = useIsApp(768);
@@ -47,7 +31,7 @@ export default function LikedAuctionPage() {
             isLiked: true, // They are in the like list, so they must be liked
           };
         });
-        setList(mapped.map(applyOpenedRule));
+        setList(mapped);
       }
     } catch (error) {
       console.error("Failed to fetch likes", error);
