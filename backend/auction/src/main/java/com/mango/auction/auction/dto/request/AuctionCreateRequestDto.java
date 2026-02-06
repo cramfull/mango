@@ -33,7 +33,7 @@ public record AuctionCreateRequestDto (
     Long minPrice,
     @NotNull(message = "경매 시작 시간은 필수입니다.")
     @MaxDateFromNow(days = 90, message = "경매 시작 기간은 3개월 이내만 가능합니다.")
-    @FutureMinutes(min = 3, message = "경매 시작 시간은 현재 시간 기준 최소 3분 이후부터 가능합니다.")
+    @FutureMinutes(min = 2, message = "경매 시작 시간은 현재 시간 기준 최소 2분 이후부터 가능합니다.")
     LocalDateTime startAt,
     @NotNull(message = "신선도는 0~100 사이여야 합니다.")
     @Range(min = 0, max = 100)

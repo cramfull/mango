@@ -34,8 +34,8 @@ public enum AuctionLikeSortType {
                 .or(auction.endAt.eq(cursorEndAt).and(auctionLike.id.gt(dto.cursorId())));
         },
         () -> new OrderSpecifier[]{
-            new OrderSpecifier<>(Order.ASC, auction.endAt),
-            new OrderSpecifier<>(Order.ASC, auctionLike.id)
+            new OrderSpecifier<>(Order.DESC, auction.endAt),
+            new OrderSpecifier<>(Order.DESC, auctionLike.id)
         },
         (item) -> item.auctionSimpleResponseDto().endAt().toString());
 

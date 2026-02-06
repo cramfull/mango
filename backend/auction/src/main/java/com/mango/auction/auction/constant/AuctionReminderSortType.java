@@ -20,7 +20,7 @@ import org.springframework.util.StringUtils;
 public enum AuctionReminderSortType {
     LATEST("최신순",
         (dto) -> dto.cursorId() == null ? null : auctionReminder.id.lt(dto.cursorId()),
-        () -> new OrderSpecifier[]{new OrderSpecifier<>(Order.DESC, auctionReminder.id.max())},
+        () -> new OrderSpecifier[]{new OrderSpecifier<>(Order.DESC, auctionReminder.id)},
         (item) -> null),
 
     SOON("마감임박순",
@@ -29,14 +29,12 @@ public enum AuctionReminderSortType {
                 return null;
             }
             LocalDateTime cursorEndAt = LocalDateTime.parse(dto.cursorValue());
-            // Filter considering GroupBy:
-            // We use auctionReminder.id here (which will be aggregated to max or matches unique item).
             return auction.endAt.gt(cursorEndAt)
                 .or(auction.endAt.eq(cursorEndAt).and(auctionReminder.id.gt(dto.cursorId())));
         },
         () -> new OrderSpecifier[]{
-            new OrderSpecifier<>(Order.ASC, auction.endAt),
-            new OrderSpecifier<>(Order.ASC, auctionReminder.id.max())
+            new OrderSpecifier<>(Order.DESC, auction.endAt),
+            new OrderSpecifier<>(Order.DESC, auctionReminder.id)
         },
         (item) -> item.auction().endAt().toString());
 
