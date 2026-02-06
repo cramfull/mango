@@ -3,6 +3,7 @@ import useIsApp from "./UserPageApp";
 import useNotificationStore from "../../store/notification/useNotificationStore";
 import useAuthStore from "../../store/auth/useAuthStore";
 import { deleteUser } from "../../service/core/users/fetchUsers";
+import { safeAlert } from "../../utils/errorUtils";
 
 type RowType = "link" | "toggle" | "danger";
 
@@ -49,7 +50,7 @@ export default function UserSettingsPage() {
 
     try {
       await deleteUser();
-      alert("회원 탈퇴가 완료되었습니다.");
+      safeAlert("회원 탈퇴가 완료되었습니다.");
       await logout();
       navigate("/");
     } catch (error: any) {
@@ -58,11 +59,11 @@ export default function UserSettingsPage() {
       const message = error.response?.data?.message || "탈퇴 처리 중 오류가 발생했습니다.";
 
       if (code === "USER_ALREADY_DELETED") {
-        alert("이미 탈퇴된 회원입니다.");
+        safeAlert("이미 탈퇴된 회원입니다.");
         await logout();
         navigate("/");
       } else {
-        alert(message);
+        safeAlert(message);
       }
     }
   };

@@ -1,5 +1,6 @@
 import axios from "axios";
 import useAuthStore from "../store/auth/useAuthStore";
+import { safeAlert } from "../utils/errorUtils";
 
 const authClient = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL,
@@ -63,7 +64,7 @@ authClient.interceptors.response.use(
 
         // 로그아웃 요청 자체가 실패한 경우에는 알림을 띄우지 않음
         if (!refreshError.config?.url?.includes("/auth/logout")) {
-          alert("로그인이 필요한 서비스입니다.");
+          safeAlert("로그인이 필요한 서비스입니다.");
         }
         window.location.replace("/auth/signin");
 

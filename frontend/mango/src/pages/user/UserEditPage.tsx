@@ -11,6 +11,7 @@ import { postMedia, getMediaDetail } from "../../service/media/fetchMedia";
 import useAuthStore from "../../store/auth/useAuthStore";
 import { jwtDecode } from "jwt-decode";
 import { handleAvatarError } from "../../utils/urlUtils";
+import { safeAlert } from "../../utils/errorUtils";
 
 const UserEditPage: React.FC = () => {
   const isApp = useIsApp(768);
@@ -52,7 +53,7 @@ const UserEditPage: React.FC = () => {
   // Redirect if not my page
   useEffect(() => {
     if (myId && !isMyPage) {
-      alert("접근 권한이 없습니다.");
+      safeAlert("접근 권한이 없습니다.");
       navigate(`/user/${profileUserId}`, { replace: true });
     }
   }, [isMyPage, myId, navigate, profileUserId]);
@@ -118,7 +119,7 @@ const UserEditPage: React.FC = () => {
         setIsAvailable(false);
         setNicknameMessage(serverMessage || "이미 사용 중인 닉네임입니다.");
       } else {
-        alert(serverMessage || "중복 확인 중 오류가 발생했습니다.");
+        safeAlert(serverMessage, "중복 확인 중 오류가 발생했습니다.");
       }
     }
   };
@@ -152,14 +153,14 @@ const UserEditPage: React.FC = () => {
 
     // 1. File Size Check
     if (file.size === 0) {
-      alert("빈 파일은 업로드할 수 없습니다.");
+      safeAlert("빈 파일은 업로드할 수 없습니다.");
       e.target.value = "";
       return;
     }
 
     const MAX_SIZE = 10 * 1024 * 1024; // 10MB
     if (file.size > MAX_SIZE) {
-      alert("파일 크기가 너무 큽니다. 프로필 이미지는 10MB 이하의 파일만 업로드 가능합니다.");
+      safeAlert("파일 크기가 너무 큽니다. 프로필 이미지는 10MB 이하의 파일만 업로드 가능합니다.");
       e.target.value = "";
       return;
     }
@@ -167,7 +168,7 @@ const UserEditPage: React.FC = () => {
     // 2. Extension Check
     const validTypes = ["image/jpeg", "image/png", "image/jpg"];
     if (!validTypes.includes(file.type)) {
-      alert("이미지 파일(JPG, PNG)만 업로드 가능합니다.");
+      safeAlert("이미지 파일(JPG, PNG)만 업로드 가능합니다.");
       e.target.value = "";
       return;
     }
@@ -190,7 +191,7 @@ const UserEditPage: React.FC = () => {
     });
 
     if (!isValidSignature) {
-      alert("올바르지 않은 이미지 파일입니다.");
+      safeAlert("올바르지 않은 이미지 파일입니다.");
       e.target.value = "";
       return;
     }
@@ -256,7 +257,7 @@ const UserEditPage: React.FC = () => {
     });
 
     if (!isStrictlyValid) {
-      alert("보안 정책에 따라 변조된 이미지 파일은 업로드할 수 없습니다.");
+      safeAlert("보안 정책에 따라 변조된 이미지 파일은 업로드할 수 없습니다.");
       e.target.value = "";
       return;
     }
@@ -270,7 +271,7 @@ const UserEditPage: React.FC = () => {
     });
 
     if (!isValidImage) {
-      alert("깨진 이미지 파일이거나 읽을 수 없는 이미지입니다.");
+      safeAlert("깨진 이미지 파일이거나 읽을 수 없는 이미지입니다.");
       e.target.value = "";
       return;
     }
@@ -294,7 +295,7 @@ const UserEditPage: React.FC = () => {
           })
           .catch((err) => {
             console.error("Polling failed", err);
-            alert("이미지 처리에 실패했습니다.");
+            safeAlert("이미지 처리에 실패했습니다.");
             setUploadedMediaId(undefined);
             URL.revokeObjectURL(localUrl);
           })
@@ -304,7 +305,7 @@ const UserEditPage: React.FC = () => {
       }
     } catch (err) {
       console.error("Image upload failed", err);
-      alert("이미지 업로드에 실패했습니다.");
+      safeAlert("이미지 업로드에 실패했습니다.");
       setUploadedMediaId(undefined);
       setIsMediaProcessing(false);
       URL.revokeObjectURL(localUrl);
@@ -343,7 +344,7 @@ const UserEditPage: React.FC = () => {
       }
       if (isImageUploading || isMediaProcessing) {
         setIsLoading(false);
-        alert("이미지 처리가 지연되고 있습니다. 잠시 후 다시 시도해 주세요.");
+        safeAlert("이미지 처리가 지연되고 있습니다. 잠시 후 다시 시도해 주세요.");
         return;
       }
     }
@@ -359,7 +360,7 @@ const UserEditPage: React.FC = () => {
     } catch (err: any) {
       console.error("Failed to update profile", err);
       const serverMessage = err.response?.data?.message;
-      alert(serverMessage || "프로필 수정에 실패했습니다.");
+      safeAlert(serverMessage, "프로필 수정에 실패했습니다.");
     } finally {
       setIsLoading(false);
       setIsSubmitting(false);

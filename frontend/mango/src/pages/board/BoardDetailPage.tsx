@@ -9,6 +9,7 @@ import { getBoardDetail } from "../../service/core/boards/getBoardDetail";
 import deleteBoard from "../../service/core/boards/deleteBoard";
 import BoardDetailHeader from "../../components/board/BoardDetailHeader";
 import VotePanel, { type VoteVariant } from "../../components/board/VotePanel";
+import { safeAlert } from "../../utils/errorUtils";
 
 import {
   createBoardVote,
@@ -31,7 +32,7 @@ import CommentPanel, {
 } from "../../components/board/CommentPanel";
 import ImageCarousel from "../../components/carousel/ImageCarousel";
 import type { MediaResType } from "../../type/media/mediaType";
-import { normalizeUrl, emptyImageSvg } from "../../utils/urlUtils";
+import { normalizeUrl } from "../../utils/urlUtils";
 
 type BoardType = "BUY" | "BYE";
 
@@ -188,7 +189,7 @@ export default function BoardDetailPage() {
     } catch (error: any) {
       console.error("삭제 실패", error);
       const serverMessage = error.response?.data?.message;
-      alert(serverMessage || "삭제에 실패했습니다.");
+      safeAlert(serverMessage, "삭제에 실패했습니다.");
     }
   };
 
@@ -217,7 +218,7 @@ export default function BoardDetailPage() {
         console.error(err);
         const serverMessage = err.response?.data?.message;
         if (serverMessage) {
-          alert(serverMessage);
+          safeAlert(serverMessage);
           // 에러 발생 시 UI 롤백
           setMyVote(meta.from);
         }
@@ -319,8 +320,11 @@ export default function BoardDetailPage() {
       });
     } catch (err: any) {
       console.error(err);
-      const serverMessage = err.response?.data?.message;
-      alert(serverMessage || "댓글을 불러오는데 실패했습니다.");
+      // 초기화 로딩 시에는 경고창을 띄우지 않음 (메인 UI 에러 메시지로 대체)
+      if (!init) {
+        const serverMessage = err.response?.data?.message;
+        safeAlert(serverMessage, "댓글을 불러오는데 실패했습니다.");
+      }
     } finally {
       setLoadingComments(false);
     }
@@ -510,7 +514,6 @@ export default function BoardDetailPage() {
               media={post.media}
               auctionStatus="OPENED"
               enableAutoPlay
-              errorFallback={post.type === "BYE" ? emptyImageSvg : undefined}
             />
           </section>
 
@@ -563,7 +566,6 @@ export default function BoardDetailPage() {
             media={post.media}
             auctionStatus="OPENED"
             enableAutoPlay
-            errorFallback={post.type === "BYE" ? emptyImageSvg : undefined}
           />
         </div>
 
