@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import type { SearchAuctionItem, SearchBoardItem } from "../../type/search/searchType";
-import { normalizeUrl, handleImgError } from "../../utils/urlUtils";
+import { normalizeUrl, handleImgError, emptyImagePng } from "../../utils/urlUtils";
+import BuyIcon from "../../assets/buy.svg";
 
 interface SearchListItemProps {
   item: SearchAuctionItem | SearchBoardItem;
@@ -16,6 +17,7 @@ const SearchListItem = ({ item, type }: SearchListItemProps) => {
 
   const auctionItem = isAuction ? (item as SearchAuctionItem) : null;
   const boardItem = !isAuction ? (item as SearchBoardItem) : null;
+  const isPending = !item.thumbnailUrl && (item.totalMediaCount ?? 0) > 0;
 
 
 
@@ -76,7 +78,7 @@ const SearchListItem = ({ item, type }: SearchListItemProps) => {
         gap-4 p-4 md:p-0 
         border-b md:border-none border-grayscale-border 
         cursor-pointer hover:bg-background-warm md:hover:bg-transparent transition 
-        text-left
+        text-left group md:h-full
         ${isAuction && (auctionItem?.auctionStatus === 'SOLD' || auctionItem?.auctionStatus === 'EXPIRED') ? "opacity-60 mix-blend-multiply" : ""}
       `}
       onClick={handleClick}
@@ -84,14 +86,10 @@ const SearchListItem = ({ item, type }: SearchListItemProps) => {
       {/* 썸네일 */}
       <div className="w-24 h-24 md:w-full md:h-auto md:aspect-square shrink-0 rounded-md overflow-hidden bg-gray-100 relative">
         <img
-          src={normalizeUrl(item.thumbnailUrl, "/mango.svg")}
+          src={normalizeUrl(item.thumbnailUrl, isPending ? emptyImagePng : BuyIcon)}
           alt={item.title}
-          className="w-full h-full object-cover"
-          onError={(e) => {
-            // 우선 /mango.svg 시도하고 그것도 실패하면 handleImgError(emptyImage.svg)로 전환
-            e.currentTarget.src = "/mango.svg";
-            e.currentTarget.onerror = () => handleImgError(e);
-          }}
+          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+          onError={(e) => handleImgError(e, BuyIcon)}
         />
         {/* 지난 경매(낙찰/유찰) 오버레이 */}
         {isAuction && (auctionItem?.auctionStatus === 'SOLD' || auctionItem?.auctionStatus === 'EXPIRED') && (
@@ -112,7 +110,7 @@ const SearchListItem = ({ item, type }: SearchListItemProps) => {
               </div>
 
               {/* 제목 */}
-              <h3 className="text-sm md:text-base font-medium line-clamp-1 md:line-clamp-2 text-left mb-1">
+              <h3 className="text-sm md:text-base font-medium line-clamp-1 md:line-clamp-2 text-left mb-1 md:h-[3rem] md:leading-[1.5rem] overflow-hidden">
                 {item.title}
               </h3>
 
@@ -142,7 +140,7 @@ const SearchListItem = ({ item, type }: SearchListItemProps) => {
               </div>
 
               {/* 제목 */}
-              <h3 className="text-sm md:text-base font-medium line-clamp-1 md:line-clamp-2 text-left mb-2">
+              <h3 className="text-sm md:text-base font-medium line-clamp-1 md:line-clamp-2 text-left mb-2 md:h-[3rem] md:leading-[1.5rem] overflow-hidden">
                 {item.title}
               </h3>
             </div>
