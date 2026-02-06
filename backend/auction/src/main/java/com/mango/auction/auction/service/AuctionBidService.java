@@ -1,5 +1,8 @@
 package com.mango.auction.auction.service;
 
+import com.mango.auction.balance.entity.Balance;
+import com.mango.auction.balance.entity.BalanceType;
+import com.mango.auction.balance.repository.BalanceRepository;
 import com.mango.auction.common.aop.lock.DistributedLock;
 import com.mango.auction.auction.dto.request.AuctionBidRequestDto;
 import com.mango.auction.auction.dto.response.AuctionBidResponseDto;
@@ -36,6 +39,7 @@ public class AuctionBidService {
     private final AuctionRedisService auctionRedisService;
     private final DeliveryService deliveryService;
     private final AdminBalanceHistoryRepository adminBalanceHistoryRepository;
+    private final BalanceRepository balanceRepository;
     private final BidService bidService;
     private final NotificationService notificationService;
     private final RedisPublisherService redisPublisherService;
@@ -99,6 +103,16 @@ public class AuctionBidService {
             // 낙찰 알림 전송
             notificationService.sendBidResult(auction.getUser().getId(), bid.getId(),
                 auction.getId(), auction.getTitle(), auction.getAuctionStatus());
+
+            // 거래 기록 추가
+            balanceRepository.save(
+                Balance.builder()
+                    .user(user)
+                    .balanceType(BalanceType.BID)
+                    .typeRefId(bid.getId())
+                    .description(auction.getTitle())
+                    .build()
+            );
 
             // 관리자 거래 기록 추가
             adminBalanceHistoryRepository.save(
