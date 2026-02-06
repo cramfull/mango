@@ -6,18 +6,20 @@ import BuyIcon from "../../assets/buy.svg";
 // import ReactPlayer from "react-player";
 // import Hls from "hls.js";
 import VideoPlayer from "./VideoPlayer";
-import { normalizeUrl } from "../../utils/urlUtils";
+import { normalizeUrl, handleImgError } from "../../utils/urlUtils";
 
 type ImageCarouselProps = {
   media: MediaResType[];
   auctionStatus: AuctionType;
   enableAutoPlay?: boolean;
+  errorFallback?: string;
 };
 
 const ImageCarousel = ({
   media,
   auctionStatus,
   enableAutoPlay = false,
+  errorFallback = BuyIcon,
 }: ImageCarouselProps) => {
   const [currentIndex, setCurrentIndex] = useState(0);
 
@@ -56,7 +58,7 @@ const ImageCarousel = ({
           // 비디오인데 mediaUrl이 없거나 썸네일이 없는 경우 (처리 중)
           // 이미지는 데이터 구조상 thumbnailUrl이 항상 null이므로 mediaUrl 존재 여부로 판단
           const isProcessing = !item.mediaUrl || (item.type === "VIDEO" && !item.thumbnailUrl);
-          
+
           return (
             <div
               key={item.mediaId}
@@ -68,12 +70,14 @@ const ImageCarousel = ({
                   src={normalizeUrl(null)}
                   alt="Processing..."
                   className="w-full h-full object-cover opacity-50 bg-grayscale-dark"
+                  onError={handleImgError}
                 />
               ) : item.type === "IMAGE" ? (
                 <img
                   src={normalizeUrl(item.mediaUrl)}
                   alt={`media-${item.mediaId}`}
                   className="w-full h-full object-contain bg-grayscale-dark"
+                  onError={(e) => handleImgError(e, errorFallback)}
                 />
               ) : (
                 <VideoPlayer
@@ -139,9 +143,8 @@ const ImageCarousel = ({
           <span
             key={index}
             onClick={() => handleIndicator(index)}
-            className={`size-2 rounded-full ${
-              index === currentIndex ? "bg-white" : "bg-white/50"
-            }`}
+            className={`size-2 rounded-full ${index === currentIndex ? "bg-white" : "bg-white/50"
+              }`}
           />
         ))}
       </div>

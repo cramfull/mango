@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import LikeButton from "../buttons/LikeButton";
-import { normalizeUrl } from "../../utils/urlUtils";
+import { normalizeUrl, handleAvatarError } from "../../utils/urlUtils";
 
 type Props = {
   title: string;
@@ -124,8 +124,8 @@ export default function AuctionDetailHeader({
 
       {/* 판매자 라인 */}
       <div className="mt-4 pb-4 flex items-center justify-between border-b border-grayscale-border">
-        <Link 
-          to={`/user/${sellerId}`} 
+        <Link
+          to={`/user/${sellerId}`}
           className="flex items-center gap-3 group"
         >
           <div className="w-10 h-10 rounded-full overflow-hidden bg-grayscale-light">
@@ -133,6 +133,7 @@ export default function AuctionDetailHeader({
               src={normalizeUrl(sellerAvatarUrl, "/icons/user/defaultProfile.svg")}
               alt="seller"
               className="w-full h-full object-cover"
+              onError={handleAvatarError}
             />
           </div>
           <div className="text-left">

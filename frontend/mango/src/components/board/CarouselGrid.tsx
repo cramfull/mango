@@ -5,9 +5,10 @@ import type { CommunityPost } from "./BoardPostCard";
 interface Props {
   posts: CommunityPost[];
   onPostClick: (post: CommunityPost) => void;
+  type?: "buy" | "bye";
 }
 
-const CarouselGrid: React.FC<Props> = ({ posts, onPostClick }) => {
+const CarouselGrid: React.FC<Props> = ({ posts, onPostClick, type = "buy" }) => {
   const [currentIndex, setCurrentIndex] = React.useState(0);
   const [isAnimating, setIsAnimating] = React.useState(false);
 
@@ -88,6 +89,7 @@ const CarouselGrid: React.FC<Props> = ({ posts, onPostClick }) => {
                 <BoardPostCard
                   key={post.id}
                   post={post}
+                  type={type}
                   onClick={onPostClick}
                   className="w-full"
                 />

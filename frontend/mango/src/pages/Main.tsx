@@ -53,10 +53,10 @@ const MainPage = () => {
     categoryName: it.category?.name ?? null,
     writer: it.writer
       ? {
-          id: it.writer.userId,
-          nickname: it.writer.nickname,
-          profileImage: it.writer.profileImage,
-        }
+        id: it.writer.userId,
+        nickname: it.writer.nickname,
+        profileImage: it.writer.profileImage,
+      }
       : undefined,
   });
 
@@ -106,6 +106,7 @@ const MainPage = () => {
             <div className="md:col-span-8 relative px-4 md:px-12">
               <CarouselGrid
                 posts={buyPosts}
+                type="buy"
                 onPostClick={(p) => handlePostClick("buy", p.id)}
               />
             </div>
@@ -127,6 +128,7 @@ const MainPage = () => {
             <div className="md:col-span-8 relative px-4 md:px-12">
               <CarouselGrid
                 posts={byePosts}
+                type="bye"
                 onPostClick={(p) => handlePostClick("bye", p.id)}
               />
             </div>

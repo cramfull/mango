@@ -1,4 +1,5 @@
 import DefaultProfileIcon from "/icons/user/defaultProfile.svg";
+import { normalizeUrl, handleAvatarError } from "../../utils/urlUtils";
 
 type Props = {
   variant: "web" | "app";
@@ -22,11 +23,7 @@ const UserCard: React.FC<Props> = ({
   const isWeb = variant === "web";
   const hasAction = !!actionLabel;
 
-  const imgSrc = profileImage
-    ? (profileImage.startsWith("http") || profileImage.startsWith("data:")
-      ? profileImage
-      : `https://${profileImage}`)
-    : DefaultProfileIcon;
+  const imgSrc = normalizeUrl(profileImage, DefaultProfileIcon);
 
   // 웹 + 타인 + action 있을 때만: 버튼 오른쪽
   if (isWeb && !isMyPage && hasAction) {
@@ -41,6 +38,7 @@ const UserCard: React.FC<Props> = ({
               src={imgSrc}
               alt="프로필"
               className="w-20 h-20 shrink-0 rounded-full bg-gray-300 object-cover"
+              onError={handleAvatarError}
             />
             <div className="font-bold truncate text-xl">{userName} 님</div>
           </div>
@@ -53,8 +51,8 @@ const UserCard: React.FC<Props> = ({
   return (
     <div
       className={`${isWeb
-          ? "rounded-xl border border-grayscale-light bg-white p-4 mb-3"
-          : "bg-white rounded-2xl border border-grayscale-light p-5 text-center"
+        ? "rounded-xl border border-grayscale-light bg-white p-4 mb-3"
+        : "bg-white rounded-2xl border border-grayscale-light p-5 text-center"
         } ${onUserClick ? "cursor-pointer" : ""}`}
       onClick={onUserClick}
     >
@@ -63,6 +61,7 @@ const UserCard: React.FC<Props> = ({
           src={imgSrc}
           alt="프로필"
           className={`${isWeb ? "w-12 h-12" : "w-20 h-20 mx-auto"} rounded-full bg-gray-300 object-cover`}
+          onError={handleAvatarError}
         />
 
         <div

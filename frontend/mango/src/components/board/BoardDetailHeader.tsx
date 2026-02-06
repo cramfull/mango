@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { normalizeUrl } from "../../utils/urlUtils";
+import { normalizeUrl, handleAvatarError } from "../../utils/urlUtils";
 
 type Props = {
   title: string;
@@ -98,6 +98,7 @@ export default function BoardDetailHeader({
               src={avatarUrl ? normalizeUrl(avatarUrl) : "/icons/user/defaultProfile.svg"}
               alt="author"
               className="w-full h-full object-cover"
+              onError={handleAvatarError}
             />
           </div>
           <div className="text-left">

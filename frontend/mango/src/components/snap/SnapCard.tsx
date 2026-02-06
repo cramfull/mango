@@ -1,6 +1,6 @@
 import { useSnap } from "../../hooks/useSnap";
 import { Link } from "react-router-dom";
-import { normalizeUrl } from "../../utils/urlUtils";
+import { normalizeUrl, handleImgError } from "../../utils/urlUtils";
 import VideoPlayer from "../carousel/VideoPlayer";
 
 const SnapCard = () => {
@@ -39,7 +39,7 @@ const SnapCard = () => {
           animation-play-state: paused;
         }
       `}</style>
-      
+
       <div className="marquee-content py-2">
         {marqueeItems.map((snap, index) => {
           const itemId =
@@ -67,6 +67,7 @@ const SnapCard = () => {
                     src={normalizeUrl(snap.content?.thumbnail?.mediaUrl)}
                     alt={snap.content?.title}
                     className="w-full h-full object-cover transition-transform duration-300 group-hover/item:scale-105"
+                    onError={handleImgError}
                   />
                 )}
               </div>
