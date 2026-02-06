@@ -31,7 +31,7 @@ import CommentPanel, {
 } from "../../components/board/CommentPanel";
 import ImageCarousel from "../../components/carousel/ImageCarousel";
 import type { MediaResType } from "../../type/media/mediaType";
-import { normalizeUrl, emptyImageSvg } from "../../utils/urlUtils";
+import { normalizeUrl } from "../../utils/urlUtils";
 
 type BoardType = "BUY" | "BYE";
 
@@ -510,7 +510,6 @@ export default function BoardDetailPage() {
               media={post.media}
               auctionStatus="OPENED"
               enableAutoPlay
-              errorFallback={post.type === "BYE" ? emptyImageSvg : undefined}
             />
           </section>
 
@@ -563,7 +562,6 @@ export default function BoardDetailPage() {
             media={post.media}
             auctionStatus="OPENED"
             enableAutoPlay
-            errorFallback={post.type === "BYE" ? emptyImageSvg : undefined}
           />
         </div>
 

@@ -71,6 +71,8 @@ export default function UserPage() {
         title: item.title,
         img: item.thumbnailUrl,
         status: item.auctionStatus,
+        /** 이미지는 없는데 미디어 개수가 0보다 크면 처리 중(Pending)으로 간주 */
+        isPending: !item.thumbnailUrl && (item.totalMediaCount ?? 0) > 0,
       }));
   }, [data]);
 

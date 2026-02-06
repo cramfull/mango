@@ -1,12 +1,11 @@
 import { useState } from "react";
 import type { AuctionType } from "../../type/auction/auctions/auctionType";
 import type { MediaResType } from "../../type/media/mediaType";
-import BuyIcon from "../../assets/buy.svg";
 
 // import ReactPlayer from "react-player";
 // import Hls from "hls.js";
 import VideoPlayer from "./VideoPlayer";
-import { normalizeUrl, handleImgError } from "../../utils/urlUtils";
+import { normalizeUrl, handleImgError, emptyImageSvg } from "../../utils/urlUtils";
 
 type ImageCarouselProps = {
   media: MediaResType[];
@@ -19,7 +18,7 @@ const ImageCarousel = ({
   media,
   auctionStatus,
   enableAutoPlay = false,
-  errorFallback = BuyIcon,
+  errorFallback = emptyImageSvg,
 }: ImageCarouselProps) => {
   const [currentIndex, setCurrentIndex] = useState(0);
 
@@ -28,9 +27,9 @@ const ImageCarousel = ({
     return (
       <div className="w-full aspect-square flex items-center justify-center bg-grayscale-light/10 overflow-hidden">
         <img
-          src={BuyIcon}
+          src={emptyImageSvg}
           alt="No Image"
-          className="w-full h-full object-contain opacity-50 grayscale"
+          className="w-full h-full object-contain opacity-50"
         />
       </div>
     );
@@ -40,11 +39,11 @@ const ImageCarousel = ({
   };
 
   const prevSlide = () => {
-    setCurrentIndex((prev) => (prev === 0 ? media.length - 1 : prev - 1));
+    setCurrentIndex((prev: number) => (prev === 0 ? media.length - 1 : prev - 1));
   };
 
   const nextSlide = () => {
-    setCurrentIndex((prev) => (prev + 1) % media.length);
+    setCurrentIndex((prev: number) => (prev + 1) % media.length);
   };
 
   return (

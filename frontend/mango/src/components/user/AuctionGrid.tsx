@@ -1,12 +1,15 @@
 import { useNavigate } from "react-router-dom";
 import { type AuctionStatus } from "../auction/AuctionItemCard";
-import { normalizeUrl, handleImgError } from "../../utils/urlUtils";
+import { normalizeUrl, handleImgError, emptyImagePng } from "../../utils/urlUtils";
+import BuyIcon from "../../assets/buy.svg";
 
 export type AuctionItem = {
   id: string | number;
   img: string;
   title: string;
   status: AuctionStatus;
+  /** 미디어 처리 중 여부 */
+  isPending?: boolean;
 };
 
 type Props = {
@@ -66,11 +69,11 @@ const AuctionGrid = ({ title, items, onItemClick }: Props) => {
                 onClick={() => handleItemClick(item)}
               >
                 <img
-                  src={normalizeUrl(item.img)}
+                  src={normalizeUrl(item.img, item.isPending ? emptyImagePng : BuyIcon)}
                   alt={item.title}
                   className="h-full w-full object-cover"
                   draggable={false}
-                  onError={handleImgError}
+                  onError={(e) => handleImgError(e, BuyIcon)}
                 />
                 {isEnded && (
                   <div className="absolute inset-0 flex items-center justify-center bg-black/50">

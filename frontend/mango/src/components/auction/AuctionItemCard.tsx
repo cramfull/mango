@@ -5,7 +5,8 @@ import { useNavigate } from "react-router-dom";
 import type { ContentType } from "../../type/auction/auctions/auctionListType";
 import type { AuctionType } from "../../type/auction/auctions/auctionType";
 import BellIcon from "../../assets/common/BellIcon";
-import { normalizeUrl, handleImgError } from "../../utils/urlUtils";
+import { normalizeUrl, handleImgError, emptyImagePng } from "../../utils/urlUtils";
+import BuyIcon from "../../assets/buy.svg";
 
 export type AuctionStatus = AuctionType;
 
@@ -109,6 +110,8 @@ export default function AuctionItemCard({
   useEffect(() => {
     setAlarmSet(!!item.isReminder);
   }, [item.isReminder]);
+
+  const isPending = !item.thumbnailUrl && (item.totalMediaCount ?? 0) > 0;
 
   // Toast State
   const [toast, setToast] = useState<string | null>(null);
@@ -222,10 +225,10 @@ export default function AuctionItemCard({
           {/* 이미지 섹션 */}
           <div className="relative w-20 h-20 shrink-0 rounded-md overflow-hidden bg-grayscale-light/20">
             <img
-              src={normalizeUrl(item.thumbnailUrl)}
+              src={normalizeUrl(item.thumbnailUrl, isPending ? emptyImagePng : BuyIcon)}
               alt={item.title}
               className="w-full h-full object-cover"
-              onError={handleImgError}
+              onError={(e) => handleImgError(e, BuyIcon)}
             />
             {badge && (
               <div className="absolute top-1 left-1">
@@ -396,10 +399,10 @@ export default function AuctionItemCard({
         {/* 이미지 영역 */}
         <div className="relative w-full aspect-square rounded-xl overflow-hidden bg-grayscale-light/20 mb-3">
           <img
-            src={normalizeUrl(item.thumbnailUrl)}
+            src={normalizeUrl(item.thumbnailUrl, isPending ? emptyImagePng : BuyIcon)}
             alt={item.title}
             className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-            onError={handleImgError}
+            onError={(e) => handleImgError(e, BuyIcon)}
           />
           {/* 뱃지 */}
           {badge && (
