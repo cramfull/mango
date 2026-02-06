@@ -319,8 +319,11 @@ export default function BoardDetailPage() {
       });
     } catch (err: any) {
       console.error(err);
-      const serverMessage = err.response?.data?.message;
-      alert(serverMessage || "댓글을 불러오는데 실패했습니다.");
+      // 초기화 로딩 시에는 경고창을 띄우지 않음 (메인 UI 에러 메시지로 대체)
+      if (!init) {
+        const serverMessage = err.response?.data?.message;
+        alert(serverMessage || "댓글을 불러오는데 실패했습니다.");
+      }
     } finally {
       setLoadingComments(false);
     }
