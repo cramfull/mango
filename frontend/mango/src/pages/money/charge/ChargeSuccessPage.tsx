@@ -6,12 +6,14 @@ import { postChargeConfirm } from "../../../service/auction/balances/fetchBalanc
 
 const ChargeSuccessPage = () => {
   const [isConfirmed, setIsConfirmed] = useState(false);
+  const [isConfirming, setIsConfirming] = useState(false);
   const { userInfo, setUserInfo } = useAuthStore();
 
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
   async function confirm() {
+    if (isConfirming) return;
     const orderId = searchParams.get("orderId");
     const amount = searchParams.get("amount");
     const paymentKey = searchParams.get("paymentKey");
@@ -20,6 +22,8 @@ const ChargeSuccessPage = () => {
       alert("결제 정보가 부족합니다.");
       return;
     }
+
+    setIsConfirming(true);
 
     try {
       const result = await postChargeConfirm(orderId, paymentKey, Number(amount));
@@ -38,6 +42,8 @@ const ChargeSuccessPage = () => {
       const message = err.response?.data?.message || "결제 승인 중 오류가 발생했습니다.";
       const code = err.response?.data?.code || "CONFIRM_ERROR";
       navigate(`/fail?message=${message}&code=${code}`);
+    } finally {
+      setIsConfirming(false);
     }
   }
 
@@ -109,10 +115,11 @@ const ChargeSuccessPage = () => {
           </div>
           <div className="w-full p-4">
             <button
-              className="w-full p-3 bg-toss-button text-white rounded-lg"
+              className="w-full p-3 bg-toss-button text-white rounded-lg disabled:bg-gray-400"
               onClick={confirm}
+              disabled={isConfirming}
             >
-              결제 승인하기
+              {isConfirming ? "승인 중..." : "결제 승인하기"}
             </button>
           </div>
         </div>
