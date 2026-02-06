@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState, useRef } from "react";
 import { jwtDecode } from "jwt-decode";
 import NotificationDropdown from "../notification/NotificationDropdown";
 import SearchHistory, { addToSearchHistory } from "./SearchHistory";
+import useBoardStore from "../../store/board/useBoardStore";
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
   [
@@ -25,10 +26,26 @@ const Header = ({ title }: { title?: string }) => {
 
   const [notiOpen, setNotiOpen] = useState(false);
   const notiBtnRef = useRef<HTMLButtonElement>(null);
+  const searchRef = useRef<HTMLDivElement>(null);
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [keyword, setKeyword] = useState("");
   const [showWarning, setShowWarning] = useState(false);
   const [fading, setFading] = useState(false);
+
+  // Click away for search history
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (searchRef.current && !searchRef.current.contains(event.target as Node)) {
+        setIsSearchFocused(false);
+      }
+    };
+    if (isSearchFocused) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [isSearchFocused]);
 
   // Auth Info
   const userId = useMemo<number | null>(() => {
@@ -98,7 +115,8 @@ const Header = ({ title }: { title?: string }) => {
       addToSearchHistory(keyword.trim(), userId);
       const activeEl = document.activeElement as HTMLElement;
       if (activeEl) activeEl.blur();
-      navigate(`/search?keyword=${encodeURIComponent(keyword.trim())}`);
+      navigate(`/search?keyword=${encodeURIComponent(keyword.trim())}&tab=auction-on`);
+      setIsSearchFocused(false);
     }
   };
 
@@ -316,6 +334,8 @@ const Header = ({ title }: { title?: string }) => {
     </header>
   );
 
+  const { activeType } = useBoardStore();
+
   return (
     <>
       {/* --- Mobile Render Logic --- */}
@@ -340,7 +360,7 @@ const Header = ({ title }: { title?: string }) => {
                   onClick={() => navigate("/")}
                 />
               </div>
-              <div className="flex items-center gap-2 relative w-full max-w-[420px]">
+              <div className="flex items-center gap-2 relative w-full max-w-[420px]" ref={searchRef}>
                 <form
                   onSubmit={handleSearchSubmit}
                   className="relative z-50 w-full h-10 rounded-full border border-grayscale-light px-4 flex items-center justify-between text-sm text-grayscale-warm focus-within:border-primary-main focus-within:ring-1 focus-within:ring-primary-main bg-white"
@@ -354,13 +374,6 @@ const Header = ({ title }: { title?: string }) => {
                     className="w-full h-full bg-transparent outline-none text-black placeholder:text-grayscale-warm"
                     autoComplete="off"
                     onFocus={() => setIsSearchFocused(true)}
-                    onBlur={(e) => {
-                      if (
-                        !e.currentTarget.form?.contains(e.relatedTarget as Node)
-                      ) {
-                        setTimeout(() => setIsSearchFocused(false), 200);
-                      }
-                    }}
                   />
                   {keyword && (
                     <button
@@ -398,9 +411,9 @@ const Header = ({ title }: { title?: string }) => {
                     onSelect={(selectedKeyword) => {
                       setKeyword(selectedKeyword);
                       addToSearchHistory(selectedKeyword, userId);
-                      navigate(
-                        `/search?keyword=${encodeURIComponent(selectedKeyword)}`,
-                      );
+                      // API 검색 수행
+                      const nextTab = "auction-on";
+                      navigate(`/search?keyword=${encodeURIComponent(selectedKeyword)}&tab=${nextTab}`);
                       setIsSearchFocused(false);
                     }}
                     onClose={() => setIsSearchFocused(false)}
@@ -409,6 +422,7 @@ const Header = ({ title }: { title?: string }) => {
               </div>
             </div>
 
+            {/* Icons */}
             <div className="flex items-center gap-4 text-sm text-grayscale-warm relative">
               <Link
                 to={"/auction/upload"}
@@ -416,47 +430,50 @@ const Header = ({ title }: { title?: string }) => {
               >
                 경매 물품 등록
               </Link>
-              <span> | </span>
-              {
-                userType === "User" && (
-                  <>
-                    <span
-                      className="cursor-pointer whitespace-nowrap hover:text-black"
-                      onClick={() => {
-                        logout();
-                        navigate("/");
-                      }}
-                    >
-                      로그아웃
-                    </span>
-                    <span> | </span>
-                  </>
-                )
-              }
-              {userType === "User" ? (
+              <span className="text-grayscale-warm"> | </span>
+              {userType === "User" && (
+                <>
+                  <span
+                    className="cursor-pointer whitespace-nowrap hover:text-black"
+                    onClick={() => {
+                      logout();
+                      navigate("/");
+                    }}
+                  >
+                    로그아웃
+                  </span>
+                  <span className="text-grayscale-warm"> | </span>
+                </>
+              )}
+
+              {userId ? (
                 <div className="flex items-center gap-4">
                   {/* 알람 아이콘 */}
-                  <button
-                    ref={notiBtnRef}
-                    onClick={() => setNotiOpen((prev) => !prev)}
-                    className="relative"
-                  >
-                    <img
-                      src="/icons/header/bellIcon.svg"
-                      alt="알림"
-                      className="h-6 w-6 cursor-pointer"
-                    />
-                    {unreadCount > 0 && (
-                      <span className="absolute top-0 right-0 h-2.5 w-2.5 rounded-full bg-red-500 border-2 border-white transform translate-x-1/4 -translate-y-1/4"></span>
-                    )}
-                  </button>
+                  {userType === "User" && (
+                    <div className="relative">
+                      <button
+                        type="button"
+                        className="cursor-pointer relative flex items-center justify-center"
+                        onClick={() => setNotiOpen(!notiOpen)}
+                        ref={notiBtnRef}
+                      >
+                        <img
+                          src="/icons/header/bellIcon.svg"
+                          alt="알림"
+                          className="h-6 w-6"
+                        />
+                        {unreadCount > 0 && (
+                          <span className="absolute top-0 right-0 h-2.5 w-2.5 rounded-full bg-red-500 border-2 border-white transform translate-x-1/4 -translate-y-1/4" />
+                        )}
+                      </button>
 
-                  {/* 알림 드롭다운 */}
-                  {notiOpen && userId && (
-                    <NotificationDropdown
-                      onClose={() => setNotiOpen(false)}
-                      ignoreRef={notiBtnRef as React.RefObject<HTMLElement>}
-                    />
+                      {notiOpen && (
+                        <NotificationDropdown
+                          onClose={() => setNotiOpen(false)}
+                          ignoreRef={notiBtnRef as React.RefObject<HTMLElement>}
+                        />
+                      )}
+                    </div>
                   )}
 
                   {/* 유저 아이콘 */}
@@ -487,12 +504,22 @@ const Header = ({ title }: { title?: string }) => {
               </NavLink>
 
               {/* 살까말까 */}
-              <NavLink to="/board/buy" className={navClass}>
+              <NavLink
+                to="/board/buy"
+                className={({ isActive }) =>
+                  navClass({ isActive: isActive || activeType === "BUY" })
+                }
+              >
                 살까말까
               </NavLink>
 
               {/* 버릴까말까 */}
-              <NavLink to="/board/bye" className={navClass}>
+              <NavLink
+                to="/board/bye"
+                className={({ isActive }) =>
+                  navClass({ isActive: isActive || activeType === "BYE" })
+                }
+              >
                 버릴까말까
               </NavLink>
 
