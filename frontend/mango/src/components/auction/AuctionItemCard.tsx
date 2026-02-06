@@ -215,7 +215,7 @@ export default function AuctionItemCard({
     return (
       <>
         <div
-          className={`flex items-center gap-4 p-4 min-h-34 bg-white hover:bg-grayscale-light/5 transition-colors cursor-pointer ${isExpired ? "opacity-60 grayscale" : ""
+          className={`flex items-center gap-4 p-4 min-h-34 bg-white hover:bg-grayscale-light/5 transition-colors cursor-pointer group ${isExpired ? "opacity-60 grayscale" : ""
             }`}
           onClick={() =>
             onClick ? onClick(item) : navigate(`/auction/detail/${item.id}`)
@@ -227,7 +227,7 @@ export default function AuctionItemCard({
             <img
               src={normalizeUrl(item.thumbnailUrl, isPending ? emptyImagePng : BuyIcon)}
               alt={item.title}
-              className="w-full h-full object-cover"
+              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
               onError={(e) => handleImgError(e, BuyIcon)}
             />
             {badge && (

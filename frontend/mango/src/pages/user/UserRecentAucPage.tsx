@@ -124,7 +124,7 @@ export default function UserRecentAucPage() {
         </div>
       ) : (
         <div className="md:px-0 lg:px-0">
-          <div className="flex flex-col md:rounded-lg border border-grayscale-light bg-white divide-y divide-grayscale-light">
+          <div className="flex flex-col md:rounded-lg border border-grayscale-light bg-white divide-y divide-grayscale-light overflow-hidden">
             {list.map((item) => (
               <div
                 key={item.id}

@@ -43,7 +43,7 @@ export default function BoardDetailHeader({
       {/* 상단: 카테고리 + 제목 + 메뉴 */}
       <div className="flex flex-col text-left gap-1 mt-5">
         <p className="font-light text-sm text-grayscale-default">
-          {categoryName || "카테고리"} &gt;
+          {categoryName || "카테고리"}
         </p>
         <div className="flex items-start justify-between gap-3">
           <h1 className="text-xl font-bold break-all">{title}</h1>
