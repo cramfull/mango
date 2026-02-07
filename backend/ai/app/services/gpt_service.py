@@ -29,7 +29,7 @@ class GPTService:
             logger.error(f"❌ Failed to load mango_styles collection: {e}")
             self.style_collection = None
 
-    def get_similar_styles(self, image_url: str, k: int = 1) -> list:
+    def get_similar_styles(self, image_url: str, k: int = 3) -> list:
         """
         입력 이미지와 가장 유사한 스타일(분위기)의 판매글을 DB에서 검색
         """
@@ -51,8 +51,8 @@ class GPTService:
             )
             
             # 3. 결과 파싱
-            # results['metadatas'] = [[{...}, {...}]] 형태로 반환됨
             if results and results['metadatas']:
+                # results['metadatas'][0]은 검색된 k개의 아이템 리스트
                 return results['metadatas'][0]
             return []
             
@@ -65,19 +65,27 @@ class GPTService:
         이미지를 보고 판매글 제목과 내용을 생성 (RAG 적용)
         Returns: {"title": "...", "content": "..."}
         """
-        # [RAG] 유사 스타일 검색 (Few-shot Learning)
-        similar_items = self.get_similar_styles(image_url, k=1)
+        # [RAG] 유사 스타일 검색 (Few-shot Learning, k=3)
+        similar_items = self.get_similar_styles(image_url, k=3)
         
         style_guide = ""
         if similar_items:
-            ref = similar_items[0]
-            logger.info(f"🎨 Reference Pattern Found: {ref.get('title')} ({ref.get('manner_temp')}°C)")
-            style_guide = f"""
-            [스타일 참고 - 이 말투와 형식을 100% 벤치마킹해]
-            - 참고한 제목: "{ref.get('title')}"
-            - 참고한 본문: "{ref.get('content')}"
+            logger.info(f"🎨 Reference Patterns Found: {len(similar_items)} items")
+            style_guide = "[스타일 참고 - 이 말투와 형식을 벤치마킹해]\n"
             
-            주의: 위 내용은 '말투'와 '구조'만 참고하고, 실제 내용은 아래 사진 속 물건에 맞춰서 바꿔.
+            for i, ref in enumerate(similar_items):
+                manner = ref.get('manner_temp', 36.5)
+                title = ref.get('title', '제목없음')
+                content = ref.get('content', '내용없음')
+                
+                style_guide += f"""
+                [참고 {i+1}] (매너온도 {manner}°C)
+                - 제목: "{title}"
+                - 본문: "{content}"
+                """
+            
+            style_guide += """
+            \n주의: 위 내용들은 '말투'와 '구조'만 참고하고, 실제 내용은 아래 사진 속 물건에 맞춰서 작성해.
             '최고의 선택', '특가' 같은 쇼핑몰 멘트 절대 쓰지 마. 이웃 간의 대화처럼 담백하게 써.
             """
         else:
