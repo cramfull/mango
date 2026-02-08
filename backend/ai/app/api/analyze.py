@@ -30,22 +30,26 @@ async def analyze_media(request: AnalyzeRequest):
     """
     image_url = str(request.url)
     logger.info(f"🤖 AI 분석 요청 수신: {image_url}")
+    start_time = asyncio.get_event_loop().time()
 
     try:
-        # 비동기 병렬 처리
-        # clip_service.predict_category는 blocking I/O (requests, model)가 있을 수 있으므로 
-        # run_in_executor로 별도 스레드에서 돌리는 것이 정석이나, 
-        # 여기서는 CLIP 연산이 매우 짧고, requests가 껴있으므로 간단히 비동기 래핑 혹은 동기 호출을 감수.
-        # 하지만 GPT가 비동기이므로 전체 응답 시간은 MAX(CLIP, GPT)가 됨.
+        # [Optimization]
+        # 기존: CLIP(Category)와 GPT(RAG)가 각각 이미지를 다운로드하고 CLIP을 연산 -> 중복 발생 & Main Thread Blocking
+        # 개선: 이미지를 한 번만 다운로드/연산하여 임베딩을 생성하고, 이를 두 서비스에 공유
         
-        # CLIP은 CPU 연산(PyTorch)이므로 이벤트 루프를 막지 않기 위해 to_thread 사용 권장
-        task_clip = asyncio.to_thread(clip_service.predict_category, image_url)
-        task_gpt = gpt_service.generate_draft(image_url)
+        # 1. Embedding Generation (CPU/Network Intensive) -> Run in Thread
+        embedding = await asyncio.to_thread(clip_service.get_image_embedding, image_url)
+        
+        if embedding is None:
+             raise Exception("이미지 처리 실패")
 
-        # 두 작업 동시에 시작 및 대기
-        # task_clip 결과: (category, confidence)
-        # task_gpt 결과: {"title": "...", "content": "..."}
-        (category, confidence), draft = await asyncio.gather(task_clip, task_gpt)
+        # 2. Parallel/Sequential Execution using Embedding
+        # Category Prediction (Fast, Memory-based)
+        category, confidence = clip_service.predict_category_from_embedding(embedding)
+        
+        # GPT Draft Generation (Needs Embedding for RAG)
+        # embedding을 넘겨주어 내부에서 다시 CLIP을 돌리지 않도록 함
+        draft = await gpt_service.generate_draft(image_url, image_embedding=embedding)
 
         return AnalyzeResponse(
             category=category,
@@ -57,3 +61,7 @@ async def analyze_media(request: AnalyzeRequest):
     except Exception as e:
         logger.error(f"🔥 AI Orchestration Error: {e}")
         raise HTTPException(status_code=500, detail="AI 분석 중 오류가 발생했습니다.")
+        
+    finally:
+        end_time = asyncio.get_event_loop().time()
+        logger.info(f"⏱️ Total Analysis Time: {end_time - start_time:.4f}s")

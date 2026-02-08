@@ -11,9 +11,7 @@ logger = logging.getLogger(__name__)
 class ClipService:
     _instance = None
     
-    # 16개 확정 카테고리 (한국어 -> 영어 매핑이 필요할 수 있으나, CLIP 다국어 모델 혹은 영문 태그 사용 권장)
-    # 현재는 정확도를 위해 영문으로 변환하여 임베딩하거나, Multilingual CLIP을 상정
-    # 여기서는 'openai/clip-vit-base-patch32' (영문 기반)을 사용한다고 가정하고, 카테고리를 직관적인 영어로 매핑합니다.
+    # 16개 확정 카테고리
     CATEGORIES = {
         "Digital Electronics, Smart Watch, Smartphone, Laptop, Tablet, Camera": "디지털기기",
         "Home Appliances, Refrigerator, Washing Machine, Air Conditioner, Vacuum": "생활가전",
@@ -60,10 +58,9 @@ class ClipService:
         inputs = self.processor(text=self.labels, return_tensors="pt", padding=True)
         with torch.no_grad():
             outputs = self.model.get_text_features(**inputs)
-            # 호환성 처리: Tensor가 아닌 객체로 반환될 경우 (transformers 버전에 따라 상이)
             if hasattr(outputs, "pooler_output"):
                 text_features = outputs.pooler_output
-            elif hasattr(outputs, "last_hidden_state"): # 혹시 몰라 추가
+            elif hasattr(outputs, "last_hidden_state"):
                 text_features = outputs.last_hidden_state 
             else:
                 text_features = outputs
@@ -74,15 +71,20 @@ class ClipService:
     def get_image_embedding(self, image_url: str):
         """이미지 URL에서 임베딩 벡터 추출 (List[float])"""
         try:
+            import time
             # 1. 이미지 다운로드
+            dl_start = time.time()
             headers = {
                 "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36"
             }
             response = requests.get(image_url, headers=headers, timeout=5)
             response.raise_for_status()
             image = Image.open(BytesIO(response.content))
+            dl_end = time.time()
+            logger.info(f"📥 이미지 다운로드 완료: {dl_end - dl_start:.4f}s")
             
             # 2. 임베딩 생성
+            emb_start = time.time()
             inputs = self.processor(images=image, return_tensors="pt")
             with torch.no_grad():
                 outputs = self.model.get_image_features(**inputs)
@@ -96,25 +98,28 @@ class ClipService:
             # 정규화
             image_features = image_features / image_features.norm(p=2, dim=-1, keepdim=True)
             
-            # Tensor -> List 변환
-            return image_features # Tensor 반환 (내부 연산용)
+            # Tensor -> List 변환 (호출자가 tensor가 필요하면 변환해서 사용)
+            return image_features 
             
         except Exception as e:
             logger.error(f"⚠️ Embedding Generation Failed: {e}")
             return None
 
-    def predict_category(self, image_url: str) -> tuple[str, float]:
-        """이미지 URL을 받아 (카테고리, 신뢰도) 반환"""
+    def predict_category_from_embedding(self, image_features) -> tuple[str, float]:
+        """이미지 임베딩(Tensor or List)을 받아 (카테고리, 신뢰도) 반환 - 최적화용"""
         try:
-            image_features = self.get_image_embedding(image_url)
-            if image_features is None:
-                return "기타", 0.0
+            # Tensor 변환 (List인 경우)
+            if isinstance(image_features, list):
+                image_features = torch.tensor(image_features)
+            
+            # 차원 확인 (Batch 차원 없으면 추가)
+            if image_features.dim() == 1:
+                image_features = image_features.unsqueeze(0)
 
-            # 3. 유사도 계산 (Dot Product)
-            # image_features: [1, 512], category_embeddings: [16, 512] -> [1, 16]
+            # 3. 유사도 계산
             similarity = (100.0 * image_features @ self.category_embeddings.T).softmax(dim=-1)
             
-            # 4. 가장 높은 확률의 카테고리 선정
+            # 4. Top-1 선정
             values, indices = similarity[0].topk(1)
             top_index = indices[0].item()
             score = values[0].item()
@@ -122,12 +127,17 @@ class ClipService:
             predicted_label = self.labels[top_index]
             korean_category = self.CATEGORIES[predicted_label]
             
-            logger.info(f"🔍 CLIP Prediction: {predicted_label} -> {korean_category} ({score:.4f})")
-            
             return korean_category, score
-
         except Exception as e:
-            logger.error(f"⚠️ CLIP Analysis Failed: {e}")
-            return "기타", 0.0 # 실패 시 기본값
+            logger.error(f"⚠️ CLIP Analysis from Embedding Failed: {e}")
+            return "기타", 0.0
+
+    def predict_category(self, image_url: str) -> tuple[str, float]:
+        """이미지 URL을 받아 (카테고리, 신뢰도) 반환"""
+        image_features = self.get_image_embedding(image_url)
+        if image_features is None:
+            return "기타", 0.0
+        
+        return self.predict_category_from_embedding(image_features)
 
 clip_service = ClipService()

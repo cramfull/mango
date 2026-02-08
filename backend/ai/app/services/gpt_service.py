@@ -29,20 +29,36 @@ class GPTService:
             logger.error(f"❌ Failed to load mango_styles collection: {e}")
             self.style_collection = None
 
-    def get_similar_styles(self, image_url: str, k: int = 3) -> list:
+    def get_similar_styles(self, image_url: str, k: int = 3, image_embedding: list = None) -> list:
         """
         입력 이미지와 가장 유사한 스타일(분위기)의 판매글을 DB에서 검색
+        image_embedding이 제공되면 CLIP 연산을 생략하고 바로 검색합니다.
         """
         if not self.style_collection:
             return []
             
         try:
-            # 1. 이미지 임베딩 생성 (Local CLIP)
-            embedding_tensor = self.clip_service.get_image_embedding(image_url)
-            if embedding_tensor is None:
-                return []
-                
-            query_embedding = embedding_tensor[0].tolist()
+            # 1. 이미지 임베딩 생성 (Local CLIP) - 임베딩이 없으면 생성
+            if image_embedding is None:
+                embedding_tensor = self.clip_service.get_image_embedding(image_url)
+                if embedding_tensor is None:
+                    return []
+                query_embedding = embedding_tensor[0].tolist()
+            else:
+                # 이미 리스트 형태 혹은 텐서 형태로 들어옴
+                if hasattr(image_embedding, 'tolist'):
+                     query_embedding = image_embedding[0].tolist()
+                elif isinstance(image_embedding, list):
+                     # 이미 리스트라면 (만약 2차원이면 [0] 꺼내야 함, 1차원이면 그대로)
+                     # ClipService.get_image_embedding은 [1, 512] Tensor를 반환함.
+                     # 외부에서 .tolist() 해서 넘겨줬다면 [[...]] 형태일 것임.
+                     if len(image_embedding) == 1 and isinstance(image_embedding[0], list):
+                         query_embedding = image_embedding[0]
+                     else:
+                         query_embedding = image_embedding
+                else: 
+                     # Tensor인 경우
+                     query_embedding = image_embedding[0].tolist()
             
             # 2. ChromaDB 검색 (Cosine Similarity)
             results = self.style_collection.query(
@@ -60,13 +76,14 @@ class GPTService:
             logger.error(f"⚠️ Style Retrieval Failed: {e}")
             return []
 
-    async def generate_draft(self, image_url: str) -> dict:
+    async def generate_draft(self, image_url: str, image_embedding: list = None) -> dict:
         """
         이미지를 보고 판매글 제목과 내용을 생성 (RAG 적용)
         Returns: {"title": "...", "content": "..."}
         """
         # [RAG] 유사 스타일 검색 (Few-shot Learning, k=3)
-        similar_items = self.get_similar_styles(image_url, k=3)
+        # embedding이 있으면 재사용하여 속도 향상 (3.25s -> 1.5s 예상)
+        similar_items = self.get_similar_styles(image_url, k=3, image_embedding=image_embedding)
         
         style_guide = ""
         if similar_items:
@@ -113,6 +130,8 @@ class GPTService:
 
         try:
             logger.info("🧠 GPT-4o-mini (via GMS) 생성 요청 시작")
+            import time
+            gpt_start = time.time()
             response = await self.client.chat.completions.create(
                 model="gpt-4o-mini", # 가성비 최강 모델 (Multimodal 지원)
                 messages=[
@@ -137,11 +156,11 @@ class GPTService:
                 response_format={"type": "json_object"}, 
                 max_tokens=500
             )
+            gpt_end = time.time()
+            logger.info(f"✅ GPT 생성 완료 (소요시간: {gpt_end - gpt_start:.4f}s)")
             
             content = response.choices[0].message.content
             result = json.loads(content)
-            
-            logger.info("✅ GPT 생성 완료")
             return result
 
         except Exception as e:
