@@ -29,6 +29,7 @@ export interface ContentType {
   openAt: string;
   startAt: string;
   endAt: string;
+  createdAt?: string;
   auctionStatus: AuctionType;
   category: CategoryType;
   isOwner: boolean;
