@@ -115,14 +115,7 @@ export default function AuctionDetailHeader({
         </div>
       </div>
 
-      {/* 통계 정보 */}
-      <div className="flex gap-3 mt-2 text-xs text-grayscale-default font-medium">
-        <span>조회 {viewCount}</span>
-        <span>찜 {likeCount}</span>
-        <span>알림 {reminderCount}</span>
-      </div>
-
-      {/* 판매자 라인 */}
+      {/* 판매자 통계 라인 */}
       <div className="mt-4 pb-4 flex items-center justify-between border-b border-grayscale-border">
         <Link
           to={`/user/${sellerId}`}
@@ -143,6 +136,22 @@ export default function AuctionDetailHeader({
             <p className="text-xs text-grayscale-default">판매자</p>
           </div>
         </Link>
+
+        {/* 통계 정보 */}
+        <div className="flex gap-2 text-xs text-grayscale-default font-medium">
+          <div className="flex items-center gap-0.5">
+            <img src="/icons/common/eyeIconSmall.svg" alt="조회수" className="w-4 h-4" />
+            <span className="text-sm text-grayscale-warm">{viewCount}</span>
+          </div>
+          <div className="flex items-center gap-0.5">
+            <img src="/icons/common/heartIcon.svg" alt="찜" className="w-3.5 h-3.5" />
+            <span className="text-sm text-grayscale-warm">{likeCount}</span>
+          </div>
+          <div className="flex items-center gap-0.5">
+            <img src="/icons/noti/aucNotiIcon.svg" alt="알림" className="w-3.5 h-3.5" />
+            <span className="text-sm text-grayscale-warm">{reminderCount}</span>
+          </div>
+        </div>
       </div>
     </div>
   );

@@ -403,7 +403,7 @@ const AuctionDetailPage = () => {
         {/* 이미지 배너 */}
         <div className="w-full lg:gap-10 lg:flex lg:max-w-250">
           <div className="lg:flex-3/5">
-            <section className="w-full">
+            <section className="w-full mt-8">
               <ImageCarousel
                 media={auctionDetail.media}
                 auctionStatus={auctionDetail.auctionStatus}
@@ -491,9 +491,9 @@ const AuctionDetailPage = () => {
                 )}
                 {auctionDetail.auctionStatus === "SOLD" && (
                   <div className="flex flex-col gap-2">
-                    <div className="w-full flex flex-col justify-center items-center text-primary-accent border border-grayscale-light rounded-lg h-30 bg-grayscale-bg">
+                    <div className="w-full flex flex-col justify-center items-center text-grayscale-dark border border-grayscale-light rounded-lg h-30 bg-grayscale-bg">
                       <div className="font-semibold">낙찰가</div>
-                      <div className="text-2xl font-bold">
+                      <div className="text-2xl text-primary-accent font-bold">
                         {formatKrw(auctionDetail.bid?.price || auctionDetail.minPrice)}
                       </div>
                     </div>
@@ -532,19 +532,19 @@ const AuctionDetailPage = () => {
             <div className="flex flex-col gap-5">
               {auctionDetail.auctionStatus === "READY" && (
                 <>
-                  <div className="flex flex-col gap-1">
-                    <div className="text-xl font-bold text-alert-error text-left px-2">
-                      {formatAuctionDate(auctionDetail.openAt)} 공개예정
+                  <div className="flex flex-col gap-2 mb-4">
+                    <div className="flex flex-col gap-1 text-2xl font-bold text-alert-error text-left px-2">
+                      <p>{formatAuctionDate(auctionDetail.openAt).split(" ")[0]}</p>
+                      <p>{formatAuctionDate(auctionDetail.openAt).split(" ")[1]} 공개예정</p>
                     </div>
-                    <div className="flex items-center gap-2 text-lg text-center px-2">
-                      <span>
-                        시작 가격
+                    <div className="w-full flex justify-center items-center gap-2 py-4 border border-grayscale-light rounded-lg">
+                      <span className="text-xl font-bold text-grayscale-dark">
+                        시작가
                       </span>
-                      <span className="font-bold">
+                      <span className="text-xl font-bold text-primary-accent">
                         {formatKrw(auctionDetail.startPrice)}
                       </span>
                     </div>
-                    
                   </div>
                   <div className="w-full flex gap-2 p-6 justify-between items-center border border-grayscale-light rounded-lg lg:h-28">
                     <div className="w-full flex flex-col">
@@ -622,47 +622,39 @@ const AuctionDetailPage = () => {
                 </>
               )}
               {auctionDetail.auctionStatus === "EXPIRED" && (
-                <div className="flex flex-col gap-2 py-4">
-                  <div className="w-full flex flex-col justify-center items-center text-grayscale-dark border border-grayscale-light rounded-lg lg:h-30 bg-grayscale-bg">
-                    <div className="font-semibold">판매 종료</div>
+                <div className="flex flex-col gap-2 mb-2">
+                  <div className="w-full flex flex-col justify-center items-center text-grayscale-dark border border-grayscale-light rounded-lg lg:h-30 bg-white">
+                    <div className="font-semibold text-base">판매 종료</div>
                     <div className="text-2xl font-bold">
-                      {formatKrw(auctionDetail.minPrice)} (하한가)
+                      {`${formatKrw(auctionDetail.minPrice)} (하한가)`}
                     </div>
-                  </div>
-                  <div className="w-full h-100 flex justify-center items-center text-lg font-light text-grayscale-warm text-center">
-                    이미 종료된 경매입니다
                   </div>
                 </div>
               )}
               {auctionDetail.auctionStatus === "SOLD" && (
-                <div className="flex flex-col gap-2 py-4">
-                  <div className="w-full flex flex-col justify-center items-center text-primary-accent border border-grayscale-light rounded-lg lg:h-30 bg-grayscale-bg">
-                    <div className="font-semibold">낙찰가</div>
-                    <div className="text-2xl font-bold">
+                <div className="flex flex-col gap-2 mb-2">
+                  <div className="w-full flex flex-col justify-center items-center text-grayscale-dark border border-grayscale-light rounded-lg lg:h-30 bg-white">
+                    <div className="font-semibold text-base">낙찰가</div>
+                    <div className="text-2xl text-primary-accent font-bold">
                       {formatKrw(auctionDetail.bid?.price || auctionDetail.minPrice)}
                     </div>
-                  </div>
-                  <div className="w-full h-100 flex justify-center items-center text-lg font-light text-grayscale-warm text-center">
-                    이미 종료된 경매입니다
                   </div>
                 </div>
               )}
             </div>
             <div className="lg:h-128">
-              {auctionDetail.auctionStatus !== "READY" &&
-                auctionDetail.auctionStatus !== "EXPIRED" &&
-                auctionDetail.auctionStatus !== "SOLD" && (
-                  <ChatContainer
-                    connected={connected}
-                    messages={messages}
-                    sendMessage={sendMessage}
-                    fetchNextPage={fetchNextPage}
-                    hasNextPage={hasNextPage}
-                    isFetchingNextPage={isFetchingNextPage}
-                    auctionStatus={auctionDetail.auctionStatus}
-                    blockedUntil={blockedUntil}
-                  />
-                )}
+              {auctionDetail.auctionStatus !== "READY" && (
+                <ChatContainer
+                  connected={connected}
+                  messages={messages}
+                  sendMessage={sendMessage}
+                  fetchNextPage={fetchNextPage}
+                  hasNextPage={hasNextPage}
+                  isFetchingNextPage={isFetchingNextPage}
+                  auctionStatus={auctionDetail.auctionStatus}
+                  blockedUntil={blockedUntil}
+                />
+              )}
             </div>
             {/* 데스크탑 액션 바 */}
             {(auctionDetail.auctionStatus === "OPENED" ||

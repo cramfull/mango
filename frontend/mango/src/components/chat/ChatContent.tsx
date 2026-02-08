@@ -68,7 +68,9 @@ const ChatContent = ({
     return () => clearTimeout(timer); // cleanup 중요!
   }, [inView, hasNextPage, fetchNextPage]);
 
-  if (!connected || auctionStatus === "EXPIRED")
+  const isEnded = auctionStatus === "SOLD" || auctionStatus === "EXPIRED";
+
+  if (!connected && !isEnded)
     return (
       <div className="flex w-full h-full justify-center items-center p-2">
         채팅이 가능한 시간대가 아닙니다!
