@@ -74,7 +74,7 @@ export function WithdrawFlow({
 
   const isAccountValid = useMemo(() => {
     const len = account.length;
-    return len >= 10 && len <= 14;
+    return len >= 10 && len <= 20;
   }, [account]);
 
   const canGoNext = Boolean(bankCode) && isAccountValid;
@@ -128,7 +128,7 @@ export function WithdrawFlow({
     try {
       setIsLoading(true);
       const data = await postBalanceTransfer(amount, bank.name, account);
-      
+
       // Update global balance
       if (userInfo) {
         setUserInfo({
@@ -290,6 +290,7 @@ export function WithdrawFlow({
               onChange={(e) => setAccount(onlyDigits(e.target.value))}
               inputMode="numeric"
               placeholder="계좌번호 입력"
+              maxLength={20}
               className="w-full rounded-md border border-gray-200 px-4 py-3 text-sm outline-none focus:border-gray-400"
             />
 
@@ -352,7 +353,7 @@ export function WithdrawFlow({
         {step === "done" && (
           <div className="fixed inset-0 z-100 flex items-center justify-center">
             <div className="absolute inset-0 bg-black/40" onClick={done} />
-            <div 
+            <div
               className="relative z-10 w-full max-w-sm rounded-2xl bg-white p-8 shadow-lg"
               onClick={(e) => e.stopPropagation()}
             >
@@ -371,11 +372,11 @@ export function WithdrawFlow({
     <div className="fixed inset-0 z-100">
       <div className="absolute inset-0 bg-black/40" onClick={requestClose} />
 
-      <div 
+      <div
         className="absolute inset-0 flex items-center justify-center px-6"
         onClick={requestClose}
       >
-        <div 
+        <div
           className="relative z-10 w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-lg"
           onClick={(e) => e.stopPropagation()}
         >
@@ -389,6 +390,7 @@ export function WithdrawFlow({
                   onChange={(e) => setAccount(onlyDigits(e.target.value))}
                   inputMode="numeric"
                   placeholder="계좌번호 입력"
+                  maxLength={20}
                   className="w-full rounded-md border border-gray-200 px-4 py-3 text-sm outline-none focus:border-gray-400"
                 />
 
