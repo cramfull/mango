@@ -491,9 +491,9 @@ const AuctionDetailPage = () => {
                 )}
                 {auctionDetail.auctionStatus === "SOLD" && (
                   <div className="flex flex-col gap-2">
-                    <div className="w-full flex flex-col justify-center items-center text-primary-accent border border-grayscale-light rounded-lg h-30 bg-grayscale-bg">
+                    <div className="w-full flex flex-col justify-center items-center text-grayscale-dark border border-grayscale-light rounded-lg h-30 bg-grayscale-bg">
                       <div className="font-semibold">낙찰가</div>
-                      <div className="text-2xl font-bold">
+                      <div className="text-2xl text-primary-accent font-bold">
                         {formatKrw(auctionDetail.bid?.price || auctionDetail.minPrice)}
                       </div>
                     </div>
@@ -623,21 +623,19 @@ const AuctionDetailPage = () => {
               )}
               {auctionDetail.auctionStatus === "EXPIRED" && (
                 <div className="flex flex-col gap-2 mb-2">
-                  <div className="text-xl font-bold text-alert-error text-center px-2">유찰된 경매입니다.</div>
-                  <div className="w-full flex justify-center items-center gap-4 text-grayscale-dark border border-grayscale-light rounded-lg lg:h-30 bg-white">
-                    <div className="font-semibold text-xl">최저가격</div>
+                  <div className="w-full flex flex-col justify-center items-center text-grayscale-dark border border-grayscale-light rounded-lg lg:h-30 bg-white">
+                    <div className="font-semibold text-base">판매 종료</div>
                     <div className="text-2xl font-bold">
-                      {formatKrw(auctionDetail.minPrice)}
+                      {`${formatKrw(auctionDetail.minPrice)} (하한가)`}
                     </div>
                   </div>
                 </div>
               )}
               {auctionDetail.auctionStatus === "SOLD" && (
                 <div className="flex flex-col gap-2 mb-2">
-                  <div className="text-xl font-bold text-alert-error text-center px-2">낙찰된 경매입니다.</div>
-                  <div className="w-full flex justify-center items-center gap-4 text-primary-accent border border-grayscale-light rounded-lg lg:h-30 bg-white">
-                    <div className="font-semibold text-xl">낙찰가</div>
-                    <div className="text-2xl font-bold">
+                  <div className="w-full flex flex-col justify-center items-center text-grayscale-dark border border-grayscale-light rounded-lg lg:h-30 bg-white">
+                    <div className="font-semibold text-base">낙찰가</div>
+                    <div className="text-2xl text-primary-accent font-bold">
                       {formatKrw(auctionDetail.bid?.price || auctionDetail.minPrice)}
                     </div>
                   </div>
