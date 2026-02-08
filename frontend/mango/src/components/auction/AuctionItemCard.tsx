@@ -70,7 +70,7 @@ function statusBadgeCls(status: string) {
     case "OPENED":
       return "bg-alert-error text-white";
     case "READY":
-      return "bg-primary-accent text-white";
+      return "bg-[#EEC600] text-white";
     case "SOLD":
       return "bg-gray-700 text-white";
     case "EXPIRED":
@@ -188,6 +188,13 @@ export default function AuctionItemCard({
 
   const callToggleLike = (next: boolean) => {
     setLikedInner(next);
+    
+    // Toast 메시지 표시
+    if (next) {
+      showToast("관심 경매에 추가되었습니다.");
+    } else {
+      showToast("관심 경매에서 제외되었습니다.");
+    }
 
     if (!onToggleLike) return;
 
@@ -207,7 +214,16 @@ export default function AuctionItemCard({
       showToast("내가 올린 경매는 알림 설정을 할 수 없어요");
       return;
     }
-    setAlarmSet((p) => !p);
+    
+    // Toast 메시지 표시
+    const nextAlarmState = !alarmSet;
+    if (nextAlarmState) {
+      showToast("알람 신청이 완료되었습니다.");
+    } else {
+      showToast("알람 신청이 취소되었습니다.");
+    }
+    
+    setAlarmSet(nextAlarmState);
     onSetAlarm?.(item);
   };
 
@@ -395,7 +411,7 @@ export default function AuctionItemCard({
         }
       >
         {/* 이미지 영역 */}
-        <div className="relative w-full aspect-square rounded-xl overflow-hidden bg-grayscale-light/20 mb-3">
+        <div className="relative w-full aspect-square rounded-lg overflow-hidden bg-grayscale-light/20 mb-3">
           <img
             src={normalizeUrl(item.thumbnailUrl, isPending ? emptyImagePng : BuyIcon)}
             alt={item.title}
@@ -415,7 +431,7 @@ export default function AuctionItemCard({
 
           {/* 찜하기 버튼 (카드형 우상단) */}
           {showLike && (
-            <div className="absolute top-2 right-2">
+            <div className="absolute top-2 right-2 bg-white/50 backdrop-blur-sm rounded-full p-1">
               <LikeButton active={liked} onToggle={callToggleLike} />
             </div>
           )}
@@ -429,17 +445,17 @@ export default function AuctionItemCard({
           </div>
 
           {/* 제목 */}
-          <h3 className="text-lg font-bold text-grayscale-dark line-clamp-1 leading-snug break-all">
+          <h3 className="text-lg font-default text-grayscale-dark line-clamp-1 leading-snug break-all">
             {item.title}
           </h3>
 
-          <div className="mt-1">
+          <div>
 
             {/* 2. 진행중 (Progress) / 오픈됨 (Opened) / 준비중 (Ready) */}
             {(isProgress || isOpened || isReady) && (
               <div className="flex flex-col text-left">
-                <p className="text-lg font-bold text-primary-accent">
-                  <span className="text-sm">시작가격</span>
+                <p className="text-lg font-bold">
+                  <span className="text-sm">시작가</span>
                   {` ${formatKrw(item.startPrice)}`}
                 </p>
                 {/* 필요시 남은 시간 표시 */}
@@ -475,10 +491,10 @@ export default function AuctionItemCard({
           </div>
 
           {/* 하단 액션 버튼 (카드형은 꽉 차게) */}
-          <div className="mt-3">
+          <div className="mt-6">
             {isReady && showAlarm && (
-              <div className="flex flex-col items-end">
-                <span className="text-xs font-semibold text-secondary-accent mb-1">
+              <div className="flex flex-col items-start">
+                <span className="text-xs font-semibold text-alert-error mb-1">
                   {item.reminderCount || 0}명 신청 중
                 </span>
                 <Button
@@ -488,7 +504,7 @@ export default function AuctionItemCard({
                   disabled={item.isOwner}
                   className="w-full h-8"
                 >
-                  <div className="flex items-center justify-center gap-1">
+                  <div className="flex font-bold items-center justify-center gap-1">
                     <BellIcon color={alarmSet ? "primary" : "white"} />
                     <span>{alarmSet ? "알림신청 완료" : "알림신청"}</span>
                   </div>
@@ -504,7 +520,7 @@ export default function AuctionItemCard({
                   e.stopPropagation();
                   navigate(`/auction/detail/${item.id}`);
                 }}
-                className="w-full h-8"
+                className="w-full h-8 font-bold"
               >
                 입장하기
               </Button>
