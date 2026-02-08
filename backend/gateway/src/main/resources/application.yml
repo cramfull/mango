@@ -38,6 +38,11 @@ management:
   metrics:
     tags:
       application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        http:
+          server:
+            requests: true
 
   # --- [분산 트레이싱 설정 (Tempo)] ---
   tracing:
