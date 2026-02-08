@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useLayoutEffect } from "react";
 import type { ReceiveMessageType } from "../../hooks/useChatRoom";
 import { useInView } from "react-intersection-observer";
 import useAuthStore from "../../store/auth/useAuthStore";
@@ -32,14 +32,28 @@ const ChatContent = ({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
+  // Scroll optimization refs
+  const prevMessagesLengthRef = useRef(0);
+  const isNearBottomRef = useRef(true);
+  const prevScrollHeightRef = useRef(0);
+  const prevFirstMessageIdRef = useRef<number | null>(null);
+
+  // Scroll handler to track if user is near bottom
+  const handleScroll = () => {
+    if (!containerRef.current) return;
+    const { scrollTop, scrollHeight, clientHeight } = containerRef.current;
+    // Check if user is within 50px of the bottom
+    const isNear = scrollHeight - scrollTop - clientHeight < 50;
+    isNearBottomRef.current = isNear;
+  };
+
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
     const observer = new ResizeObserver(() => {
-      // Container height changed (likely due to input expansion)
-      // Force scroll to bottom to "push" content up
-      if (container) {
+      // Only scroll to bottom on resize if user was already at bottom
+      if (container && isNearBottomRef.current) {
         container.scrollTo({
           top: container.scrollHeight,
           behavior: "instant",
@@ -52,11 +66,44 @@ const ChatContent = ({
     return () => observer.disconnect();
   }, []);
 
-  useEffect(() => {
-    if (containerRef.current) {
-      containerRef.current.scrollTop = containerRef.current.scrollHeight;
+  // Smart scrolling logic
+  useLayoutEffect(() => {
+    if (!containerRef.current) return;
+    const container = containerRef.current;
+    const currentScrollHeight = container.scrollHeight;
+    const prevScrollHeight = prevScrollHeightRef.current;
+    const prevLength = prevMessagesLengthRef.current;
+
+    const currentFirstMessageId = messages.length > 0 ? messages[0].messageId : null;
+    const prevFirstMessageId = prevFirstMessageIdRef.current;
+
+    // 1. Initial Load (0 -> N messages)
+    if (prevLength === 0 && messages.length > 0) {
+      container.scrollTop = currentScrollHeight;
     }
-  }, [messages]);
+    // 2. History Load (First message ID changed & length increased)
+    // Using ID check is more reliable than scrollTop === 0
+    else if (currentFirstMessageId !== prevFirstMessageId && messages.length > prevLength && prevLength > 0) {
+      // Maintain visual position by adding the height difference to current scrollTop
+      const heightDifference = currentScrollHeight - prevScrollHeight;
+      container.scrollTop = container.scrollTop + heightDifference;
+    }
+    // 3. New Message Received (Messages appended)
+    else if (messages.length > prevLength) {
+      const lastMessage = messages[messages.length - 1];
+      const isMyMessage = lastMessage && lastMessage.senderId === userId;
+
+      // Auto-scroll if user was already near bottom OR if I sent the message
+      if (isNearBottomRef.current || isMyMessage) {
+        container.scrollTop = currentScrollHeight;
+      }
+    }
+
+    // Update refs for next render
+    prevMessagesLengthRef.current = messages.length;
+    prevScrollHeightRef.current = currentScrollHeight;
+    prevFirstMessageIdRef.current = currentFirstMessageId;
+  }, [messages, userId]);
 
   useEffect(() => {
     if (!inView || !hasNextPage) return;
@@ -80,6 +127,7 @@ const ChatContent = ({
   return (
     <div
       ref={containerRef}
+      onScroll={handleScroll}
       className="flex-1 flex flex-col w-full px-6 mt-4 overflow-y-auto scrollbar-hide min-h-0"
     >
       {/* 👇 observer 대상 (맨 위에 있어야 함) */}
