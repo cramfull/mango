@@ -37,7 +37,13 @@ const ChatContainer = ({
         isFetchingNextPage={isFetchingNextPage}
         auctionStatus={auctionStatus}
       />
-      <ChatInput sendMessage={sendMessage} blockedUntil={blockedUntil} />
+      {(auctionStatus === "SOLD" || auctionStatus === "EXPIRED") ? (
+        <div className="w-full py-4 text-center text-grayscale-default font-medium bg-grayscale-bg border-t border-grayscale-light">
+          종료된 경매입니다.
+        </div>
+      ) : (
+        <ChatInput sendMessage={sendMessage} blockedUntil={blockedUntil} />
+      )}
     </section>
   );
 };
