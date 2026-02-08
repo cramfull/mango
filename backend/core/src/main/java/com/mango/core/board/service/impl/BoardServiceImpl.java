@@ -56,7 +56,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
-// TODO. UserDetails를 어떻게 구현하는 지에 따라 User를 조회할 지 SecurityContext에서 꺼내쓸지 다름.
 
 @Slf4j
 @Service
@@ -321,8 +320,10 @@ public class BoardServiceImpl implements BoardService {
         Board board = boardRepository.findDetailById(boardId)
             .orElseThrow(() -> new CustomException(ErrorCode.BOARD_NOT_FOUND));
 
-        Long currentViewCount = redisViewCountService.incrementAndViewCount(boardId,
-            board.getViewCount());
+        redisViewCountService.incrementViewCount(boardId);
+        Long viewCountDelta = redisViewCountService.getViewCountIncrement(boardId);
+        Long currentViewCount = board.getViewCount() + viewCountDelta;
+
         redisRecentBoardService.addRecentBoardView(userId, boardId);
 
         Vote vote = voteRepository.findByBoardId(boardId).orElse(null);
@@ -420,7 +421,32 @@ public class BoardServiceImpl implements BoardService {
             .map(boardMap::get)
             .filter(Objects::nonNull)
             .map(RecentBoardResponseDto::from)
+            .collect(Collectors.toList());
+
+        // Sync view counts for recent boards
+        List<Long> boardIds = recentBoardResponseDtoList.stream()
+            .map(RecentBoardResponseDto::boardId)
             .toList();
+
+        Map<Long, Long> viewCounts = redisViewCountService.getViewCounts(boardIds);
+
+        for (int i = 0; i < recentBoardResponseDtoList.size(); i++) {
+             RecentBoardResponseDto dto = recentBoardResponseDtoList.get(i);
+             if (viewCounts.containsKey(dto.boardId())) {
+                 recentBoardResponseDtoList.set(i, new RecentBoardResponseDto(
+                     dto.boardId(),
+                     dto.category(),
+                     dto.writer(),
+                     dto.title(),
+                     dto.thumbnailUrl(),
+                     dto.viewCount() + viewCounts.get(dto.boardId()), // Add delta
+                     dto.createdAt(),
+                     dto.mediaStatus(),
+                     dto.totalMediaCount(),
+                     dto.completedMediaCount()
+                 ));
+             }
+        }
 
         return new ListResponseDto<>(recentBoardResponseDtoList.size(), recentBoardResponseDtoList);
     }
@@ -432,6 +458,7 @@ public class BoardServiceImpl implements BoardService {
 
         List<BoardListResponseDto> boards = new ArrayList<>(boardRepository.findAllByCursor(boardListRequestDto));
         syncMediaStatusInList(boards);
+        syncViewCounts(boards);
 
         return getBoardListResponseDtoCursorPageResponseDto(boardListRequestDto, boards);
     }
@@ -444,6 +471,7 @@ public class BoardServiceImpl implements BoardService {
         List<BoardListResponseDto> boards = new ArrayList<>(boardRepository.findAllByCursorAndUserId(
             boardListRequestDto, userId));
         syncMediaStatusInList(boards);
+        syncViewCounts(boards);
 
         return getBoardListResponseDtoCursorPageResponseDto(boardListRequestDto, boards);
     }
@@ -492,7 +520,7 @@ public class BoardServiceImpl implements BoardService {
                              dto.category(),
                              dto.writer(),
                              dto.createdAt(),
-                             board.getMediaStatus(), // Enum
+                             board.getMediaStatus(),
                              board.getTotalMediaCount(),
                              board.getCompletedMediaCount(),
                              dto.popularityScore()
@@ -530,6 +558,38 @@ public class BoardServiceImpl implements BoardService {
             new SortInfo(sortType.name(), "SERVER_DEFAULT"),
             contents
         );
+    }
+
+    private void syncViewCounts(List<BoardListResponseDto> boards) {
+        if (boards == null || boards.isEmpty()) {
+            return;
+        }
+
+        List<Long> boardIds = boards.stream()
+            .map(BoardListResponseDto::boardId)
+            .toList();
+
+        Map<Long, Long> viewCounts = redisViewCountService.getViewCounts(boardIds);
+
+        for (int i = 0; i < boards.size(); i++) {
+            BoardListResponseDto dto = boards.get(i);
+            if (viewCounts.containsKey(dto.boardId())) {
+                boards.set(i, new BoardListResponseDto(
+                    dto.boardId(),
+                    dto.title(),
+                    dto.thumbnailUrl(),
+                    dto.viewCount() + viewCounts.get(dto.boardId()), // Add delta
+                    dto.commentCount(),
+                    dto.category(),
+                    dto.writer(),
+                    dto.createdAt(),
+                    dto.mediaStatus(),
+                    dto.totalMediaCount(),
+                    dto.completedMediaCount(),
+                    dto.popularityScore()
+                ));
+            }
+        }
     }
 
     private void validateWriter(Board board, Long userId) {

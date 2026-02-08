@@ -41,11 +41,13 @@ public class ViewCountScheduler {
                 String key = cursor.next();
                 String value = redisTemplate.opsForValue().get(key);
 
-                long boardId = Long.parseLong(key.substring(VIEW_COUNT_KEY_PREFIX.length()));
-                long viewCount = Long.parseLong(value);
+                if (value != null) {
+                    long boardId = Long.parseLong(key.substring(VIEW_COUNT_KEY_PREFIX.length()));
+                    long viewCountDelta = Long.parseLong(value);
 
-                batchArgs.add(new Object[]{viewCount, boardId});
-                keysToDelete.add(key);
+                    batchArgs.add(new Object[]{viewCountDelta, boardId});
+                    keysToDelete.add(key);
+                }
             }
         } catch (Exception e) {
             log.error("조회수 동기화 중 에러 발생: ", e);
@@ -53,7 +55,7 @@ public class ViewCountScheduler {
 
         if (batchArgs.isEmpty()) return;
 
-        jdbcTemplate.batchUpdate("UPDATE boards SET view_count = ? WHERE id = ?", batchArgs);
+        jdbcTemplate.batchUpdate("UPDATE boards SET view_count = view_count + ? WHERE id = ?", batchArgs);
 
         redisTemplate.delete(keysToDelete);
 
