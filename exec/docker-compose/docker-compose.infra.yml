@@ -1,0 +1,71 @@
+# prod
+
+services:
+  # 1. MySQL: 관계형 데이터베이스
+  mysql:
+    image: mysql:8.4
+    container_name: ${MYSQL_HOST}
+    env_file: .env
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      TZ: Asia/Seoul
+    command:
+      - --default-time-zone=SYSTEM
+    expose:
+      - "${MYSQL_PORT}"
+    volumes:
+      - ./data/mysql:/var/lib/mysql
+      - /etc/localtime:/etc/localtime:ro
+      - /usr/share/zoneinfo/Asia/Seoul:/usr/share/zoneinfo/Asia/Seoul:ro 
+    networks:
+      - mango-network
+    restart: always 
+
+  # 2. Redis: 캐시 및 분산 락 구현
+  redis:
+    image: redis:alpine
+    container_name: ${REDIS_HOST}
+    command: redis-server --appendonly yes 
+    environment:
+      - TZ=Asia/Seoul
+    expose:
+      - "${REDIS_PORT}"
+    volumes:
+      - ./data/redis:/data 
+      - /etc/localtime:/etc/localtime:ro
+      - /usr/share/zoneinfo/Asia/Seoul:/usr/share/zoneinfo/Asia/Seoul:ro
+    networks:
+      - mango-network
+    restart: always
+
+  # 3. Rabbimq: 메세지 큐
+  rabbitmq:
+    image: rabbitmq:3.13.7-management-alpine
+    container_name: ${RABBITMQ_HOST}
+    ports:
+      - ${RABBITMQ_DASHBOARD_PORT}:${RABBITMQ_DASHBOARD_PORT}
+    expose:
+      - "${RABBITMQ_PORT}"
+    volumes:
+      - ./config/rabbitmq/:/etc/rabbitmq/
+      - ./data/rabbitmq/:/var/lib/rabbitmq/
+      - ./logs/rabbitmq/:/var/log/rabbitmq/
+      - /etc/localtime:/etc/localtime:ro
+      - /usr/share/zoneinfo/Asia/Seoul:/usr/share/zoneinfo/Asia/Seoul:ro
+    environment:
+      - RABBITMQ_DEFAULT_USER=${RABBITMQ_USERNAME}
+      - RABBITMQ_DEFAULT_PASS=${RABBITMQ_PASSWORD}
+      - RABBITMQ_MANAGEMENT_PATH_PREFIX=/rabbitmq
+      - RABBITMQ_ERLANG_COOKIE=mango_secret_cookie
+      - TZ=Asia/Seoul
+    networks:
+      - mango-network
+    restart: always
+
+
+networks:
+  mango-network:
+    external: true 

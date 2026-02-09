@@ -1,0 +1,90 @@
+# prod
+
+services:
+  # 1. Loki: 로그 데이터베이스
+  loki:
+    image: grafana/loki:2.9.2
+    container_name: ${LOKI_NAME}
+    volumes:
+      - ./config/loki:/etc/loki
+      - ./data/loki:/loki
+    command: -config.file=/etc/loki/loki-config.yml
+    expose:
+      - "${LOKI_PORT}"
+    networks:
+      - mango-network
+    restart: always
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+  # 2. Promtail: 로그 수집기 (Agent)
+  promtail:
+    image: grafana/promtail:2.9.2
+    container_name: promtail
+    volumes:
+      - ${LOG_ROOT_PATH}:/var/log/apps
+      - ./config/promtail:/etc/promtail
+    command: -config.file=/etc/promtail/promtail-config.yml
+    networks:
+      - mango-network
+    restart: always
+
+  # 3. Tempo: 분산 트레이싱 저장소
+  tempo:
+    image: grafana/tempo:2.3.0
+    container_name: ${TEMPO_NAME}
+    command: [ "-config.file=/etc/tempo.yaml" ]
+    volumes:
+      - ./config/tempo/tempo.yaml:/etc/tempo.yaml
+      - ./data/tempo:/var/tempo
+    expose:
+      - "${TEMPO_INGEST_PORT}"
+      - "${TEMPO_QUERY_PORT}" 
+    networks:
+      - mango-network
+    restart: always
+
+# 4. Prometheus: 메트릭 저장소
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: ${PROMETHEUS_NAME}
+    volumes:
+      - ./config/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./data/prometheus:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+    expose:
+      - "${PROMETHEUS_PORT}"
+    ports:
+      - "${PROMETHEUS_PORT}"
+    networks:
+      - mango-network
+    restart: always
+
+  # 5. Grafana: 시각화 도구
+  grafana:
+    image: grafana/grafana:10.2.0
+    container_name: ${GRAFANA_NAME}
+    ports:
+      - "${GRAFANA_PORT}:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=${GRAFANA_USER:-admin}        # 아이디
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD}       # 비밀번호 설정 (기존)
+    volumes:
+      - ./data/grafana:/var/lib/grafana
+      # 💡 데이터 소스 자동 등록 설정 (나중에 작성)
+      - ./config/grafana/provisioning:/etc/grafana/provisioning
+    networks:
+      - mango-network
+    restart: always
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+
+networks:
+  mango-network:
+    external: true

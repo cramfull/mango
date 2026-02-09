@@ -1,0 +1,53 @@
+auth_enabled: false
+
+server:
+  http_listen_port: 3100
+  grpc_listen_port: 9096
+  log_level: info
+
+common:
+  instance_addr: 127.0.0.1
+  path_prefix: /loki
+  storage:
+    filesystem:
+      chunks_directory: /loki/chunks
+      rules_directory: /loki/rules
+  replication_factor: 1
+  ring:
+    kvstore:
+      store: inmemory
+
+query_range:
+  results_cache:
+    cache:
+      embedded_cache:
+        enabled: true
+        max_size_mb: 100
+
+# 로그 데이터를 어떻게 쪼개서 저장할지 결정
+schema_config:
+  configs:
+    - from: 2020-10-24
+      store: tsdb
+      object_store: filesystem
+      schema: v12
+      index:
+        prefix: index_
+        period: 24h
+
+compactor:
+  working_directory: /loki/boltdb-shipper-compactor
+  compaction_interval: 10m            # 10분마다 압축 작업
+  retention_enabled: true             # 보관 기간 정책 활성화
+  retention_delete_delay: 2h          # 삭제 전 2시간 대기
+  retention_delete_worker_count: 150  # 삭제 작업 워커 150개
+  delete_request_store: filesystem    # 삭제 요청 정보 저장소
+
+# 💡 [중요] 오래된 로그 자동 삭제 설정 (Retention)
+limits_config:
+  retention_period: 336h    # 14일 동안만 로그 보관 (너무 무거워지는 것 방지)
+  reject_old_samples: true
+  reject_old_samples_max_age: 336h
+
+chunk_store_config:
+  max_look_back_period: 0s

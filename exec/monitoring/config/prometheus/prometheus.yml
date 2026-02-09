@@ -1,0 +1,34 @@
+global:
+  scrape_interval: 15s     # 15초마다 데이터를 긁어옴
+  evaluation_interval: 15s # 알람 규칙 평가 주기
+
+scrape_configs:
+  # 1. 프로메테우스 자체 모니터링
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  # 2. 유레카 연동 - 스프링 부트 서비스 자동 수집
+  - job_name: 'mango-msa-services'
+    # 💡 젠킨스에서 설정한 MANAGEMENT_PATH (/manage)와 맞춰야 합니다.
+    metrics_path: '/manage/prometheus' 
+    
+    # 유레카 서비스 디스커버리 설정
+    eureka_sd_configs:
+      - server: 'http://eureka:8761/eureka' # 도커 네트워크 내 유레카 주소
+    
+    # 💡 [핵심] 유레카 메타데이터를 이용한 포트 치환 (Relabeling)
+    relabel_configs:
+      # 1. 기존 주소(IP:8080)에서 IP만 추출하여 포트를 9091로 강제 치환
+      - source_labels: [__address__]
+        regex: '(.*):.+'
+        target_label: __address__
+        replacement: '${1}:9091' # 추출한 IP(${1}) 뒤에 :9091을 붙입니다.
+
+      # 2. 유레카의 서비스 이름을 'app' 라벨로 저장
+      - source_labels: [__meta_eureka_app_name]
+        target_label: app
+
+      # 3. 인스턴스 ID를 'instance' 라벨로 저장
+      - source_labels: [__meta_eureka_app_instance_id]
+        target_label: instance
