@@ -1,0 +1,28 @@
+server:
+  http_listen_port: 3200 # 그라파나가 데이터를 가져가는 포트
+
+# 데이터를 받는 프로토콜 설정
+distributor:
+  receivers:
+    otlp:            # 👈 Spring Boot 3(Micrometer) 표준
+      protocols:
+        grpc:        # 4317 포트
+        http:        # 4318 포트
+    zipkin:
+    
+# 데이터를 일시적으로 들고 있는 곳
+ingester:
+  max_block_duration: 5m
+
+# 실제 데이터가 저장되는 경로 (볼륨 매핑한 곳)
+storage:
+  trace:
+    backend: local
+    local:
+      path: /var/tempo/traces
+    wal:
+      path: /var/tempo/wal # Write Ahead Log (데이터 유실 방지)
+
+# 데이터를 검색하는 컴포넌트
+querier:
+  max_concurrent_queries: 10
