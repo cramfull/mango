@@ -44,6 +44,8 @@
 # *.iml
 # *.ipr
 
+application-local.yml
+
 # CMake
 cmake-build-*/
 
@@ -55,6 +57,7 @@ cmake-build-*/
 
 # IntelliJ
 out/
+bin/
 
 # mpeltonen/sbt-idea plugin
 .idea_modules/

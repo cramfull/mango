@@ -33,8 +33,8 @@ public class BaseResponse<T> {
     // 204 NO Content 경우 사용
     // ResponseEntity.status(HttpStatus.NoContent)을 사용할 경우,
     // 프론트에 아무 내용이 나가지 않기 때문에 해당 메서드 사용
-    public static BaseResponse<Object> success(String message) {
-        return new BaseResponse<>(null, message, Map.of());
+    public static <T> BaseResponse<T> success(String message) {
+        return new BaseResponse<>(null, message, null);
     }
 
     /**
