@@ -1,0 +1,25 @@
+# Web Framework
+fastapi
+uvicorn[standard]
+python-dotenv
+
+# MSA & Network
+py-eureka-client
+requests
+pydantic-settings
+
+# AI & Vector DB
+openai
+chromadb
+
+# Utility
+pydantic
+tenacity
+
+# CLIP & Image Processing
+torch
+transformers
+pillow
+ftfy
+regex
+beautifulsoup4
