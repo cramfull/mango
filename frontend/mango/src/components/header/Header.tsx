@@ -350,20 +350,20 @@ const Header = ({ title }: { title?: string }) => {
       {/* --- Desktop Header (Hidden on Auth Pages) --- */}
       {!isAuthPage && (
         <div className="hidden md:block sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-grayscale-light">
-          <div className="mx-auto max-w-6xl px-4 py-3 flex items-center justify-between">
-            <div className="flex flex-1 items-center gap-6 mr-4">
+          <div className="mx-auto max-w-6xl px-4 py-6 flex items-center justify-between">
+            <div className="flex flex-1 items-center gap-4 mr-4">
               <div className="flex items-center shrink-0">
                 <img
                   src="/icons/logo/orangeLogo.svg"
                   alt="MANGO"
-                  className="h-7 w-auto cursor-pointer"
+                  className="h-8 w-auto cursor-pointer"
                   onClick={() => navigate("/")}
                 />
               </div>
               <div className="flex items-center gap-2 relative w-full max-w-[420px]" ref={searchRef}>
                 <form
                   onSubmit={handleSearchSubmit}
-                  className="relative z-50 w-full h-10 rounded-full border border-grayscale-light px-4 flex items-center justify-between text-sm text-grayscale-warm focus-within:border-primary-main focus-within:ring-1 focus-within:ring-primary-main bg-white"
+                  className="relative z-50 w-full h-10 rounded-lg border border-grayscale-light px-4 flex items-center justify-between text-sm text-grayscale-warm focus-within:border-primary-main focus-within:ring-1 focus-within:ring-primary-main bg-white"
                 >
                   <input
                     type="text"
