@@ -1,0 +1,23 @@
+spring:
+  application:
+    name: eureka
+
+  jackson:
+    time-zone: Asia/Seoul
+
+server:
+  port: ${EUREKA_PORT}
+
+eureka:
+  instance:
+    hostname: ${EUREKA_SERVER_NAME}
+    prefer-ip-address: true
+  client:
+    register-with-eureka: false
+    fetch-registry: false
+    service-url:
+      defaultZone: http://${EUREKA_SERVER_NAME}:${EUREKA_PORT}/eureka/
+
+  server:
+    enable-self-preservation: true
+    wait-time-in-ms-when-sync-empty: 0
