@@ -89,6 +89,8 @@ public class NotificationServiceImpl implements NotificationService {
         usersEmitters.forEach(sseEmitter -> {
             try{
                 sendToEmitter(userId, sseEmitter, "NOTIFICATION", notificationResponseDto);
+                log.info("SSE send success, receiverId = {}, type = {}", userId,
+                    notificationResponseDto.type());
             }catch (Exception e){
                 log.warn("SSE send failed, removing emitter. userId={}, error={}", userId,
                     e.toString());
