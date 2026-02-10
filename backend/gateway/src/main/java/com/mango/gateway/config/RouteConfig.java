@@ -98,7 +98,7 @@ public class RouteConfig {
                 .filters(f -> f.stripPrefix(1)
                     .filter(authorizationHeaderFilter.apply(new AuthorizationHeaderFilter.Config()))
                 )
-                .metadata(RESPONSE_TIMEOUT_ATTR, -1) // 타임아웃 무제한 설정 (n
+                .metadata(RESPONSE_TIMEOUT_ATTR, 3600000)
                 .uri("lb://CORE"))
 
             // Protected Endpoints (With Auth)
