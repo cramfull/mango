@@ -51,7 +51,7 @@ public class NotificationServiceImpl implements NotificationService {
         emitter.onTimeout(() -> sseEmitterRepository.deleteByUserIdAndEmitter(userId, emitter));
         emitter.onError((e) -> sseEmitterRepository.deleteByUserIdAndEmitter(userId, emitter));
 
-        sendToEmitter(emitter, "INIT", NotificationResponseDto.create(
+        sendToEmitter(userId, emitter, "INIT", NotificationResponseDto.create(
             0L, NotificationCode.SYSTEM.name(), null, "SSE IS CONNECTED", false, LocalDateTime.now().toString()
         ));
         log.info("[SSE IS CONNECTED]: userId = {}",userId);
@@ -60,7 +60,7 @@ public class NotificationServiceImpl implements NotificationService {
 
     @Transactional
     @Override
-    public void createAndSendNotification(Long receiverId, NotificationCode type,
+    public NotificationResponseDto createNotification(Long receiverId, NotificationCode type,
         NotificationPayload payload, String message) {
         User user = userRepository.findById(receiverId)
             .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
@@ -77,17 +77,18 @@ public class NotificationServiceImpl implements NotificationService {
 
         notificationRepository.save(notification);
 
-        sendNotification(receiverId, NotificationResponseDto.from(notification));
+        return NotificationResponseDto.from(notification);
     }
 
-    private void sendNotification(Long userId, NotificationResponseDto notificationResponseDto) {
+    @Override
+    public void sendNotification(Long userId, NotificationResponseDto notificationResponseDto) {
         List<SseEmitter> usersEmitters = sseEmitterRepository.getEmitterListByUserId(userId);
         if (usersEmitters.isEmpty()) {
             return;
         }
         usersEmitters.forEach(sseEmitter -> {
             try{
-                sendToEmitter(sseEmitter, "NOTIFICATION", notificationResponseDto);
+                sendToEmitter(userId, sseEmitter, "NOTIFICATION", notificationResponseDto);
             }catch (Exception e){
                 log.warn("SSE send failed, removing emitter. userId={}, error={}", userId,
                     e.toString());
@@ -97,8 +98,7 @@ public class NotificationServiceImpl implements NotificationService {
         });
     }
 
-    @Override
-    public void sendToEmitter(SseEmitter emitter, String eventName,
+    private void sendToEmitter(Long receiverId, SseEmitter emitter, String eventName,
         NotificationResponseDto data) {
         try {
             emitter.send(
@@ -106,8 +106,8 @@ public class NotificationServiceImpl implements NotificationService {
                     .id(String.valueOf(data.id()))
                     .name(eventName)
                     .data(data));
-        } catch (IOException e) {
-            sseEmitterRepository.deleteByUserIdAndEmitter(data.id(), emitter);
+        } catch (Exception e) {
+            sseEmitterRepository.deleteByUserIdAndEmitter(receiverId, emitter);
             log.warn("SSE send failed, removing emitter. emitterId={}, error={}", data.id(),
                 e.toString());
         }

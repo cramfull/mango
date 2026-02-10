@@ -11,10 +11,10 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 public interface NotificationService {
      SseEmitter subscribe(Long userId);
 
-     void createAndSendNotification(Long userId, NotificationCode type,
+     NotificationResponseDto createNotification(Long userId, NotificationCode type,
         NotificationPayload payload, String message);
 
-    void sendToEmitter(SseEmitter emitter, String eventName, NotificationResponseDto data);
+    void sendNotification(Long userId, NotificationResponseDto data);
 
     ListResponseDto<NotificationResponseDto> getAllUsersNotifications(Long userId);
 

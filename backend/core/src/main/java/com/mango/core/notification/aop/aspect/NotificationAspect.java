@@ -1,5 +1,6 @@
 package com.mango.core.notification.aop.aspect;
 
+import com.mango.core.notification.dto.response.NotificationResponseDto;
 import com.mango.core.notification.resolver.NotificationResolverComposite;
 import com.mango.core.notification.support.NotificationCommand;
 import com.mango.core.notification.support.NotificationInfo;
@@ -33,12 +34,13 @@ public class NotificationAspect {
                 notify.type(), result, proceedingJoinPoint.getArgs());
 
             if (notificationCommand != null && notificationCommand.getReceiverId() != null) {
-                notificationService.createAndSendNotification(
+                NotificationResponseDto notificationResponseDto = notificationService.createNotification(
                     notificationCommand.getReceiverId(),
                     notificationCommand.getNotificationCode(),
                     notificationCommand.getPayload(),
                     notificationCommand.getMessage()
                 );
+                notificationService.sendNotification(notificationCommand.getReceiverId(), notificationResponseDto);
             }
 
         } catch (Exception e) {
