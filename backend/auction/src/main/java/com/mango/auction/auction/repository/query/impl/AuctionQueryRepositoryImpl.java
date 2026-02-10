@@ -440,7 +440,7 @@ public class AuctionQueryRepositoryImpl implements AuctionQueryRepository {
             .where(
                 auctionReminder.user.id.eq(userId),
                 auctionReminder.reminderStatus.eq(ReminderStatus.PENDING),
-                auctionReminder.reminderType.eq(ReminderType.OPEN),
+                auctionReminder.reminderType.eq(ReminderType.PROGRESS),
                 sortType.getCursorFilter().apply(auctionReminderRequestDto)
             )
             .orderBy(sortType.getOrderSpecifier().get())
