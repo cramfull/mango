@@ -76,7 +76,7 @@ const BidBottomSheet = ({
         return;
       }
       await postBids(auctionDetail.id, currentPrice, address.id);
-      alert("입찰이 완료되었습니다.");
+      // 입찰 성공 - 서버에서 WebSocket으로 낙찰 이벤트를 전달하면 커스텀 모달이 표시됨
       onClose();
     } catch (err: any) {
       console.error("입찰 실패", err);

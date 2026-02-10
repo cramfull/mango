@@ -131,7 +131,7 @@ export default function BoardPostCard({
       onClick={() => onClick?.(post)}
       role={clickable ? "button" : undefined}
     >
-      <div className="aspect-square bg-black shrink-0 rounded-xl overflow-hidden">
+      <div className="aspect-square bg-black shrink-0 rounded-lg overflow-hidden">
         <img
           src={normalizeUrl(post.img, post.isPending ? emptyImagePng : defaultImg)}
           alt={post.title}
