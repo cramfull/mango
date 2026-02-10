@@ -92,7 +92,7 @@ export default function BoardListPage({ type }: Props) {
   };
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-6 md:px-12 lg:px-12">
+    <main className="mx-auto w-full max-w-6xl px-6 md:px-6 lg:px-6 py-4">
       <div className="mt-6 mb-4 flex items-center justify-between">
         <div className="flex items-center gap-3 text-sm">
           <button
@@ -152,7 +152,7 @@ export default function BoardListPage({ type }: Props) {
         )}
 
         {!loading && !errorMsg && posts.length > 0 && (
-          <div className="grid gap-x-8 gap-y-12 grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-x-3.5 gap-y-12 grid-cols-2 lg:grid-cols-4">
             {posts.map((post: CommunityPost) => (
               <BoardPostCard key={post.id} post={post} type={type} onClick={handleClick} />
             ))}
