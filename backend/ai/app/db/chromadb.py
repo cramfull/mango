@@ -110,7 +110,8 @@ class ChromaDBManager:
             for field, col in self.collections.items():
                 # include=["embeddings"] 필수
                 record = col.get(ids=doc_ids, include=["embeddings"])
-                if record and record['ids'] and record['embeddings']:
+                # numpy array의 모호성 오류 방지를 위해 len() 체크 사용
+                if record and len(record.get('ids', [])) > 0 and len(record.get('embeddings', [])) > 0:
                     # zip으로 ID와 Vector를 묶어서 딕셔너리로 변환
                     for i, doc_id in enumerate(record['ids']):
                         result[field][doc_id] = record['embeddings'][i]
