@@ -16,26 +16,8 @@ router = APIRouter()
 async def create_item(item: ItemCreate):
     try:
         logging.info("전송 받음")
-        # 1. 지정된 필드만 사용하여 텍스트 조합
-        prefix = f"[{item.sub_type.value}]" if item.type == ItemType.BOARD else "[AUCTION]"
-        combined_text = f"{prefix} {item.category_name} {item.title} {item.content}"
-        
-        # 2. 임베딩 생성
-        vector = embedding_service.get_embedding(combined_text)
-        
-        # 3. 고유 ID 및 메타데이터 구성 (지정된 필드만 포함)
-        doc_id = f"{item.type.value}_{item.item_id}"
-        metadata = {
-            "original_id": item.item_id,
-            "type": item.type.value,
-            "sub_type": item.sub_type.value,
-            "category": item.category_name,
-            "title": item.title,
-            "author_id": item.author_id or 0  # None 방지
-        }
-        
-        # 4. 저장
-        db_manager.save_item(doc_id, vector, metadata)
+        # 로직을 RecommendService로 위임 (Multi-Field 처리를 위해)
+        doc_id = recommend_service.process_and_save(item)
         
         return {"status": "success", "doc_id": doc_id}
 
@@ -57,10 +39,12 @@ async def delete_item(item_type: str, item_id: int):
 
 @router.get("/peek")
 async def peek_data():
-    """DB에 저장된 데이터 상위 10개"""
+    """DB에 저장된 데이터 상위 10개 (Title 컬렉션 기준)"""
     try:
-        count = db_manager.collection.count()
-        results = db_manager.collection.peek(limit=10)
+        # Title 컬렉션만 확인 (대표)
+        col = db_manager.collections['title']
+        count = col.count()
+        results = col.peek(limit=10)
         return {
             "total_count": count,
             "samples": results['metadatas']
@@ -89,7 +73,11 @@ async def delete_items_bulk(item_type: str, item_ids: List[int]):
     try:
         # ["AUCTION_1", "AUCTION_2"] 형태로 변환
         doc_ids = [f"{item_type.upper()}_{i}" for i in item_ids]
-        db_manager.collection.delete(ids=doc_ids)
+        
+        # 모든 컬렉션에서 삭제
+        for col in db_manager.collections.values():
+            col.delete(ids=doc_ids)
+            
         logger.info(f"🗑️ ChromaDB 벌크 삭제 완료: {len(doc_ids)}건")
         return {"status": "success", "deleted_count": len(doc_ids)}
     except Exception as e:
