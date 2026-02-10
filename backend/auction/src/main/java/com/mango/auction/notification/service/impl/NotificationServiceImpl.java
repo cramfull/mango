@@ -29,9 +29,9 @@ public class NotificationServiceImpl implements NotificationService {
         );
 
         NotificationCode type;
-        if (auctionStatus.equals(AuctionStatus.READY)) {
+        if (auctionStatus.equals(AuctionStatus.OPENED)) {
             type = NotificationCode.AUCTION_OPEN;
-        } else if (auctionStatus.equals(AuctionStatus.OPENED)) {
+        } else if (auctionStatus.equals(AuctionStatus.PROGRESS)) {
             type = NotificationCode.AUCTION_START;
         } else {
             log.error(
