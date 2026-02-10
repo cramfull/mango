@@ -687,14 +687,15 @@ public class AuctionServiceImpl implements AuctionService {
             throw new CustomException(ErrorCode.ALREADY_APPLIED_NOTIFICATION);
         }
 
-        auctionReminderRepository.save(
-            AuctionReminder.builder()
-                .user(userRepository.getReferenceById(userId))
-                .auction(auction)
-                .notifyAt(auction.getOpenAt())
-                .reminderType(ReminderType.OPEN)
-                .build()
-        );
+//        // 발표를 위해 알람을 시작 시에만 발송
+//        auctionReminderRepository.save(
+//            AuctionReminder.builder()
+//                .user(userRepository.getReferenceById(userId))
+//                .auction(auction)
+//                .notifyAt(auction.getOpenAt())
+//                .reminderType(ReminderType.OPEN)
+//                .build()
+//        );
 
         auctionReminderRepository.save(
             AuctionReminder.builder()
