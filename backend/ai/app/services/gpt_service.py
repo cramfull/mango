@@ -109,7 +109,7 @@ class GPTService:
             logger.info("ℹ️ No reference style found. Using default style.")
 
         prompt = f"""
-        너는 당근마켓에서 매너온도 99.9도인 신뢰받는 개인 판매자야.
+        너는 중고거래 플랫폼에서 매너있고 신뢰받는 개인 판매자야.
         전문 업자나 마케터처럼 보이면 절대 안 돼. 
         사진 속 물건을 보고, 이웃에게 정보를 전달하는 느낌으로 '제목'과 '본문'을 작성해.
         
