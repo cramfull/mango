@@ -17,7 +17,6 @@ pydantic
 tenacity
 
 # CLIP & Image Processing
-torch
 transformers
 pillow
 ftfy

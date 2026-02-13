@@ -18,7 +18,7 @@ async def lifespan(app: FastAPI):
             eureka_server=settings.EUREKA_SERVER,
             app_name=settings.APP_NAME,
             instance_port=settings.PORT,
-            instance_host=settings.HOST
+            instance_host=settings.INSTANCE_HOST
         )
         logging.info(f"✅ 유레카 등록 완료: {settings.APP_NAME}")
         
@@ -42,8 +42,8 @@ app = FastAPI(
 )
 
 # 라우터 등록
-app.include_router(endpoints.router, prefix="/api/v1/ai", tags=["기존 추천 서비스"])
-app.include_router(analyze.router, prefix="/api/v1/ai", tags=["AI Assist (New)"])
+app.include_router(endpoints.router, prefix="/api/v1/ai", tags=["추천 서비스"])
+app.include_router(analyze.router, prefix="/api/v1/ai", tags=["초안 작성 & 카테고리 분류"])
 
 @app.get("/health")
 def health_check():
