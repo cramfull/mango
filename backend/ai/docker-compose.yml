@@ -1,0 +1,21 @@
+
+version: '3.8'
+
+services:
+  mango-ai:
+    build: .
+    container_name: mango-ai
+    restart: always
+    ports:
+      - "8000:8000" 
+    env_file:
+      - .env
+    volumes:
+      - ./app/data:/app/app/data 
+      - ./app/db_data:/app/app/db_data
+    networks:
+      - mango-network 
+
+networks:
+  mango-network:
+    external: true 
