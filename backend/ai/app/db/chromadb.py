@@ -13,7 +13,7 @@ class ChromaDBManager:
         """
         try:
             # 1. 데이터를 로컬 폴더(db_data)에 영구 저장하도록 설정
-            self.client = chromadb.PersistentClient(path="./db_data")
+            self.client = chromadb.PersistentClient(path=settings.CHROMA_DB_PATH)
             
             # 2. 3개의 컬렉션 생성 (제목, 내용, 카테고리)
             # metadata={"hnsw:space": "cosine"} -> 코사인 유사도 사용
