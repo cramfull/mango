@@ -152,7 +152,7 @@ management:
     sampling:
       probability: ${SAMPLING_PROBABILITY}
 
-  zipkin:
+  otlp:
     tracing:
       endpoint: ${TEMPO_ENDPOINT}
 
