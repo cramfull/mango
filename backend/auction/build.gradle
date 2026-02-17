@@ -52,7 +52,7 @@ dependencies {
 	implementation 'io.micrometer:micrometer-registry-prometheus'
 
 	/* 2. 분산 트레이싱 (Trace ID 생성 및 전파) */
-	implementation 'net.ttddyy.observation:datasource-micrometer'
+	implementation("net.ttddyy.observation:datasource-micrometer-spring-boot:2.1.1")
 	implementation 'io.micrometer:micrometer-tracing-bridge-otel'
 	implementation 'io.opentelemetry:opentelemetry-exporter-otlp'
 
