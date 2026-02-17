@@ -52,10 +52,9 @@ dependencies {
 	implementation 'io.micrometer:micrometer-registry-prometheus'
 
 	/* 2. 분산 트레이싱 (Trace ID 생성 및 전파) */
-	implementation 'io.micrometer:micrometer-tracing-bridge-brave'
-
-	/* 3. 트레이싱 데이터 전송 (Tempo용) */
-	implementation 'io.zipkin.reporter2:zipkin-reporter-brave'
+	implementation 'net.ttddyy.observation:datasource-micrometer'
+	implementation 'io.micrometer:micrometer-tracing-bridge-otel'
+	implementation 'io.opentelemetry:opentelemetry-exporter-otlp'
 
 	compileOnly 'org.projectlombok:lombok'
 	runtimeOnly 'com.mysql:mysql-connector-j'
