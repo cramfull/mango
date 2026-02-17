@@ -110,7 +110,7 @@ public class NotificationServiceImpl implements NotificationService {
                     .data(data));
         } catch (Exception e) {
             sseEmitterRepository.deleteByUserIdAndEmitter(receiverId, emitter);
-            log.warn("SSE send failed, removing emitter. emitterId={}, error={}", data.id(),
+            log.warn("SSE send failed, removing emitter. receiverId={}, error={}", receiverId,
                 e.toString());
         }
     }
