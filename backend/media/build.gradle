@@ -49,7 +49,7 @@ dependencies {
 	implementation 'io.micrometer:micrometer-registry-prometheus'
 
 	/* 2. 분산 트레이싱 (Trace ID 생성 및 전파) */
-	implementation 'net.ttddyy.observation:datasource-micrometer'
+	implementation 'net.ttddyy.observation:datasource-micrometer:1.0.6'
 	implementation 'io.micrometer:micrometer-tracing-bridge-otel'
 	implementation 'io.opentelemetry:opentelemetry-exporter-otlp'
 
