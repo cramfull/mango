@@ -44,7 +44,7 @@ public class AuctionBidService {
     private final NotificationService notificationService;
     private final RedisPublisherService redisPublisherService;
 
-    private static final long ALLOWED_TIME_RANGE = 3;
+    private static final long ALLOWED_TIME_RANGE = 2;
 
     @DistributedLock(type = LockType.AUCTION, key = "#auctionId")
     public AuctionBidResponseDto executeBidWithLock(Long userId, Long auctionId,
@@ -131,6 +131,94 @@ public class AuctionBidService {
             }
             throw e;
         }
+    }
+
+    public AuctionBidResponseDto executeBidWithPessimisticLock(Long userId, Long auctionId,
+        AuctionBidRequestDto auctionBidRequestDto, LocalDateTime arrivalTime) {
+        Auction auction = auctionRepository.findByIdWithPessimisticLock(auctionId)
+            .orElseThrow(() -> new CustomException(ErrorCode.AUCTION_NOT_FOUND));
+
+        // 2. DB 상태 기준 방어 (Redis 캐시보다 DB 상태를 신뢰)
+        if (!isAuctionInProgress(auction.getAuctionStatus())) {
+            throw new CustomException(ErrorCode.AUCTION_ALREADY_SOLD);
+        }
+
+//        boolean isRegistered = false;
+
+        try {
+            // --- [기존 비즈니스 로직 동일] ---
+            long passedTime = Duration.between(auction.getStartAt(), arrivalTime).getSeconds();
+
+            long dropPrice = 0;
+            if (passedTime > 0) {
+                dropPrice = passedTime * auction.getPriceDropPerSecond();
+            }
+
+            long serverPrice = calculatePrice(auction, dropPrice);
+            validPrice(auctionBidRequestDto.requestPrice(), serverPrice, auction.getPriceDropPerSecond());
+
+//            // *Redis 중복 검사 로직 유지 (기존 로직과의 형평성을 위해 둠)
+//            // 하지만 비관적 락 때문에 이미 한 명씩 들어오므로, 여기서 동시성 문제가 터지진 않습니다.
+//            isRegistered = auctionRedisService.addAuctionWinner(userId, auctionId);
+//            if (!isRegistered) {
+//                throw new CustomException(ErrorCode.AUCTION_ALREADY_SOLD);
+//            }
+
+            // 결제
+            User user = userRepository.findById(userId)
+                .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
+            user.payAuctionBids(serverPrice);
+
+            // 낙찰 등록
+            Bid bid = bidService.saveBid(user, auction, serverPrice);
+
+            // 배송 정보 저장
+            deliveryService.saveDelivery(bid, auctionBidRequestDto.addressId());
+
+            // 경매 상태 변경 (SOLD)
+            auction.soldAuction();
+
+            // 실시간 상태 변경 알림 (채팅방)
+            try {
+                ChatResponseDto event = new ChatResponseDto(
+                    null, auction.getId(), userId, null, "경매가 낙찰되었습니다.",
+                    LocalDateTime.now(), false, "SYSTEM_EVENT", AuctionStatus.SOLD.name()
+                );
+                redisPublisherService.publish(auction.getId(), event);
+            } catch (Exception e) {
+                log.error("낙찰 알림 발송 실패 : {}", e.getMessage());
+            }
+
+            // 낙찰 알림 전송
+            notificationService.sendBidResult(auction.getUser().getId(), bid.getId(),
+                auction.getId(), auction.getTitle(), auction.getAuctionStatus());
+
+            // 거래 기록 추가
+            balanceRepository.save(
+                Balance.builder().user(user).balanceType(BalanceType.BID)
+                    .typeRefId(bid.getId()).description(auction.getTitle()).build()
+            );
+
+            // 관리자 거래 기록 추가
+            adminBalanceHistoryRepository.save(
+                AdminBalanceHistory.builder().userId(userId)
+                    .adminBalanceType(AdminBalanceType.PAY).amount(serverPrice).build()
+            );
+
+            Long savedAmount = auctionBidRequestDto.requestPrice() - serverPrice;
+            return new AuctionBidResponseDto(bid.getId(), savedAmount, bid.getPrice());
+
+        } catch (Exception e) {
+//            // 예외 발생 시 Redis 키 롤백
+//            if (isRegistered) {
+//                auctionRedisService.deleteAuctionWinner(auctionId);
+//            }
+            throw e; // 트랜잭션 롤백 유도
+        }
+    }
+
+    private boolean isAuctionInProgress(AuctionStatus auctionStatus) {
+        return auctionStatus.equals(AuctionStatus.PROGRESS);
     }
 
     private long calculatePrice(Auction auction, long dropPrice) {

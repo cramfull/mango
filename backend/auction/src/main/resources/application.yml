@@ -58,7 +58,9 @@ toss:
 
 server:
   port: ${AUCTION_PORT}
-
+  tomcat:
+    mbeanregistry:
+      enabled: true
 
 eureka:
   instance:
