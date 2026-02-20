@@ -94,6 +94,8 @@ management:
         http:
           server:
             requests: true
+    enable:
+      tomcat: true
 
   # --- [분산 트레이싱 설정 (Tempo)] ---
   tracing:
