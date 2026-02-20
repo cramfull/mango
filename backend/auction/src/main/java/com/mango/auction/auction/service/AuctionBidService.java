@@ -48,22 +48,22 @@ public class AuctionBidService {
 
     @DistributedLock(type = LockType.AUCTION, key = "#auctionId")
     public AuctionBidResponseDto executeBidWithLock(Long userId, Long auctionId,
-        AuctionBidRequestDto auctionBidRequestDto, LocalDateTime arrivalTime) {
+        AuctionBidRequestDto auctionBidRequestDto, long serverPrice) {
         Auction auction = auctionRepository.findById(auctionId)
             .orElseThrow(() -> new CustomException(ErrorCode.AUCTION_NOT_FOUND));
 
         boolean isRegistered = false;
 
         try {
-            long passedTime = Duration.between(auction.getStartAt(), arrivalTime).getSeconds();
-
-            long dropPrice = 0;
-            if (passedTime > 0) {
-                dropPrice = passedTime * auction.getPriceDropPerSecond();
-            }
-
-            long serverPrice = calculatePrice(auction, dropPrice);
-            validPrice(auctionBidRequestDto.requestPrice(), serverPrice, auction.getPriceDropPerSecond());
+//            long passedTime = Duration.between(auction.getStartAt(), arrivalTime).getSeconds();
+//
+//            long dropPrice = 0;
+//            if (passedTime > 0) {
+//                dropPrice = passedTime * auction.getPriceDropPerSecond();
+//            }
+//
+//            long serverPrice = calculatePrice(auction, dropPrice);
+//            validPrice(auctionBidRequestDto.requestPrice(), serverPrice, auction.getPriceDropPerSecond());
 
             isRegistered = auctionRedisService.addAuctionWinner(userId, auctionId);
             if (!isRegistered) {

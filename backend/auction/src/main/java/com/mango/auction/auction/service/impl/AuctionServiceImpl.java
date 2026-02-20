@@ -57,6 +57,7 @@ import com.mango.auction.shorts.service.RecommendService;
 import com.mango.auction.user.entity.User;
 import com.mango.auction.user.repository.UserRepository;
 import jakarta.persistence.EntityManager;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -67,6 +68,7 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -95,6 +97,8 @@ public class AuctionServiceImpl implements AuctionService {
     private final RedisPublisherService redisPublisherService;
     private final EntityManager entityManager;
     private final AuctionBidService auctionBidService;
+
+    private static final long ALLOWED_TIME_RANGE = 2;
 
     @Override
     public AuctionCreateResponseDto createAuction(Long userId,
@@ -745,6 +749,7 @@ public class AuctionServiceImpl implements AuctionService {
         );
     }
 
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     @Override
     public AuctionBidResponseDto bidsOnAuctions(Long userId, Long auctionId,
         AuctionBidRequestDto auctionBidRequestDto, LocalDateTime arrivalTime) {
@@ -754,24 +759,29 @@ public class AuctionServiceImpl implements AuctionService {
         Auction auction = auctionRepository.findById(auctionId)
             .orElseThrow(() -> new CustomException(ErrorCode.AUCTION_NOT_FOUND));
 
-        if (auctionBidRequestDto.requestPrice() < auction.getMinPrice()) {
-            throw new CustomException(ErrorCode.BID_PRICE_TOO_LOW);
+        if (!isAuctionInProgress(auction.getAuctionStatus())) {
+            throw new CustomException(ErrorCode.AUCTION_NOT_IN_PROGRESS);
         }
 
         if (validateOwner(auction, userId)) {
             throw new CustomException(ErrorCode.CANNOT_BID_OWN_AUCTION);
         }
-        if (!isUserBalanceSufficient(user.getBalance(), auctionBidRequestDto.requestPrice())) {
+
+        if (auctionBidRequestDto.requestPrice() < auction.getMinPrice()) {
+            throw new CustomException(ErrorCode.BID_PRICE_TOO_LOW);
+        }
+
+        long serverPrice = calculateAndValidateServerPrice(auction, auctionBidRequestDto.requestPrice(), arrivalTime);
+
+        if (!isUserBalanceSufficient(user.getBalance(), serverPrice)) {
             throw new CustomException(ErrorCode.USER_HAS_NO_MONEY);
         }
-        if (!isAuctionInProgress(auction.getAuctionStatus())) {
-            throw new CustomException(ErrorCode.AUCTION_NOT_IN_PROGRESS);
-        }
+
         if (auctionRedisService.isAuctionHasWinner(auctionId)) {
             throw new CustomException(ErrorCode.AUCTION_ALREADY_SOLD);
         }
         return auctionBidService.executeBidWithLock(userId, auctionId, auctionBidRequestDto,
-            arrivalTime);
+            serverPrice);
     }
 
     @Override
@@ -797,6 +807,34 @@ public class AuctionServiceImpl implements AuctionService {
         if (!finishedIds.isEmpty()) {
             log.info("🗑️ 종료된 경매 {}건에 대해 벌크 삭제 요청", finishedIds.size());
             recommendService.deleteFromVectorDbBulkAsync("AUCTION", finishedIds);
+        }
+    }
+
+    private long calculateAndValidateServerPrice(Auction auction, long requestPrice, LocalDateTime arrivalTime) {
+        // 1. 경과 시간 및 하락 가격 계산
+        long passedTime = Duration.between(auction.getStartAt(), arrivalTime).getSeconds();
+        long dropPrice = passedTime > 0 ? passedTime * auction.getPriceDropPerSecond() : 0;
+
+        // 2. 현재 서버 기준 경매가 산정
+        long serverPrice = calculatePrice(auction, dropPrice);
+
+        // 3. 요청 가격 유효성 검증 (허용 오차를 벗어나면 예외 발생)
+        validPrice(requestPrice, serverPrice, auction.getPriceDropPerSecond());
+
+        return serverPrice;
+    }
+
+    private long calculatePrice(Auction auction, long dropPrice) {
+        long rawPrice = Math.max(auction.getStartPrice() - dropPrice, auction.getMinPrice());
+        return Math.round(rawPrice / 10.0) * 10;
+    }
+
+    private void validPrice(long requestPrice, long serverPrice, long priceDropPerSecond) {
+        long maxGap = priceDropPerSecond * ALLOWED_TIME_RANGE; // 허용 가능한 최대 금액 차이
+
+        if (serverPrice - requestPrice > maxGap) {
+            log.warn("입찰가 검증 실패: 서버가={}, 요청가={}, 허용오차={}", serverPrice, requestPrice, maxGap);
+            throw new CustomException(ErrorCode.BID_PRICE_TOO_LOW);
         }
     }
 }
