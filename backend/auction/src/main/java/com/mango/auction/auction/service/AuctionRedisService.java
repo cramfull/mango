@@ -15,7 +15,8 @@ public class AuctionRedisService {
     private final StringRedisTemplate redisTemplate;
 
     private final String AUCTION_VIEW_COUNT_PREFIX = "auction:view_count:";
-    private final String AUCTION_WINNER_PREFIX = "auction_winner:";
+    private static final String AUCTION_PROCESSING_PREFIX = "auction:processing:";
+    private static final String AUCTION_SOLD_PREFIX = "auction:sold:";
 
     private final String RECENT_AUCTION_VIEW_PREFIX = "recent_auction:user:";
 
@@ -32,17 +33,39 @@ public class AuctionRedisService {
         return (value == null || value.isBlank()) ? 0L : Long.parseLong(value);
     }
 
-    public boolean isAuctionHasWinner(Long auctionId) {
-        return redisTemplate.hasKey(AUCTION_WINNER_PREFIX + auctionId);
+    public boolean isAuctionSold(Long auctionId) {
+        return Boolean.TRUE.equals(redisTemplate.hasKey(AUCTION_SOLD_PREFIX + auctionId));
     }
 
-    public boolean addAuctionWinner(Long userId, Long auctionId) {
-        return redisTemplate.opsForValue().setIfAbsent(AUCTION_WINNER_PREFIX + auctionId.toString(), userId.toString(),
-            Duration.ofHours(24));
+    public boolean isAuctionProcessing(Long auctionId) {
+        return Boolean.TRUE.equals(redisTemplate.hasKey(AUCTION_PROCESSING_PREFIX + auctionId));
     }
 
-    public void deleteAuctionWinner(Long auctionId) {
-        redisTemplate.delete(AUCTION_WINNER_PREFIX + auctionId.toString());
+    public void markSold(Long auctionId, Long bidId, Duration ttl) {
+        redisTemplate.opsForValue().set(
+            AUCTION_SOLD_PREFIX + auctionId,
+            bidId.toString(),
+            ttl
+        );
+    }
+
+    public Long getSoldBidId(Long auctionId) {
+        String v = redisTemplate.opsForValue().get(AUCTION_SOLD_PREFIX + auctionId);
+        return (v == null || v.isBlank()) ? null : Long.parseLong(v);
+    }
+
+    public boolean tryStartProcessing(Long userId, Long auctionId) {
+        return Boolean.TRUE.equals(
+            redisTemplate.opsForValue().setIfAbsent(
+                AUCTION_PROCESSING_PREFIX + auctionId,
+                userId.toString(),
+                Duration.ofSeconds(3L)
+            )
+        );
+    }
+
+    public void endProcessing(Long auctionId) {
+        redisTemplate.delete(AUCTION_PROCESSING_PREFIX + auctionId);
     }
 
     public void addRecentAuctionView(Long userId, Long auctionId) {

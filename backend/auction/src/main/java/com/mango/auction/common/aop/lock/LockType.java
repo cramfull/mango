@@ -10,7 +10,7 @@ import lombok.Getter;
 public enum LockType {
 
     // 경매 낙찰 락: 사용자는 4초 점유, watchdog -> lock 수명 = thread 수명
-    AUCTION("auction_lock:", 4L,-1L, ErrorCode.BID_PROCESS_BUSY),
+    AUCTION("auction_lock:", 2L,-1L, ErrorCode.BID_PROCESS_BUSY),
     // 충전 락: '중복 요청'을 막기 위한 락
     CHARGE("charge_lock:", 0L, -1L, ErrorCode.CHARGE_PROCESS_BUSY);
 

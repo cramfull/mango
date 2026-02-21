@@ -777,9 +777,10 @@ public class AuctionServiceImpl implements AuctionService {
             throw new CustomException(ErrorCode.USER_HAS_NO_MONEY);
         }
 
-        if (auctionRedisService.isAuctionHasWinner(auctionId)) {
+        if (auctionRedisService.isAuctionSold(auctionId)) {
             throw new CustomException(ErrorCode.AUCTION_ALREADY_SOLD);
         }
+
         return auctionBidService.executeBidWithLock(userId, auctionId, auctionBidRequestDto,
             serverPrice);
     }

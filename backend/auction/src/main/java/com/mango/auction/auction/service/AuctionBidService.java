@@ -23,6 +23,7 @@ import com.mango.auction.common.exception.ErrorCode;
 import com.mango.auction.notification.service.NotificationService;
 import com.mango.auction.user.entity.User;
 import com.mango.auction.user.repository.UserRepository;
+import jakarta.transaction.Transactional;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
@@ -52,25 +53,24 @@ public class AuctionBidService {
         Auction auction = auctionRepository.findById(auctionId)
             .orElseThrow(() -> new CustomException(ErrorCode.AUCTION_NOT_FOUND));
 
+        // 락 안에서도 상태 재검증
+        if (!isAuctionInProgress(auction.getAuctionStatus())) {
+            throw new CustomException(ErrorCode.AUCTION_NOT_IN_PROGRESS);
+        }
+
+        // 락 안에서도 SOLD면 즉시 종료
+        if (auctionRedisService.isAuctionSold(auctionId)) {
+            throw new CustomException(ErrorCode.AUCTION_ALREADY_SOLD);
+        }
+
         boolean isRegistered = false;
-
         try {
-//            long passedTime = Duration.between(auction.getStartAt(), arrivalTime).getSeconds();
-//
-//            long dropPrice = 0;
-//            if (passedTime > 0) {
-//                dropPrice = passedTime * auction.getPriceDropPerSecond();
-//            }
-//
-//            long serverPrice = calculatePrice(auction, dropPrice);
-//            validPrice(auctionBidRequestDto.requestPrice(), serverPrice, auction.getPriceDropPerSecond());
-
-            isRegistered = auctionRedisService.addAuctionWinner(userId, auctionId);
+            isRegistered = auctionRedisService.tryStartProcessing(userId, auctionId);
             if (!isRegistered) {
-                throw new CustomException(ErrorCode.AUCTION_ALREADY_SOLD);
+                throw new CustomException(ErrorCode.BID_PROCESS_BUSY);
             }
 
-            // 낙찰 성공 로직
+            // 낙찰 성공 로직 -----
             // 결제
             User user = userRepository.findById(userId)
                 .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
@@ -81,7 +81,12 @@ public class AuctionBidService {
             deliveryService.saveDelivery(bid, auctionBidRequestDto.addressId());
             // 경매 상태 변경
             auction.soldAuction();
-            
+
+            // SOLD 확정 캐시 기록
+            auctionRedisService.markSold(auctionId, bid.getId(), Duration.ofHours(24));
+            // processing 해제
+            auctionRedisService.endProcessing(auctionId);
+
             // 실시간 상태 변경 알림 (채팅방)
             try {
                 ChatResponseDto event = new ChatResponseDto(
@@ -97,7 +102,7 @@ public class AuctionBidService {
                 );
                 redisPublisherService.publish(auction.getId(), event);
             } catch (Exception e) {
-                 log.error("낙찰 알림 발송 실패 : {}", e.getMessage());
+                log.error("낙찰 알림 발송 실패 : {}", e.getMessage());
             }
 
             // 낙찰 알림 전송
@@ -127,99 +132,101 @@ public class AuctionBidService {
             return new AuctionBidResponseDto(bid.getId(), savedAmount, bid.getPrice());
         } catch (Exception e) {
             if (isRegistered) {
-                auctionRedisService.deleteAuctionWinner(auctionId);
+                auctionRedisService.endProcessing(auctionId);
             }
             throw e;
         }
     }
 
-    public AuctionBidResponseDto executeBidWithPessimisticLock(Long userId, Long auctionId,
-        AuctionBidRequestDto auctionBidRequestDto, LocalDateTime arrivalTime) {
+    @Transactional
+    public AuctionBidResponseDto bidWithPurePessimisticLock(
+        Long userId,
+        Long auctionId,
+        AuctionBidRequestDto auctionBidRequestDto,
+        LocalDateTime arrivalTime
+    ) {
+
+        // 경매 row에 비관적 락
         Auction auction = auctionRepository.findByIdWithPessimisticLock(auctionId)
             .orElseThrow(() -> new CustomException(ErrorCode.AUCTION_NOT_FOUND));
 
-        // 2. DB 상태 기준 방어 (Redis 캐시보다 DB 상태를 신뢰)
-        if (!isAuctionInProgress(auction.getAuctionStatus())) {
-            throw new CustomException(ErrorCode.AUCTION_ALREADY_SOLD);
+        // DB 상태 기준 검증
+        if (!auction.getAuctionStatus().equals(AuctionStatus.PROGRESS)) {
+            throw new CustomException(ErrorCode.AUCTION_NOT_IN_PROGRESS);
         }
 
-//        boolean isRegistered = false;
-
-        try {
-            // --- [기존 비즈니스 로직 동일] ---
-            long passedTime = Duration.between(auction.getStartAt(), arrivalTime).getSeconds();
-
-            long dropPrice = 0;
-            if (passedTime > 0) {
-                dropPrice = passedTime * auction.getPriceDropPerSecond();
-            }
-
-            long serverPrice = calculatePrice(auction, dropPrice);
-            validPrice(auctionBidRequestDto.requestPrice(), serverPrice, auction.getPriceDropPerSecond());
-
-//            // *Redis 중복 검사 로직 유지 (기존 로직과의 형평성을 위해 둠)
-//            // 하지만 비관적 락 때문에 이미 한 명씩 들어오므로, 여기서 동시성 문제가 터지진 않습니다.
-//            isRegistered = auctionRedisService.addAuctionWinner(userId, auctionId);
-//            if (!isRegistered) {
-//                throw new CustomException(ErrorCode.AUCTION_ALREADY_SOLD);
-//            }
-
-            // 결제
-            User user = userRepository.findById(userId)
-                .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
-            user.payAuctionBids(serverPrice);
-
-            // 낙찰 등록
-            Bid bid = bidService.saveBid(user, auction, serverPrice);
-
-            // 배송 정보 저장
-            deliveryService.saveDelivery(bid, auctionBidRequestDto.addressId());
-
-            // 경매 상태 변경 (SOLD)
-            auction.soldAuction();
-
-            // 실시간 상태 변경 알림 (채팅방)
-            try {
-                ChatResponseDto event = new ChatResponseDto(
-                    null, auction.getId(), userId, null, "경매가 낙찰되었습니다.",
-                    LocalDateTime.now(), false, "SYSTEM_EVENT", AuctionStatus.SOLD.name()
-                );
-                redisPublisherService.publish(auction.getId(), event);
-            } catch (Exception e) {
-                log.error("낙찰 알림 발송 실패 : {}", e.getMessage());
-            }
-
-            // 낙찰 알림 전송
-            notificationService.sendBidResult(auction.getUser().getId(), bid.getId(),
-                auction.getId(), auction.getTitle(), auction.getAuctionStatus());
-
-            // 거래 기록 추가
-            balanceRepository.save(
-                Balance.builder().user(user).balanceType(BalanceType.BID)
-                    .typeRefId(bid.getId()).description(auction.getTitle()).build()
-            );
-
-            // 관리자 거래 기록 추가
-            adminBalanceHistoryRepository.save(
-                AdminBalanceHistory.builder().userId(userId)
-                    .adminBalanceType(AdminBalanceType.PAY).amount(serverPrice).build()
-            );
-
-            Long savedAmount = auctionBidRequestDto.requestPrice() - serverPrice;
-            return new AuctionBidResponseDto(bid.getId(), savedAmount, bid.getPrice());
-
-        } catch (Exception e) {
-//            // 예외 발생 시 Redis 키 롤백
-//            if (isRegistered) {
-//                auctionRedisService.deleteAuctionWinner(auctionId);
-//            }
-            throw e; // 트랜잭션 롤백 유도
+        if (auction.getUser().getId().equals(userId)) {
+            throw new CustomException(ErrorCode.CANNOT_BID_OWN_AUCTION);
         }
+
+        // 가격 검증
+        if (auctionBidRequestDto.requestPrice() < auction.getMinPrice()) {
+            throw new CustomException(ErrorCode.BID_PRICE_TOO_LOW);
+        }
+
+        long serverPrice = calculateAndValidateServerPrice(auction, auctionBidRequestDto.requestPrice(), arrivalTime);
+        // 하향식 경매 가격 계산 (arrivalTime 기준)
+
+        // 유저 조회 (락 없이)
+        User user = userRepository.findById(userId)
+            .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
+
+        if (user.getBalance() < serverPrice) {
+            throw new CustomException(ErrorCode.USER_HAS_NO_MONEY);
+        }
+
+        // 결제
+        user.payAuctionBids(serverPrice);
+        // 낙찰 저장
+        Bid bid = bidService.saveBid(user, auction, serverPrice);
+        deliveryService.saveDelivery(bid, auctionBidRequestDto.addressId());
+
+        // 경매 상태 SOLD
+        auction.soldAuction();
+
+        // 거래 기록
+        balanceRepository.save(
+            Balance.builder()
+                .user(user)
+                .balanceType(BalanceType.BID)
+                .typeRefId(bid.getId())
+                .description(auction.getTitle())
+                .build()
+        );
+
+        adminBalanceHistoryRepository.save(
+            AdminBalanceHistory.builder()
+                .userId(userId)
+                .adminBalanceType(AdminBalanceType.PAY)
+                .amount(serverPrice)
+                .build()
+        );
+
+        return new AuctionBidResponseDto(
+            bid.getId(),
+            auctionBidRequestDto.requestPrice() - serverPrice,
+            bid.getPrice()
+        );
     }
 
     private boolean isAuctionInProgress(AuctionStatus auctionStatus) {
         return auctionStatus.equals(AuctionStatus.PROGRESS);
     }
+
+    private long calculateAndValidateServerPrice(Auction auction, long requestPrice, LocalDateTime arrivalTime) {
+        // 1. 경과 시간 및 하락 가격 계산
+        long passedTime = Duration.between(auction.getStartAt(), arrivalTime).getSeconds();
+        long dropPrice = passedTime > 0 ? passedTime * auction.getPriceDropPerSecond() : 0;
+
+        // 2. 현재 서버 기준 경매가 산정
+        long serverPrice = calculatePrice(auction, dropPrice);
+
+        // 3. 요청 가격 유효성 검증 (허용 오차를 벗어나면 예외 발생)
+        validPrice(requestPrice, serverPrice, auction.getPriceDropPerSecond());
+
+        return serverPrice;
+    }
+
 
     private long calculatePrice(Auction auction, long dropPrice) {
         long rawPrice = Math.max(auction.getStartPrice() - dropPrice, auction.getMinPrice());
