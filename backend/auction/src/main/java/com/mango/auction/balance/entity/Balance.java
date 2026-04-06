@@ -34,19 +34,19 @@ public class Balance extends BaseTime {
 
     @NotNull
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_id")
+    @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
     @NotNull
     @Enumerated(EnumType.STRING)
-    @Column(name = "balance_type")
+    @Column(name = "balance_type", nullable = false)
     private BalanceType balanceType;
 
     @NotNull
-    @Column(name = "type_ref_id")
+    @Column(name = "type_ref_id", nullable = false)
     private Long typeRefId;
 
     @NotNull
-    @Column(name = "description")
+    @Column(name = "description", nullable = false)
     private String description;
 }

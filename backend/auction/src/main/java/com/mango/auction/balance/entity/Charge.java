@@ -1,21 +1,23 @@
 package com.mango.auction.balance.entity;
 
-import com.mango.auction.user.entity.User;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.FetchType;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
+import java.time.LocalDateTime;
+import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Getter
 @Builder
@@ -30,24 +32,40 @@ public class Charge {
     private Long id;
 
     @NotNull
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_id")
-    private User user;
+    @Column(name = "user_id", nullable = false)
+    private Long userId;
 
     @NotNull
-    @Column(name = "amount", columnDefinition = "INT UNSIGNED")
-    private Long amount;
+    @JdbcTypeCode(SqlTypes.BINARY)
+    @Column(name = "order_id", columnDefinition = "BINARY(16)", unique = true, nullable = false)
+    private UUID orderId;
 
     @NotNull
-    @Column(name = "platform_oder_id")
-    private String orderId;
+    @Column(name = "total_amount", columnDefinition = "INT UNSIGNED", nullable = false)
+    private Long totalAmount;
 
     @NotNull
-    @Column(name = "payment_id")
-    private String paymentId;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "payment_status", nullable = false)
+    private PaymentStatus paymentStatus;
 
-//    // 결제 외부 API 문서 확인 시 수정
-//    @NotNull
-//    @Column(name = "charge_status")
-//    private ChargeStatus chargeStatus;
+    @NotNull
+    @Column(name = "requested_at", nullable = false)
+    private LocalDateTime requestedAt;
+
+    @Column(name = "approved_at")
+    private LocalDateTime approvedAt;
+
+    @Column(name = "toss_payment_key", length = 200)
+    private String paymentKey;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "payment_method")
+    private PaymentMethod paymentMethod;
+
+    public void done(String paymentKey, PaymentMethod paymentMethod, LocalDateTime approvedAt) {
+        this.paymentKey = paymentKey;
+        this.paymentMethod = paymentMethod;
+        this.approvedAt = approvedAt;
+    }
 }
