@@ -1,0 +1,86 @@
+# server:
+#   http_listen_port: 9080
+#   grpc_listen_port: 0
+
+# # 로그를 어디까지 읽었는지 기록하는 파일 (재시작 시 중복 수집 방지)
+# positions:
+#   filename: /tmp/positions.yaml
+
+# # 로그를 보낼 목적지 (Loki)
+# clients:
+#   - url: http://loki:3100/loki/api/v1/push
+
+# scrape_configs:
+#   - job_name: spring-boot-app-logs
+#     static_configs:
+#       - targets:
+#           - localhost
+#         labels:
+#           job: app-logs
+#           # 💡 도커 컴포즈에서 연결한 컨테이너 내부 경로
+#           __path__: /var/log/apps/*.log 
+
+#     pipeline_stages:
+#       # 1. 멀티라인 처리: 날짜(2026-01-01...)로 시작하지 않는 줄은 윗줄에 붙임 (에러 스택트레이스 합치기)
+#       - multiline:
+#           firstline: '^\d{4}-\d{2}-\d{2}'
+#           max_wait_time: 3s
+
+#       # 2. 정규표현식으로 정보 추출: [서비스명, TraceID, SpanID] 구조 해석
+#       # 예:  INFO [gateway,abc123trace,def456span]
+#       - regex:
+#           expression: '(?P<level>[A-Z]{4,5})\s+\[(?P<app_name>[^,]+),(?P<traceId>[^,]*),(?P<spanId>[^\]]*)\]'
+
+#       # 3. 추출한 정보를 로키의 라벨(Label)로 등록
+#       - labels:
+#           level:
+#           app_name:
+
+
+
+server:
+  http_listen_port: 9080
+  grpc_listen_port: 0
+
+# 로그를 어디까지 읽었는지 기록하는 파일 (재시작 시 중복 수집 방지)
+positions:
+  filename: /tmp/positions.yaml
+
+# 로그를 보낼 목적지 (Loki)
+clients:
+  - url: http://loki:3100/loki/api/v1/push
+
+scrape_configs:
+  - job_name: spring-boot-app-logs
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: mango_apps
+          # 💡 도커 컴포즈에서 연결한 컨테이너 내부 경로
+          __path__: /var/log/apps/*.log 
+
+    pipeline_stages:
+      # 💡 [핵심 추가] 1. 파일 경로(filename)에서 앱 이름 추출
+      # 예: /var/log/apps/gateway-2e83ce.log -> app_name = "gateway"
+      - regex:
+          source: filename
+          expression: '/var/log/apps/(?P<app_name>[^-]+)-.*\.log'
+      
+      # 2. 추출한 app_name을 라벨로 확정 (이제 모든 로그에 서비스명이 무조건 붙음)
+      - labels:
+          app_name:
+
+      # 3. 멀티라인 처리 (스택트레이스 합치기)
+      - multiline:
+          firstline: '^\d{4}-\d{2}-\d{2}'
+          max_wait_time: 3s
+
+      # 4. 로그 본문에서 TraceID, SpanID 추출 (앱 이름은 위에서 구했으니 제거)
+      - regex:
+          expression: '(?P<level>[A-Z]{4,5})\s+\[[^,]+,(?P<traceId>[^,]*),(?P<spanId>[^\]]*)\]'
+
+      # 5. 레벨과 TraceID 등도 라벨로 등록
+      - labels:
+          level:
+          traceId:

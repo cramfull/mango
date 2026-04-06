@@ -24,7 +24,7 @@ public class RecentBoard extends BaseTime {
 
     @NotNull
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "post_id")
+    @JoinColumn(name = "board_id")
     private Board board;
 
     @NotNull

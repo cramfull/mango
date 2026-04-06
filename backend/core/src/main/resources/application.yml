@@ -1,0 +1,174 @@
+spring:
+  jackson:
+    time-zone: Asia/Seoul
+
+  application:
+    name: core
+
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${MYSQL_HOST}:${MYSQL_PORT}/${MYSQL_DATABASE:mango_db}?serverTimezone=Asia/Seoul&useSSL=false&allowPublicKeyRetrieval=true
+    username: ${MYSQL_USER}
+    password: ${MYSQL_PASSWORD}
+
+  jpa:
+    hibernate:
+      ddl-auto: ${HBM_DDL_AUTO:validate}
+    show-sql: false
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: false
+        highlight_sql: false
+        dialect: org.hibernate.dialect.MySQLDialect
+        enable_lazy_load_no_trans: false
+        default_batch_fetch_size: 100
+        jdbc:
+          time_zone: Asia/Seoul
+
+  data:
+    redis:
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT}
+
+  logging:
+    level:
+      org.springframework.cache: trace
+
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: ${GOOGLE_CLIENT_ID}
+            client-secret: ${GOOGLE_CLIENT_SECRET}
+            redirect-uri: ${GOOGLE_REDIRECT_URI}
+            scope:
+              - profile
+              - email
+          naver:
+            client-id: ${NAVER_CLIENT_ID}
+            client-secret: ${NAVER_CLIENT_SECRET}
+            redirect-uri: ${NAVER_REDIRECT_URI}
+            authorization-grant-type: authorization_code
+            client-name: Naver
+          kakao:
+            client-id: ${KAKAO_CLIENT_ID}
+            client-secret: ${KAKAO_CLIENT_SECRET}
+            redirect-uri: ${KAKAO_REDIRECT_URI}
+            authorization-grant-type: authorization_code
+            client-authentication-method: client_secret_post
+            client-name: Kakao
+        provider:
+          google:
+            authorization-uri: https://accounts.google.com/o/oauth2/v2/auth?access_type=offline&prompt=consent
+          naver:
+            authorization-uri: https://nid.naver.com/oauth2.0/authorize
+            token-uri: https://nid.naver.com/oauth2.0/token
+            user-info-uri: https://openapi.naver.com/v1/nid/me
+            user-name-attribute: response
+          kakao:
+            authorization-uri: https://kauth.kakao.com/oauth/authorize
+            token-uri: https://kauth.kakao.com/oauth/token
+            user-info-uri: https://kapi.kakao.com/v2/user/me
+            user-name-attribute: id
+
+  rabbitmq:
+    host: ${RABBITMQ_HOST}
+    port: ${RABBITMQ_PORT}
+    username: ${RABBITMQ_USERNAME}
+    password: ${RABBITMQ_PASSWORD}
+    template:
+      reply-timeout: 15s
+
+rabbitmq:
+  notification:
+    exchange: notification.exchange
+    routing-key: notification.auction
+    queue-name: notification.queue
+
+jwt:
+  secret: ${JWT_SECRET_KEY}
+  access-token:
+    expiration: 1800000 # 30분
+  refresh-token:
+    expiration: 1209600000 # 14일
+
+solapi:
+  sms:
+    apiKey: ${SMS_API_KEY}
+    secretKey: ${SMS_SECRET}
+    senderPhone: ${SMS_SENDER_PHONE}
+  rate-limit:
+    phone-cooldown-seconds: 60        # 휴대폰 번호 쿨다운 (1분)
+    phone-daily-limit: 5              # 휴대폰 번호 일일 제한
+    ip-cooldown-seconds: 3            # IP 쿨다운 (3초)
+    ip-daily-limit: ${SMS_IP_DAILY_LIMIT:100}  # IP 일일 제한 (기본 100, 환경변수로 조정 가능)
+
+client:
+  url: ${CLIENT_URL}
+  redirect:
+    signup: /auth/profileSetup
+    login-success: /auth/login-success
+
+eureka:
+  instance:
+    prefer-ip-address: true
+    instance-id: ${spring.application.name}:${HOSTNAME}:${random.value}
+    metadata-map:
+      management.port: ${MANAGEMENT_PORT}
+      management.path: ${MANAGEMENT_PATH}
+  client:
+    fetch-registry: true
+    register-with-eureka: true
+    service-url:
+      defaultZone: http://${EUREKA_SERVER_NAME}:${EUREKA_PORT:8761}/eureka/
+
+server:
+  port: ${CORE_PORT:8081}
+
+
+# --- 모니터링 설정 ---
+management:
+  server:
+    port: ${MANAGEMENT_PORT}
+  endpoints:
+    web:
+      base-path: ${MANAGEMENT_PATH}
+      exposure:
+        include: [ "prometheus", "health", "info" ]
+
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        http:
+          server:
+            requests: true
+
+  # --- [분산 트레이싱 설정 (Tempo)] ---
+  tracing:
+    sampling:
+      probability: ${SAMPLING_PROBABILITY}
+
+  zipkin:
+    tracing:
+      endpoint: ${TEMPO_ENDPOINT}
+
+# --- 로그 설정 ---
+logging:
+  file:
+    name: /app/logs/${spring.application.name}-${HOSTNAME}.log
+  pattern:
+    level: "%5p [${spring.application.name},%X{traceId:-},%X{spanId:-}]"
+  logback:
+    rollingpolicy:
+      file-name-pattern: /app/logs/archived/${spring.application.name}-%d{yyyy-MM-dd}.%i.log.gz
+      max-file-size: 10MB
+      max-history: 7
+
+app:
+  auth:
+    cookie:
+      secure: ${APP_AUTH_COOKIE_SECURE:true}

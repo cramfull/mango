@@ -1,7 +1,10 @@
 package com.mango.core.common.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonInclude.Include;
 import org.springframework.data.domain.Page;
 
+@JsonInclude(Include.NON_NULL)
 public record SortInfo(
     String by,
     String direction

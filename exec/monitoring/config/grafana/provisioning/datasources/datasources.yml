@@ -1,0 +1,40 @@
+apiVersion: 1
+
+datasources:
+  # 1. Prometheus (메트릭 창고)
+  - name: Prometheus
+    type: prometheus
+    url: http://prometheus:9090
+    access: proxy
+    editable: true
+    isDefault: true
+    jsonData:
+      httpMethod: POST
+      exemplarTraceIdDest:
+        name: trace_id
+        datasourceUid: tempo # 메트릭에서 트레이스로 바로 가기 위한 설정
+
+  # 2. Loki (로그 창고)
+  - name: Loki
+    type: loki
+    url: http://loki:3100
+    access: proxy
+    editable: true
+    jsonData:
+      # 💡 [핵심] 로그에서 TraceID를 추출해 Tempo와 연결
+      derivedFields:
+        - datasourceUid: tempo
+          matcherRegex: "traceId=(\\w+)"
+          name: TraceID
+          url: "$${__value.raw}" # 클릭 시 Tempo에서 해당 ID 검색
+
+  # 3. Tempo (트레이싱 창고)
+  - name: Tempo
+    type: tempo
+    uid: Tempo
+    url: http://tempo:3200
+    access: proxy
+    jsonData:
+      httpMethod: GET
+      serviceMap:
+        datasourceUid: prometheus # 서비스 맵 기능을 위해 프로메테우스 연결

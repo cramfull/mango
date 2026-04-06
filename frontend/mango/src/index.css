@@ -1,0 +1,79 @@
+@import "tailwindcss";
+@import "tailwind-scrollbar-hide/v4";
+
+@font-face {
+  font-family: pretendard;
+  src: url(/fonts/Pretendard-Light.woff2) format("woff2");
+  font-weight: 300;
+}
+@font-face {
+  font-family: pretendard;
+  src: url(/fonts/Pretendard-Regular.woff2) format("woff2");
+  font-weight: 400;
+}
+@font-face {
+  font-family: pretendard;
+  src: url(/fonts/Pretendard-SemiBold.woff2) format("woff2");
+  font-weight: 600;
+}
+@font-face {
+  font-family: pretendard;
+  src: url(/fonts/Pretendard-Bold.woff2) format("woff2");
+  font-weight: 700;
+}
+
+@theme {
+  --color-primary-light: #fffedd;
+  --color-primary-main: #ffe259;
+  --color-primary-accent: #ffd306;
+  --color-primary-hover: #e6be05;
+  --color-primary-press: #cca904;
+  --color-primary-active: #e6c84f;
+  --color-primary-contrast: #3a3522;
+
+  --color-secondary-main: #ffa751;
+  --color-secondary-accent: #ff9329;
+  --color-secondary-contrast: #3a2a1a;
+
+  --color-light-red: #ff8282;
+
+  --color-grayscale-strong: #131313;
+  --color-grayscale-dark: #424242;
+  --color-grayscale-default: #707070;
+  --color-grayscale-warm: #a1a1a1;
+  --color-grayscale-light: #d9d9d9;
+  --color-grayscale-border: #f2f2f2;
+
+  --color-background-warm: #fffcf5;
+  --color-background-default: #ffffff;
+
+  --color-pros-color: #47bcff;
+  --color-pros-press: #0097e6;
+  --color-cons-color: #ff639c;
+  --color-cons-press: #ef6799;
+
+  --color-alert-success: #7cc703;
+  --color-alert-notice: #c49df7;
+  --color-alert-warning: #ffb020;
+  --color-alert-error: #f25c54;
+
+  --color-toss-button: #3282f6;
+}
+
+/* input number type의 양옆 화살표 없앰 */
+@layer utilities {
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+}
+
+#root {
+  font-family: "pretendard", system-ui, sans-serif;
+  font-weight: 400;
+  /* max-width: 1280px; */
+  margin: 0 auto;
+  /* padding: 1rem; */
+  text-align: center;
+}

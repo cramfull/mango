@@ -1,0 +1,122 @@
+server:
+  port: ${MEDIA_PORT}
+
+spring:
+  application:
+    name: media
+
+  jackson:
+    time-zone: Asia/Seoul
+
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${MYSQL_HOST}:${MYSQL_PORT}/${MYSQL_DATABASE:mango_db}?serverTimezone=Asia/Seoul&useSSL=false&allowPublicKeyRetrieval=true
+    username: ${MYSQL_USER}
+    password: ${MYSQL_PASSWORD}
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: false
+        highlight_sql: false
+        dialect: org.hibernate.dialect.MySQLDialect
+        enable_lazy_load_no_trans: false
+        default_batch_fetch_size: 100
+        jdbc:
+          time_zone: Asia/Seoul
+
+  # Redis (로컬)
+  data:
+    redis:
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT}
+
+  # 파일 업로드 용량 제한
+  servlet:
+    multipart:
+      max-file-size: 1GB
+      max-request-size: 1GB
+
+  # AWS S3 Configuration
+  cloud:
+    aws:
+      s3:
+        bucket: ${S3_BUCKET_NAME}
+      region:
+        static: ap-northeast-2
+      credentials:
+        access-key: ${S3_ACCESS_KEY}
+        secret-key: ${S3_SECRET_KEY}
+      cloudfront:
+        domain: d2e4rrmokm08me.cloudfront.net
+
+# Eureka Registration (로컬)
+eureka:
+  instance:
+    prefer-ip-address: true
+    instance-id: ${spring.application.name}:${HOSTNAME}:${random.value}
+    metadata-map:
+      management.port: ${MANAGEMENT_PORT}
+      management.path: ${MANAGEMENT_PATH}
+  client:
+    fetch-registry: true
+    register-with-eureka: true
+    service-url:
+      defaultZone: http://${EUREKA_SERVER_NAME}:${EUREKA_PORT}/eureka/
+
+media:
+  async:
+    core-pool-size: ${MEDIA_ASYNC_CORE_POOL_SIZE}
+    max-pool-size: ${MEDIA_ASYNC_MAX_POOL_SIZE}
+    queue-capacity: ${MEDIA_ASYNC_QUEUE_CAPACITY}
+  ffmpeg:
+    # Alpine 리눅스에 설치된 ffmpeg는 환경변수 PATH에 등록되므로 명령어만 적습니다.
+    path: "ffmpeg"
+    ffprobe-path: "ffprobe"
+    # Dockerfile에서 생성한 내부 임시 폴더 경로
+    temp-dir: "/app/temp/media/"
+
+
+# --- 모니터링 설정 ---
+management:
+  server:
+    port: ${MANAGEMENT_PORT}
+  endpoints:
+    web:
+      base-path: ${MANAGEMENT_PATH}
+      exposure:
+        include: [ "prometheus", "health", "info" ]
+
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        http:
+          server:
+            requests: true
+
+  # --- [분산 트레이싱 설정 (Tempo)] ---
+  tracing:
+    sampling:
+      probability: ${SAMPLING_PROBABILITY}
+
+  otlp:
+    tracing:
+      endpoint: ${TEMPO_ENDPOINT}
+
+# --- 로그 설정 ---
+logging:
+  file:
+    name: /app/logs/${spring.application.name}-${HOSTNAME}.log
+  pattern:
+    level: "%5p [${spring.application.name},%X{traceId:-},%X{spanId:-}]"
+  logback:
+    rollingpolicy:
+      file-name-pattern: /app/logs/archived/${spring.application.name}-%d{yyyy-MM-dd}.%i.log.gz
+      max-file-size: 10MB
+      max-history: 7
