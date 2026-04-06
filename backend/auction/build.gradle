@@ -32,7 +32,7 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-web'
 	implementation 'org.springframework.cloud:spring-cloud-starter-openfeign'
 	// Source: https://mvnrepository.com/artifact/jakarta.validation/jakarta.validation-api
-	implementation("jakarta.validation:jakarta.validation-api:3.1.1")
+	implementation 'org.springframework.boot:spring-boot-starter-validation'
 
 	//querydsl
 	implementation 'com.querydsl:querydsl-jpa:5.0.0:jakarta'
@@ -42,6 +42,19 @@ dependencies {
 
 	//redis
 	implementation 'org.springframework.boot:spring-boot-starter-data-redis'
+	implementation 'org.redisson:redisson-spring-boot-starter:3.24.3'
+
+	//eureka
+	implementation 'org.springframework.cloud:spring-cloud-starter-netflix-eureka-client'
+
+	/* 메트릭 수집 (Prometheus) */
+	implementation 'org.springframework.boot:spring-boot-starter-actuator'
+	implementation 'io.micrometer:micrometer-registry-prometheus'
+
+	/* 2. 분산 트레이싱 (Trace ID 생성 및 전파) */
+	implementation 'net.ttddyy.observation:datasource-micrometer:1.0.6'
+	implementation 'io.micrometer:micrometer-tracing-bridge-otel'
+	implementation 'io.opentelemetry:opentelemetry-exporter-otlp'
 
 	compileOnly 'org.projectlombok:lombok'
 	runtimeOnly 'com.mysql:mysql-connector-j'
@@ -50,7 +63,18 @@ dependencies {
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 
 	// shedlock: schedule 이중화 안전장치
-	implementation("net.javacrumbs.shedlock:shedlock-spring:7.5.0")
+	implementation("net.javacrumbs.shedlock:shedlock-spring:7.6.0")
+	implementation("net.javacrumbs.shedlock:shedlock-provider-redis-spring:7.6.0")
+
+	//websocket
+	implementation 'org.springframework.boot:spring-boot-starter-websocket'
+
+	// rabbitmq
+	implementation 'org.springframework.boot:spring-boot-starter-amqp'
+
+	// uuid 생성용
+	implementation 'com.fasterxml.uuid:java-uuid-generator:5.1.0'
+
 }
 
 dependencyManagement {

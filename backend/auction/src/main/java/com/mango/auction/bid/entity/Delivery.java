@@ -42,6 +42,10 @@ public class Delivery {
     private String phoneNumber;
 
     @NotNull
+    @Column(name = "zipcode")
+    private String zipcode;
+
+    @NotNull
     @Column(name = "address")
     private String address;
 
@@ -54,4 +58,9 @@ public class Delivery {
 
     @Column(name="tracking_number")
     private String trackingNumber;
+
+    public void updateBySeller(String courier, String trackingNumber) {
+        this.courier = courier;
+        this.trackingNumber = trackingNumber;
+    }
 }
